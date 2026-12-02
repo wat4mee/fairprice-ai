@@ -38,7 +38,7 @@ Slayd 8 ("Real ham ishlaydi") demo ichida, 2:35-qadamda aytiladi (20 soniya).
 | Vaqt | Ekran | Nima qilinadi / aytiladi |
 |---|---|---|
 | 0:00–0:45 | **Xaridor** `/consumer/` | Shakar: olti do'kon, eng arzoni (Demo Bozor 12 600). Birlik narxi (so'm/kg). Kungaboqar yog'ida **soxta chegirma** belgisi: "chizilgan narx 30 kunlik minimumdan baland, PKM № 75". Aqlli savat: yog + un + shakar, jami qaysi do'konda arzon (Demo Online 95 600, Demo Market 98 800). |
-| 0:45–1:45 | **Qo'mita** `/regulator/` | Xabarnomalar lentasi va taymer (komissiya 11→14%, 47 soat qoldi). Buzilish: Demo Hyper shakar narxini xabarsiz +10% oshirgan, dalil kartochkasi. AI tavsiya: "sababini so'rash". **Tasdiqlash** yoki **Rad etish** tugmasini bosing. |
+| 0:45–1:45 | **Qo'mita** `/regulator/` | Xabarnomalar lentasi va taymer (komissiya 11→14%, 47 soat qoldi). Buzilish: Demo Hyper shakar narxini xabarsiz +10% oshirgan, dalil kartochkasi. AI tavsiya: "sababini so'rash". **Jonli lahza (20 soniya):** sahifa pastidagi "Do'kon portali: xabarnoma yuborish (namuna)" formasi orqali xabarnoma yuboring (Turi: Narx oshirish, 48 soat), u lentada taymer bilan paydo bo'lishini ko'rsating, AI tavsiyani o'qing, keyin **Tasdiqlash** yoki **Rad etish** bosing. Demoni oldindan bir marta sinab ko'ring (forma serverga yozadi). |
 | 1:45–2:15 | **Kartel** | Shakar: 3 ta do'kon 24 soatda 7,4–10,0% oshirgan. "Bu SIGNAL, ayblov emas." |
 | 2:15–2:35 | **Komissiya so'rovi** | Demo Marketplace 11→14% xabarnomasi, komissiya tarixi. "Marketplace ham oldindan xabar beradi: bizning taklif." |
 | 2:35–2:55 | **Real Uzum** (Mac, `localhost:8000/panel/`) | "Real ma'lumot bilan ham ishlaydi": 2 557 tovar, iPhone SIGNAL, PDF-bayonnoma, bot. Faqat Mac'da; serverda bu sahifalar yopiq. |
@@ -77,3 +77,19 @@ Final (7+5): demo 4 daqiqagacha (real panel + PDF + bot 1 daqiqa ko'proq), slayd
     "Ishga tushirilgan, tarix yig'ilmoqda. Real tarixda hali natija bermaydi: kamida 48 soatlik tarix kerak."
 12. **Qanday kengaytirasiz?**
     "Yangi do'kon yoki marketplace: ma'lumot manbasi qo'shiladi, aniqlash va API o'zgarmaydi. Keyingi qadam: yangi do'konlar, oziq-ovqat, import; Qo'mita so'rovi bilan platformalar o'zlari yuklaydi."
+
+## Ta'sir manbasi (dolzarblik uchun, tashqi baho)
+Árfigyelő (Vengriya, GVH yuritadi): Macronome Institute bahosiga ko'ra, 2023-yil 1-iyuldan 2024-fevralgacha oziq-ovqat inflyatsiyasi 1,11 punktga pasaygan; 2023-dekabr – 2024-fevral uch oyida oilalar 19,4 mlrd HUF tejagan. Manba: GVH press-relizi, 2024-yil 4-sentabr (gvh.hu, "Hungarian families saved nearly HUF 20 billion in three months thanks to the online Price Monitor"). Aytganda: "tashqi baho", bizning natijamiz emas.
+
+## Pilot rejasi (12-savol va yakun uchun)
+1) 2 ta marketplace bilan Qo'mita so'rovi orqali ma'lumot import (import tekshiruvi tayyor). 2) 30 kun ma'lumot yig'ish. 3) FAKT dalili tarix bilan ochiladi, inspektor kabineti va PDF-bayonnoma ishga tushadi.
+
+## Rollar (savol-javob va sahna)
+- AI, aniqlash qatlamlari, precision: **Umarxo'ja**.
+- Server, ma'lumot manbasi, bloklash, deploy: **Muhammadshahzod**.
+- Hikoya, demo ssenariysi, mentor maslahati, taqdimot: **Temurbek**.
+- Sahnada demoni kim boshqarishini kapitan hal qiladi (taklif: Temurbek gapiradi, boshqa kishi ekranni boshqaradi).
+
+## Texnik ehtiyot
+- Mac'dagi ishlab turgan API (`localhost:8000`, 15:02 dan beri) ni qayta ishga tushirma va bu papkada `git pull` / branch almashtirma: kapitanning keyingi commit'ida real Uzum qismi olib tashlangan bo'lishi mumkin (e15f9d7), shunda `/panel/` yo'qolishi mumkin.
+- Zaxira: Mac'da `/consumer/` va `/regulator/` ni mahalliy ham oching, internet uzilsa skrinshot va video bor.
