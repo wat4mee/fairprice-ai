@@ -55,7 +55,15 @@ if (_FRONTEND / "index.html").exists():
 
     @app.get("/", include_in_schema=False)
     def _root():
-        # Публичная страница (frontend/landing.html); если её нет — сразу панель инспектора
+        # Главная: выбор платформы демо (frontend/home.html); иначе старая страница Uzum, иначе панель
+        for name in ("home.html", "landing.html"):
+            if (_FRONTEND / name).exists():
+                return FileResponse(_FRONTEND / name)
+        return RedirectResponse("/panel/")
+
+    @app.get("/uzum", include_in_schema=False)
+    def _uzum_backup():
+        # Запасная реальная часть (проверка ссылки Uzum), с главной не ссылаемся
         landing = _FRONTEND / "landing.html"
         return FileResponse(landing) if landing.exists() else RedirectResponse("/panel/")
 
