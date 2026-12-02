@@ -47,7 +47,8 @@ def format_complaint_message(case: dict, public_url: str | None = None) -> str |
         return None
     base = (public_url if public_url is not None else PUBLIC_URL).rstrip("/")
     protocol_url = case.get("protocol_url") or f"/cases/{case['case_id']}/protocol.pdf"
-    return f"{text}\n\nBayonnoma (PDF): {base}{protocol_url}"
+    hint = "Matnni nusxalab, Qo'mitaning murojaat kanaliga o'zingiz yuboring."
+    return f"{text}\n\nBayonnoma (PDF): {base}{protocol_url}\n\n{hint}"
 
 
 @dp.message(CommandStart())
