@@ -165,7 +165,7 @@ export const ru: Record<Key, string> = {
   'state.loading': 'Загрузка…',
   'state.empty': 'Ничего не найдено. Попробуйте другое слово.',
   'state.notfound': 'Товар не найден.',
-  'state.error': 'Ошибка: {e}. Сервер работает?',
+  "state.error": "Не удалось загрузить данные. Попробуйте ещё раз.",
   'state.network': 'Нет связи с сервером. Проверьте интернет и повторите.',
   'footer.note': 'FairPrice AI · демо хакатона · все данные синтетические',
   'product.cheapestFor': 'Дешевле всего · {pack}',

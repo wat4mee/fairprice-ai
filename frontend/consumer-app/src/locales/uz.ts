@@ -164,7 +164,7 @@ export const uz = {
   'state.loading': 'Yuklanmoqda…',
   'state.empty': "Hech narsa topilmadi. Boshqa so'z bilan urinib ko'ring.",
   'state.notfound': 'Tovar topilmadi.',
-  'state.error': 'Xatolik: {e}. Server ishlayaptimi?',
+  "state.error": "Ma’lumot yuklanmadi. Qayta urinib ko‘ring.",
   'state.network': "Server bilan aloqa yo'q. Internetni tekshirib, qayta urinib ko'ring.",
   'footer.note': "FairPrice AI · hakaton demosi · barcha ma'lumot sintetik",
   'product.cheapestFor': 'Eng arzon · {pack}',

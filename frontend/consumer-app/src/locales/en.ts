@@ -165,7 +165,7 @@ export const en: Record<Key, string> = {
   'state.loading': 'Loading…',
   'state.empty': 'Nothing found. Try another word.',
   'state.notfound': 'Product not found.',
-  'state.error': 'Error: {e}. Is the server running?',
+  "state.error": "We couldn’t load the data. Please try again.",
   'state.network': 'Cannot reach the server. Check your connection and try again.',
   'footer.note': 'FairPrice AI · hackathon demo · all data is synthetic',
   'product.cheapestFor': 'Cheapest · {pack}',
