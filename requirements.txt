@@ -7,6 +7,9 @@ playwright==1.47.0
 aiogram==3.15.0
 python-dotenv==1.0.1
 pytest==8.3.4
+# PDF-протокол (Temurbek): нужен pango в системе, см. Dockerfile
+jinja2==3.1.4
+weasyprint==63.1
 # ML (Umarxo'ja): добавляйте по мере надобности
 numpy==2.1.3
 pandas==2.2.3
