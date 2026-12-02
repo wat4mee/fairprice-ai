@@ -18,6 +18,7 @@ from fastapi import APIRouter, HTTPException
 from backend.app.demo import D, _image
 from demodata import i18n
 from demodata.generate import image_slug
+from ml.gen_explanations import explanations
 
 router = APIRouter(prefix="/consumer", tags=["consumer"])
 
@@ -129,7 +130,7 @@ def _flags(pid: str, sid: str) -> list[dict[str, Any]]:
         if v["kind"] == "SYNC_INCREASE":
             params["n"] = len(v["evidence"].get("stores", []))
         out.append({"code": v["kind"], "layer": _LAYER.get(v["kind"], "N"), "severity": v["severity"],
-                    "text": v["summary_uz"], "params": params})
+                    "text": v["summary_uz"], "params": params, "explain": explanations(v)})
     return out
 
 

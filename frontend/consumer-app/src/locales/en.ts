@@ -14,6 +14,7 @@ export const en: Record<Key, string> = {
   'cat.food': "Groceries",
   'cat.electronics': "Electronics",
   'cat.medicine': "Medicines",
+  'flag.more': 'Details',
   'currency': 'UZS',
   'nav.compare': 'Compare',
   'nav.demo': 'Demo: chocolate →',

@@ -36,7 +36,9 @@ function OfferRow({ o, sel, onSel }: { o: Offer; sel: boolean; onSel: () => void
         <VerdictBadge v={o.promo_verdict} />
       </div>
       {o.flags.length > 0 && (
-        <ul className="o-flags">{o.flags.map((f) => <li key={f.code}>{flagText(f)}</li>)}</ul>
+        <ul className="o-flags">{o.flags.map((f) => <li key={f.code}>{flagText(f)}
+          {f.explain && <details><summary>{t('flag.more')}</summary><p>{tr(f.explain)}</p></details>}
+        </li>)}</ul>
       )}
     </li>
   )

@@ -111,6 +111,11 @@
   <div class="small muted" style="margin-top:4px">Izoh: bu avtomatik tavsiya, inspektorning qarorini almashtirmaydi.</div>
 </div>
 
+{% if ai_text %}
+<div class="keep"><h2>Tizim tushuntirishi (AI)</h2><p>{{ ai_text }}</p>
+<p class="small muted">AI yaratgan. Dalillar jadvali asosiy hujjat hisoblanadi.</p></div>
+{% endif %}
+
 <h2>4. 30 kunlik narx grafigi</h2>
 {% if chart %}
 <div class="chart keep">

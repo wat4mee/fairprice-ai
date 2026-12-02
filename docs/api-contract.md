@@ -120,3 +120,10 @@ Har javobda `"note": "DEMO MA'LUMOT — sintetik"` bor, UI'da doim ko'rsatilsin.
 ### Покрытие D (скачок обычной цены)
 
 Необязательное поле `coverage.D` для ответов анализатора: `status` (`EVALUATED` / `INSUFFICIENT_DATA`), `reason` (nullable), `snapshots`, `hours_observed`, `required_snapshots`, `required_hours`. `PRICE_SPIKE_BEFORE_DISCOUNT` отражает устойчивое повышение обычной цены с возвратом около начала скидки и является сигналом, а не доказательством нарушения.
+
+### Xaridor uchun dalilli tushuntirishlar
+
+`GET /consumer/products/{id}/offers` javobidagi har bir `flags[]` elementida ixtiyoriy
+`explain: {uz, ru, en}` bor. Matn shu buzilish dalilining joriy xeshiga tegishli.
+Model ishlamasa tekshirilgan shablon ko‘rsatiladi. PDF’dagi «Tizim tushuntirishi (AI)»
+bo‘limi faqat haqiqiy, joriy Gemini keshi mavjud bo‘lganda chiqadi. Asosiy manba dalillar jadvali.

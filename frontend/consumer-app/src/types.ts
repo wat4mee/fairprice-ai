@@ -19,7 +19,7 @@ export interface SearchResp { note: string; query: string; total: number; items:
 export interface FamilyResp { note: string; family: Family; variants: Variant[]; selected: string }
 
 export interface Store { id: string; name: string; type: string; city: I18n; rating: number }
-export interface Flag { code: string; layer: string; severity: string; text: string; params: Record<string, number | string> }
+export interface Flag { explain?: I18n; code: string; layer: string; severity: string; text: string; params: Record<string, number | string> }
 export interface Installment { monthly: number; months: number; total: number; overpay_pct: number }
 export interface Offer {
   offer_id: string; store: Store; price: number; old_price: number | null; shown_discount_pct: number | null

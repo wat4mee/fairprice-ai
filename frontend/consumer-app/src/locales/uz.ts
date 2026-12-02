@@ -13,6 +13,7 @@ export const uz = {
   'cat.food': "Oziq-ovqat",
   'cat.electronics': "Elektronika",
   'cat.medicine': "Dori vositalari",
+  'flag.more': 'Batafsil',
   'currency': "so'm",
   'nav.compare': 'Taqqoslash',
   'nav.demo': 'Demo: shokolad →',

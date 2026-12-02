@@ -11,6 +11,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Response
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
+from ml.gen_explanations import entry_for
 from backend.app.demo import D, _offer_view, _product, _store_name
 
 router = APIRouter(prefix="/demo", tags=["demo"])
@@ -290,8 +291,10 @@ def render_demo_html(vid: str) -> str:
         chart_note = "Bu signal bir necha doʻkon boʻyicha qayd etilgan — yakka doʻkon narx grafigi koʻrsatilmaydi."
 
     rec = v.get("recommendation") or {}
+    explanation = entry_for(v, "uz")
     return _env.get_template("demo_protocol.html").render(
         violation=v,
+        ai_text=explanation["text"] if explanation and explanation["source"] == "gemini" else None,
         demo_now=_fmt_ts_full(d["now"]),
         kind_uz=KIND_UZ.get(v["kind"], v["kind"]),
         store_display=store_display,

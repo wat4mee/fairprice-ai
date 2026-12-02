@@ -14,6 +14,7 @@ export const ru: Record<Key, string> = {
   'cat.food': "Продукты",
   'cat.electronics': "Электроника",
   'cat.medicine': "Лекарства",
+  'flag.more': 'Подробнее',
   'currency': 'сум',
   'nav.compare': 'Сравнение',
   'nav.demo': 'Демо: шоколад →',
