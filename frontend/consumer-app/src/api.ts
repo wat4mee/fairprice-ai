@@ -1,4 +1,5 @@
 import type { Category, DealsResp, FamilyResp, HistoryResp, OffersResp, SearchResp } from './types'
+import { dailySelection } from './recommendations'
 
 // VITE_API_URL: полный адрес API; пустая строка — тот же сайт (production); не задан — localhost:8000 только в dev
 const ENV_API = import.meta.env.VITE_API_URL as string | undefined
@@ -60,6 +61,22 @@ export async function search(q: string, category: string, limit = 30): Promise<S
   const p = new URLSearchParams({ q, limit: String(limit) })
   if (category) p.set('category', category)
   return get(`/consumer/search?${p}`)
+}
+
+export async function getHomeRecommendations(category: string): Promise<SearchResp> {
+  if (category !== 'food') return search('', category, 6)
+  const data = await search('', category, 100)
+  // Среди брендов выбираем больше доступных предложений, не выдавая их за объём продаж.
+  const items = dailySelection([...data.items].sort((a, b) => b.offers_count - a.offers_count || a.id.localeCompare(b.id)), item => item)
+  return { ...data, total: items.length, items }
+}
+
+export async function getHomeDeals(category: string): Promise<DealsResp> {
+  if (category !== 'food') return getDeals(category, 6)
+  // Только подтверждённые API скидки; разнообразие основных продуктов вместо повторов сладостей.
+  const data = await getDeals(category, 100)
+  const items = dailySelection(data.items, item => item.family)
+  return { ...data, total: items.length, items }
 }
 
 export async function getFamily(id: string): Promise<FamilyResp> {

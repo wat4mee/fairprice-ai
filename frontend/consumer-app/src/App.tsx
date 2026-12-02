@@ -3,7 +3,6 @@ import Home from './pages/Home'
 import Results from './pages/Results'
 import ProductPage from './pages/ProductPage'
 import Compare from './pages/Compare'
-import { DEMO_ID } from './format'
 import { useI18n } from './i18n'
 import { ErrorBoundary, LangSwitch } from './components/ui'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
@@ -12,6 +11,7 @@ import { State } from './components/ui'
 import Assistant from './components/Assistant'
 import type { AssistantContext } from './types'
 import { usePageReveal } from './components/motion'
+import DashboardIntro from './components/DashboardIntro'
 
 const Insights = lazy(() => import('./pages/Insights'))
 
@@ -35,6 +35,7 @@ export default function App() {
   usePageReveal(pathname)
   return (
     <>
+      <DashboardIntro />
       <ScrollTop />
       <a href="#content" className="skip">{t('nav.skip')}</a>
       {/* Полоса на каждой странице: данные синтетические */}
@@ -45,7 +46,6 @@ export default function App() {
           <nav aria-label={t('nav.main')}>
             <Link to="/insights" aria-current={pathname === '/insights' ? 'page' : undefined}>{t('ins.title')}</Link>
             <Link to="/compare" aria-current={pathname === '/compare' ? 'page' : undefined}>{t('nav.compare')}</Link>
-            <Link to={`/product/${DEMO_ID}`} className="accent">{t('nav.demo')}</Link>
           </nav>
           <LangSwitch />
         </div>
