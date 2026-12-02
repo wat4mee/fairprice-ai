@@ -18,7 +18,15 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
 
 export function State({ loading, error, empty }: { loading: boolean; error: string | null; empty?: boolean }) {
   if (loading) return <p className="state"><span className="spin" /> Yuklanmoqda…</p>
-  if (error) return <p className="state err">Xatolik: {error}. Server ishlayaptimi? Qayta urinib ko'ring.</p>
+  if (error) {
+    const nf = error.includes('404')
+    return (
+      <div className="state err">
+        <p>{nf ? 'Tovar topilmadi.' : `Xatolik: ${error}. Server ishlayaptimi?`}</p>
+        {!nf && <button className="retry" onClick={() => location.reload()}>Qayta urinish</button>}
+      </div>
+    )
+  }
   if (empty) return <p className="state">Hech narsa topilmadi. Boshqa so'z bilan urinib ko'ring.</p>
   return null
 }

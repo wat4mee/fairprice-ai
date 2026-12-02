@@ -24,6 +24,10 @@ export default function Home() {
         </form>
       </section>
 
+      <Link to="/product/p0035" className="card tour-card">
+        <b>🍫 Demo: Yashil Vodiy shokolad — 8 ta do'kon</b>
+        <small>Eng arzon, haqiqiy aksiya, ikkita soxta aksiya va qimmat taklif — bir joyda</small>
+      </Link>
       <h2>Kategoriyalar</h2>
       <State loading={cats.loading} error={cats.error} />
       <div className="cats">

@@ -40,3 +40,8 @@ small,.muted{color:var(--mut);font-size:13px}
 @keyframes s{to{transform:rotate(360deg)}}
 .cmp{display:grid;gap:10px}
 @media(max-width:520px){.cats{grid-template-columns:1fr}.hero h1{font-size:20px}.cmp{grid-template-columns:1fr!important}}
+.retry{margin-top:6px;padding:8px 16px;border:0;border-radius:10px;background:var(--pri);color:#fff;font-size:14px}
+.tour-card{background:#fffbeb;border-color:#fde68a;margin-top:10px}
+button,a{-webkit-tap-highlight-color:transparent}
+.chart{overflow:hidden}
+@media(max-width:520px){main{padding:10px 10px 50px}.price.big{font-size:19px}.top nav{gap:10px;font-size:13px}.search button{padding:0 14px}}

@@ -1,8 +1,7 @@
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getHistory, getOffers } from '../api'
 import { som } from '../format'
-import PriceChart from '../components/PriceChart'
 import { State, VerdictBadge, useAsync } from '../components/ui'
 import type { Badge, Offer } from '../types'
 
@@ -33,6 +32,9 @@ function OfferCard({ o, sel, onSel }: { o: Offer; sel: boolean; onSel: () => voi
     </div>
   )
 }
+
+// Графики грузим лениво — Recharts тяжёлый
+const PriceChart = lazy(() => import('../components/PriceChart'))
 
 export default function ProductPage() {
   const { id = '' } = useParams()
@@ -66,7 +68,7 @@ export default function ProductPage() {
       <h2>Narx tarixi (60 kun)</h2>
       <p className="muted">Do'konni tanlang — grafik o'zgaradi.</p>
       <State loading={hist.loading} error={hist.error} />
-      {series && <><p><b>{series.store.name}</b></p><PriceChart s={series} /></>}
+      {series && <><p><b>{series.store.name}</b></p><Suspense fallback={<State loading error={null} />}><PriceChart s={series} /></Suspense></>}
     </>
   )
 }
