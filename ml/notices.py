@@ -19,6 +19,8 @@ COMMISSION_JUMP_PP = 3.0     # скачок комиссии в п.п., треб
 COMMISSION_TOLERANCE_PP = 0.5
 OUTLIER_MIN_DEV_PCT = 50.0
 OUTLIER_MAD_K = 5.0
+OVERPRICED_MIN_DEV_PCT = 25.0   # «высокая цена»: от +25% к медиане остальных, но ниже порога выброса (+50%)
+OVERPRICED_ABOVE_ALL_PCT = 10.0  # и выше самой дорогой из остальных не менее чем на 10%
 
 
 def _utc(value: datetime | str) -> datetime:
@@ -180,6 +182,28 @@ def detect_outliers(prices: dict[str, int]) -> list[dict]:
     return out
 
 
+def detect_overpriced(prices: dict[str, int]) -> list[dict]:
+    """Высокая цена: магазин заметно дороже остальных, но это ещё не выброс (+50% и выше — detect_outliers).
+
+    Цену магазина сравниваем с медианой ДРУГИХ магазинов (иначе сам завышенный магазин тянет медиану вверх),
+    и требуем, чтобы он был дороже всех остальных. Два дорогих магазина сразу не обвиняем: это не «одиночное
+    завышение». Сигнал, не обвинение; нужно не менее четырёх сопоставимых положительных цен.
+    """
+    valid = {key: value for key, value in prices.items()
+             if isinstance(key, str) and key.strip() and _valid_number(value)}
+    if len(valid) < 4:
+        return []
+    out = []
+    for store, price in valid.items():
+        others = [v for k, v in valid.items() if k != store]
+        med = median(others)
+        dev = (price - med) / med * 100
+        if (OVERPRICED_MIN_DEV_PCT <= dev < OUTLIER_MIN_DEV_PCT
+                and price >= max(others) * (1 + OVERPRICED_ABOVE_ALL_PCT / 100)):
+            out.append({"store": store, "price": price, "median": med, "deviation_pct": round(dev, 1)})
+    return out
+
+
 def recommend(kind: str, detail: dict | None = None) -> dict[str, str]:
     """Рекомендация инспектору по правилам (не решение): approve / review / reject."""
     d = detail or {}
@@ -196,6 +220,8 @@ def recommend(kind: str, detail: dict | None = None) -> dict[str, str]:
         return {"action": "review", "text": "Bir necha do'konda narx 24 soat ichida oshgan. Bu kelishuv isboti emas; umumiy xarajatlar kabi sabablarni tekshiring."}
     if kind == "OUTLIER":
         return {"action": "review", "text": "Narx boshqa do'konlar medianidan keskin farq qiladi. Sabab so'rash tavsiya etiladi."}
+    if kind == "GOUGING":
+        return {"action": "review", "text": "Narx boshqa do'konlardagi medianadan sezilarli baland va eng qimmat taklif. Narx asosini (xarajat, komissiya, yetkazib berish) so'rash tavsiya etiladi."}
     if kind == "FAKE_DISCOUNT":
         return {"action": "reject", "text": "Chizilgan narx chegirmadan oldingi 30 kunda qayd etilgan eng past narxdan baland. Dalillarni inspektor tekshiradi."}
     if kind == "PENDING":

@@ -1,41 +1,122 @@
-"""Iste'molchi API testlari (sintetik baza, xotirada)."""
+"""Iste'molchi API testlari: /consumer/* yagona demo bazasidan (demodata) oziqlanadi; tovarlar «oila»larga birlashgan."""
 from fastapi.testclient import TestClient
 
+from backend.app.demo import D
 from backend.app.main import app
-from ml.synth_adapter import get_data
+from demodata import i18n
+from demodata.catalog import BASES
+from demodata.generate import HERO_ID
 
 client = TestClient(app)
+LANGS = ("uz", "ru", "en")
+
+
+def _search(**params):
+    return client.get("/consumer/search", params=params).json()
 
 
 def test_categories():
     r = client.get("/consumer/categories").json()
     assert [c["code"] for c in r] == ["food", "electronics", "medicine"]
-    assert sum(c["products"] for c in r) == 420
+    assert [c["products"] for c in r] == [150, 150, 120]
+    assert sum(c["offers"] for c in r) == len(D()["offers"])
+    assert sum(c["families"] for c in r) == 250                      # 420 ta tovar nom + brend bo'yicha birlashgan
+    assert all(set(c["name"]) == set(LANGS) and all(c["name"].values()) for c in r)
 
 
-def test_search_and_limit():
-    r = client.get("/consumer/search", params={"q": "sut", "limit": 5}).json()
-    assert r["note"].startswith("DEMO")
-    assert 0 < len(r["items"]) <= 5 and r["total"] >= len(r["items"])
-    for it in r["items"]:
-        assert "sut" in it["title"].lower() or "sut" in it["subcategory"].lower()
-        assert it["min_price"] <= it["max_price"] and 3 <= it["offers_count"] <= 10
-    # limit chegaralanadi, bo'sh so'rov hamma narsani qaytaradi
-    assert len(client.get("/consumer/search", params={"limit": 100000}).json()["items"]) == 100
-    assert client.get("/consumer/search", params={"q": "zzzz-yoq"}).json()["items"] == []
-    only = client.get("/consumer/search", params={"category": "medicine", "limit": 100}).json()["items"]
-    assert only and all(i["category"] == "medicine" for i in only)
+def test_every_product_belongs_to_exactly_one_family():
+    items = _search(limit=100)["items"]
+    assert len(items) == 100 and _search(limit=100)["total"] == 250
+    seen: set[str] = set()
+    for it in items:
+        ids = [v["id"] for v in it["variants"]]
+        assert ids and not (set(ids) & seen)
+        seen |= set(ids)
+        # nom + brend bir xil, qadoqlar har xil va kichigidan boshlab tartiblangan
+        assert len({tuple(sorted(v["pack"].values())) for v in it["variants"]}) == len(ids)
+        assert it["name"]["uz"].endswith(f"«{it['brand']}»")
+    assert max(len(i["variants"]) for i in items) <= 3
 
 
-def test_product_offers_sorted_with_badges():
-    pid = client.get("/consumer/search", params={"q": "sut"}).json()["items"][0]["id"]
-    r = client.get(f"/consumer/products/{pid}/offers").json()
+def test_translations_cover_the_whole_catalog():
+    bases = {n for items in BASES.values() for _, n, *_ in items}
+    subs = {s for items in BASES.values() for s, *_ in items}
+    assert bases <= set(i18n.BASE) and subs <= set(i18n.SUBCATEGORY)
+    for name in bases:
+        uz, ru, en = i18n.BASE[name]
+        assert uz and ru and en
+    assert i18n.BASE["Sut"] == ("Sut", "Молоко", "Milk")
+    assert i18n.pack_i18n("0,5 l") == {"uz": "0,5 l", "ru": "0,5 л", "en": "0.5 L"}
+    assert i18n.pack_i18n("Yelka")["ru"] == "На плечо" and i18n.pack_i18n("128 GB")["en"] == "128 GB"
+    cyr = [v[1] for v in i18n.BASE.values()]
+    assert sum(any("а" <= c.lower() <= "я" or c == "ё" for c in s) for s in cyr) >= 80   # rus nomlari haqiqatan ruscha
+
+
+def test_search_works_in_all_three_languages():
+    uz = _search(q="sut", limit=100)
+    ru = _search(q="молоко", limit=100)
+    en = _search(q="milk", limit=100)
+    assert ru["total"] == en["total"] >= 3                              # «молоко» va «milk» — bir xil tovarlar
+    assert {i["id"] for i in ru["items"]} == {i["id"] for i in en["items"]}
+    # o'zbekcha «sut» kategoriya nomiga («Sut mahsulotlari») ham mos keladi, shuning uchun to'plam kengroq
+    assert {i["id"] for i in ru["items"]} <= {i["id"] for i in uz["items"]}
+    first = en["items"][0]
+    assert first["name"]["en"].startswith("Milk") and first["name"]["ru"].startswith("Молоко")
+    assert _search(q="zzzz-yoq")["items"] == []
+    only = _search(category="medicine", limit=100)["items"]
+    assert only and all(i["category"]["code"] == "medicine" for i in only)
+    assert len(_search(limit=100000)["items"]) == 100                  # limit chegaralanadi
+
+
+def test_family_endpoint_accepts_family_or_variant_id():
+    r = client.get(f"/consumer/families/{HERO_ID}").json()
+    assert r["selected"] == HERO_ID and r["family"]["id"] == "shokolad-yashil-vodiy"
+    assert [v["id"] for v in r["variants"]][:2] == ["p0069", HERO_ID]       # 90 g, 200 g
+    by_family = client.get(f"/consumer/families/{r['family']['id']}").json()
+    assert by_family["selected"] == r["variants"][0]["id"]
+    assert client.get("/consumer/families/yoq-yoq").status_code == 404
+
+
+def test_product_offers_sorted_with_badges_and_unit_prices():
+    r = client.get(f"/consumer/products/{HERO_ID}/offers").json()
+    assert r["family"]["id"] == "shokolad-yashil-vodiy" and r["product"]["pack"]["ru"] == "200 г"
     prices = [o["price"] for o in r["offers"]]
     assert prices == sorted(prices)
     badges = [b for o in r["offers"] for b in o["badges"]]
     assert sorted(badges) == ["best_quality", "best_value", "cheapest"]
-    assert "cheapest" in r["offers"][0]["badges"]
-    assert {o["promo_verdict"] for o in r["offers"]} <= {"none", "real", "suspicious", "fake"}
+    o = r["offers"][0]
+    assert o["unit_price"] == {"value": round(o["price"] / 0.2), "unit": "kg"}
+    assert set(o["store"]["city"]) == set(LANGS)
+    assert {x["promo_verdict"] for x in r["offers"]} <= {"none", "real", "suspicious", "fake"}
+
+
+def test_non_food_has_no_unit_price():
+    phone = next(i for i in _search(q="smartfon", limit=5)["items"])
+    offers = client.get(f"/consumer/products/{phone['variants'][0]['id']}/offers").json()["offers"]
+    assert all(o["unit_price"] is None for o in offers)
+
+
+def test_demo_product_tells_the_whole_story():
+    """p0035: haqiqiy aksiya, soxta aksiya va yuqori narx — bitta tovarda (Xaridor ilovasining demo kartasi)."""
+    offers = client.get(f"/consumer/products/{HERO_ID}/offers").json()["offers"]
+    assert {"real", "fake", "none"} <= {o["promo_verdict"] for o in offers}
+    gouge = next(f for o in offers for f in o["flags"] if f["code"] == "PRICE_GOUGING")
+    assert gouge["params"]["deviation_pct"] > 25 and gouge["params"]["store"]
+    fake = next(o for o in offers if o["promo_verdict"] == "fake")
+    f = next(f for f in fake["flags"] if f["code"] == "FAKE_DISCOUNT")
+    assert f["text"] and f["params"]["pre_discount_min"] > 0                  # ilova matnni o'z tilida yasaydi
+
+
+def test_consumer_and_regulator_agree():
+    """Bitta baza: har bir FAKE_DISCOUNT buzilishi Xaridorda 'fake' verdikt va shu ogohlantirish bilan chiqadi."""
+    fakes = [v for v in D()["violations"] if v["kind"] == "FAKE_DISCOUNT"]
+    assert fakes
+    for v in fakes[:15]:
+        offers = client.get(f"/consumer/products/{v['product_id']}/offers").json()["offers"]
+        o = next(o for o in offers if o["store"]["id"] == v["store_id"])
+        assert o["promo_verdict"] == "fake"
+        assert any(f["code"] == "FAKE_DISCOUNT" and f["text"] == v["summary_uz"] for f in o["flags"])
+        assert o["price"] == D()["offers"][f"{v['product_id']}|{v['store_id']}"]["prices"][-1]
 
 
 def test_unknown_product_404():
@@ -43,41 +124,28 @@ def test_unknown_product_404():
     assert client.get("/consumer/products/p9999/history").status_code == 404
 
 
-def test_history_has_60_days_and_30d_min():
-    r = client.get("/consumer/products/p0001/history").json()
-    assert r["series"]
+def test_history_daily_points_and_30d_min():
+    r = client.get(f"/consumer/products/{HERO_ID}/history").json()
+    assert r["series"] and r["family"]["id"] == "shokolad-yashil-vodiy"
     for s in r["series"]:
-        assert len(s["points"]) == 60
-        assert s["min_30d"] == min(p["price"] for p in s["points"][-30:])
+        assert len(s["points"]) == 31 and s["points"][0]["date"] < s["points"][-1]["date"]
+        assert s["min_30d"] <= min(p["price"] for p in s["points"])
+    cur = D()["offers"][f"{HERO_ID}|{r['series'][0]['store']['id']}"]
+    assert r["series"][0]["points"][-1]["price"] == cur["prices"][-1]
 
 
 def test_deals_contain_only_real_promos():
-    d = get_data(42)
     r = client.get("/consumer/deals", params={"limit": 100}).json()
     assert r["total"] > 0
+    fakes = {(v["product_id"], v["store_id"]) for v in D()["violations"] if v["kind"] == "FAKE_DISCOUNT"}
     for it in r["items"]:
-        assert d.promo_verdict(it["offer_id"]) == "real"
-        assert it["old_price"] > it["price"]
+        pid, sid = it["offer_id"].split("|")
+        assert (pid, sid) not in fakes and it["old_price"] > it["price"]
+        assert it["family"]["name"]["ru"] and it["product"]["pack"]["en"]
     pcts = [it["discount_pct"] for it in r["items"]]
     assert pcts == sorted(pcts, reverse=True)
 
 
-def test_fake_promos_are_not_in_deals_and_are_flagged():
-    d = get_data(42)
-    fake = [o for o, t in d.truth.items() if t == "FAKE_DISCOUNT"]
-    assert sum(d.promo_verdict(o) == "fake" for o in fake) == len(fake)      # bazaviy qoida hammasini ushlaydi
-    deals = client.get("/consumer/deals", params={"limit": 100}).json()["items"]
-    assert not {i["offer_id"] for i in deals} & set(fake)
-
-
-def test_installment_shown_with_overpay():
-    d = get_data(42)
-    oid = next(o for o, t in d.truth.items() if t == "INSTALLMENT_MARKUP")
-    pid = d.offers[oid]["product_id"]
-    offer = next(o for o in client.get(f"/consumer/products/{pid}/offers").json()["offers"] if o["offer_id"] == oid)
-    assert offer["installment"]["overpay_pct"] >= 7
-    assert "INSTALLMENT_MARKUP" in [f["code"] for f in offer["flags"]]
-
-
 def test_existing_endpoints_still_work():
     assert client.get("/health").status_code == 200
+    assert client.get("/demo/products").status_code == 200

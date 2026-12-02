@@ -1,23 +1,57 @@
 """FairPrice AI — API (FastAPI). Демо-платформа на синтетических данных. Контракт: docs/api-contract.md.
 
 Данные — только синтетика (demodata/generate.py: 420 товаров × 15 вымышленных магазинов), база данных не нужна.
-Две платформы на одном адресе: Xaridor (/consumer/) и Qo'mita (/regulator/); API — /demo/*.
+Платформы на одном адресе: Xaridor (/app/ — Vite-приложение; /consumer/ — старая статичная страница и фото),
+Qo'mita (/regulator/); API — /demo/* и /consumer/*.
 """
 from __future__ import annotations
 
+import asyncio
 import importlib
+import logging
+import time
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from starlette.exceptions import HTTPException   # именно starlette: StaticFiles бросает его, а не fastapi.HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.app.consumer import router as _consumer_router
-from backend.app.demo import router as _demo_router
+from backend.app.demo import D, router as _demo_router
 
-app = FastAPI(title="FairPrice AI", version="0.2.0")
+log = logging.getLogger("fairprice")
+_STARTED = time.time()
+_WARM = {"ready": False, "seconds": None}
+
+
+def _warm_up() -> None:
+    """Собираем демо-набор и индексы заранее: первый посетитель не ждёт ~1 с."""
+    t = time.time()
+    from backend.app import consumer
+
+    D()
+    consumer.categories()
+    consumer.search(limit=1)
+    _WARM.update(ready=True, seconds=round(time.time() - t, 2))
+    log.info("warm-up done in %.2fs", _WARM["seconds"])
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    task = asyncio.get_running_loop().run_in_executor(None, _warm_up)
+    try:
+        yield
+    finally:
+        task.cancel()
+
+
+app = FastAPI(title="FairPrice AI", version="0.3.0", lifespan=lifespan)
+app.add_middleware(GZipMiddleware, minimum_size=1000)           # /demo/products ~640 КБ -> ~70 КБ
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 app.include_router(_demo_router)
 app.include_router(_consumer_router)  # /consumer/* — sintetik baza API; mount'dan OLDIN, statik sahifa uni yopib qo'ymasin
@@ -29,19 +63,52 @@ for _mod in ("demo_protocol", "demo_import"):  # демо-роутеры в от
         if _e.name != f"backend.app.{_mod}":
             raise
 
-# Страницы платформ: frontend/consumer, frontend/regulator; главная — frontend/home.html
+
+@app.exception_handler(Exception)
+async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
+    """Любая неожиданная ошибка — JSON (не HTML-страница) и запись в журнал."""
+    log.exception("unhandled error on %s", request.url.path)
+    return JSONResponse({"detail": "Server xatosi. Birozdan keyin qayta urinib ko'ring."}, status_code=500)
+
+
+class SPAStaticFiles(StaticFiles):
+    """Статика одностраничного приложения: неизвестный путь без расширения отдаёт index.html (клиентский роутер)."""
+
+    async def get_response(self, path: str, scope):  # type: ignore[override]
+        try:
+            resp = await super().get_response(path, scope)
+        except HTTPException as exc:
+            if exc.status_code != 404 or "." in Path(path).name:
+                raise
+            return await super().get_response("index.html", scope)
+        if resp.status_code == 404 and "." not in Path(path).name:
+            return await super().get_response("index.html", scope)
+        return resp
+
+
+# Страницы платформ: frontend/consumer (старая статика + фото), frontend/regulator; Vite-приложение — /app/
 _FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
 for _name in ("consumer", "regulator"):
     if (_FRONTEND / _name).is_dir():
         app.mount(f"/{_name}", StaticFiles(directory=_FRONTEND / _name, html=True), name=_name)
+_DIST = _FRONTEND / "consumer-app" / "dist"
+if (_DIST / "index.html").exists():
+    app.mount("/app", SPAStaticFiles(directory=_DIST, html=True), name="app")
 
 
 @app.get("/", include_in_schema=False)
 def _root():
     home = _FRONTEND / "home.html"
-    return FileResponse(home) if home.exists() else RedirectResponse("/consumer/")
+    return FileResponse(home) if home.exists() else RedirectResponse("/app/" if _DIST.exists() else "/consumer/")
 
 
 @app.get("/health")
 def health() -> dict:
-    return {"ok": True, "source": "demo", "time": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")}
+    data = None
+    if _WARM["ready"]:
+        d = D()
+        data = {"products": len(d["products"]), "stores": len(d["stores"]), "offers": len(d["offers"]),
+                "violations": len(d["violations"])}
+    return {"ok": True, "source": "demo", "ready": _WARM["ready"], "warmup_s": _WARM["seconds"], "data": data,
+            "app": (_DIST / "index.html").exists(), "uptime_s": round(time.time() - _STARTED),
+            "time": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")}

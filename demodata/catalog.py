@@ -33,10 +33,10 @@ FOOD = [
     ("Go'sht mahsulotlari", "Mol go'shti", "kg", 95000, [("1 kg", 1), ("2 kg", 1.95)]),
     ("Go'sht mahsulotlari", "Kolbasa", "dona", 32000, [("300 g", 1), ("500 g", 1.6)]),
     ("Go'sht mahsulotlari", "Sosiska", "dona", 30000, [("400 g", 1), ("800 g", 1.9)]),
-    ("Qandolat", "Pechenye", "dona", 8000, [("200 g", 1), ("400 g", 1.9)]),
-    ("Qandolat", "Shokolad", "dona", 16000, [("90 g", 1), ("200 g", 2.1)]),
-    ("Qandolat", "Konfet", "dona", 45000, [("500 g", 1), ("1 kg", 1.9)]),
-    ("Qandolat", "Vafli", "dona", 9000, [("200 g", 1), ("400 g", 1.9)]),
+    ("Qandolat mahsulotlari", "Pechenye", "dona", 8000, [("200 g", 1), ("400 g", 1.9)]),
+    ("Qandolat mahsulotlari", "Shokolad", "dona", 16000, [("90 g", 1), ("200 g", 2.1)]),
+    ("Qandolat mahsulotlari", "Konfet", "dona", 45000, [("500 g", 1), ("1 kg", 1.9)]),
+    ("Qandolat mahsulotlari", "Vafli", "dona", 9000, [("200 g", 1), ("400 g", 1.9)]),
     ("Ichimliklar", "Qora choy", "dona", 14000, [("100 g", 1), ("200 g", 1.9)]),
     ("Ichimliklar", "Qahva", "dona", 52000, [("100 g", 1), ("250 g", 2.3)]),
     ("Ichimliklar", "Sharbat", "l", 14000, [("1 l", 1), ("2 l", 1.8)]),
@@ -45,14 +45,14 @@ FOOD = [
     ("Quruq mevalar", "Yong'oq", "dona", 45000, [("200 g", 1), ("500 g", 2.3)]),
     ("Quruq mevalar", "Mayiz", "dona", 24000, [("200 g", 1), ("500 g", 2.3)]),
     ("Quruq mevalar", "Asal", "dona", 70000, [("500 g", 1), ("1 kg", 1.9)]),
-    ("Boshqa", "Shakar", "kg", 13000, [("1 kg", 1), ("5 kg", 4.7)]),
-    ("Boshqa", "Tuz", "kg", 3000, [("1 kg", 1), ("5 kg", 4.5)]),
-    ("Boshqa", "Tuxum", "dona", 18000, [("10 dona", 1), ("30 dona", 2.8)]),
+    ("Shakar, tuz va tuxum", "Shakar", "kg", 13000, [("1 kg", 1), ("5 kg", 4.7)]),
+    ("Shakar, tuz va tuxum", "Tuz", "kg", 3000, [("1 kg", 1), ("5 kg", 4.5)]),
+    ("Shakar, tuz va tuxum", "Tuxum", "dona", 18000, [("10 dona", 1), ("30 dona", 2.8)]),
 ]
 
 ELECTRONICS = [
     ("Telefonlar", "Smartfon", "dona", 3200000, [("128 GB", 1), ("256 GB", 1.22), ("512 GB", 1.55)]),
-    ("Telefonlar", "Smartfon flagman", "dona", 8500000, [("256 GB", 1), ("512 GB", 1.25)]),
+    ("Telefonlar", "Smartfon Pro", "dona", 8500000, [("256 GB", 1), ("512 GB", 1.25)]),
     ("Kompyuterlar", "Noutbuk", "dona", 6800000, [("8/256 GB", 1), ("16/512 GB", 1.35)]),
     ("Kompyuterlar", "Planshet", "dona", 2400000, [("64 GB", 1), ("128 GB", 1.2)]),
     ("Kompyuterlar", "Monitor", "dona", 1700000, [("24″", 1), ("27″", 1.35)]),
@@ -85,10 +85,10 @@ ELECTRONICS = [
 ]
 
 MEDICINE = [
-    ("Og'riq va harorat", "Paratsetamol 500 mg", "qadoq", 6000, [("10 tabl.", 1), ("20 tabl.", 1.8)]),
-    ("Og'riq va harorat", "Ibuprofen 200 mg", "qadoq", 9000, [("10 tabl.", 1), ("20 tabl.", 1.8)]),
-    ("Og'riq va harorat", "Diklofenak gel", "qadoq", 18000, [("30 g", 1), ("50 g", 1.5)]),
-    ("Og'riq va harorat", "Drotaverin 40 mg", "qadoq", 8000, [("20 tabl.", 1), ("40 tabl.", 1.8)]),
+    ("Og'riq va isitma", "Paratsetamol 500 mg", "qadoq", 6000, [("10 tabl.", 1), ("20 tabl.", 1.8)]),
+    ("Og'riq va isitma","Ibuprofen 200 mg", "qadoq", 9000, [("10 tabl.", 1), ("20 tabl.", 1.8)]),
+    ("Og'riq va isitma","Diklofenak gel", "qadoq", 18000, [("30 g", 1), ("50 g", 1.5)]),
+    ("Og'riq va isitma","Drotaverin 40 mg", "qadoq", 8000, [("20 tabl.", 1), ("40 tabl.", 1.8)]),
     ("Allergiya", "Loratadin 10 mg", "qadoq", 12000, [("10 tabl.", 1), ("30 tabl.", 2.6)]),
     ("Allergiya", "Setirizin 10 mg", "qadoq", 14000, [("10 tabl.", 1), ("20 tabl.", 1.8)]),
     ("Oshqozon-ichak", "Omeprazol 20 mg", "qadoq", 17000, [("14 kaps.", 1), ("28 kaps.", 1.8)]),
@@ -121,7 +121,7 @@ BRANDS = {
              ("Yashil Vodiy", 0.86, 57), ("Samarqand Fresh", 1.04, 75), ("Mehr", 0.95, 66)],
     "electronics": [("Zenix", 1.00, 74), ("Novatek", 0.90, 62), ("Arctel", 1.15, 82),
                     ("Kvadro", 0.82, 55), ("Sirius", 1.08, 78), ("Tekton", 0.95, 68)],
-    "medicine": [("FarmaVita", 1.00, 76), ("SogLom", 0.88, 64), ("Shifokor", 1.10, 82),
+    "medicine": [("FarmaVita", 1.00, 76), ("Salomat", 0.88, 64), ("Shifokor", 1.10, 82),
                  ("MedLine", 0.94, 70), ("Dori-Plus", 0.82, 58)],
 }
 
@@ -148,8 +148,8 @@ def build_products(rng: random.Random) -> list[dict]:
         for sub, name, unit, price, label, mult, (brand, tier, q) in combos[:QUOTA[cat]]:
             n += 1
             out.append({
-                "id": f"p{n:04d}", "category": cat, "subcategory": sub, "brand": brand,
-                "title": f"{brand} {name}, {label}", "unit": unit,
+                "id": f"p{n:04d}", "category": cat, "subcategory": sub, "brand": brand, "base": name,
+                "title": f"{name} «{brand}», {label}", "unit": unit,
                 "quality_score": int(max(0, min(100, round(q + rng.gauss(0, 6))))),
                 "ref_price": r100(price * mult * tier * rng.uniform(0.96, 1.04)),
                 "is_synthetic": True,

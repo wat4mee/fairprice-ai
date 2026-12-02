@@ -1,5 +1,9 @@
 # Sintetik baza — umumiy spetsifikatsiya (v3, qoralama)
 
+> **Eskirgan (2 dek kechqurun):** haqiqiy baza endi `demodata/generate.py` (420 tovar × 15 do'kon, xabarnoma/kartel/komissiya modeli,
+> `ground_truth` bilan). Quyidagi `synth.*` Postgres jadvallari va `data_gen/` olib tashlangan — ular faqat g'oya sifatida qoldi.
+> Joriy tavsif: `README.md`, `docs/api-contract.md`.
+
 Bu hujjat **to'rt kishining umumiy kelishuvi**. Ikkala platforma (iste'molchi va inspektor) bitta bazadan oziqlanadi.
 O'zgartirish kerak bo'lsa — avval shu faylni yangilang, keyin kodni.
 
