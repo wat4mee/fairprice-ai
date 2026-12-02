@@ -117,6 +117,20 @@ def _notice(nid, kind, store, product, old, new, reason, submitted, effective, s
     return d
 
 
+def _match_notice(change: dict, notices: list[dict], *, commission: bool = False) -> dict:
+    old_key, new_key = ("old_rate", "new_rate") if commission else ("old_price", "new_price")
+    check = N.check_commission if commission else N.check_notice
+    matched = check(change, [{"id": n["id"], "submitted_at": n["submitted_at"],
+                               "effective_at": n["effective_at"], old_key: n["old"], new_key: n["new"]}
+                              for n in notices if n["status"] != "REJECTED"])
+    if "notice" in matched:
+        row = next(n for n in notices if n["id"] == matched["notice"]["id"])
+        kind = matched["result"]
+        row["status"] = "APPROVED" if kind == "OK" else "SUSPICIOUS"
+        row["recommendation"] = N.recommend(kind, matched)
+    return matched
+
+
 def build() -> dict:
     stores = {s["id"]: s for s in STORES}
     products = {p[0]: p for p in PRODUCTS}
@@ -137,7 +151,7 @@ def build() -> dict:
     P = lambda pid: products[pid]  # noqa: E731
     add(kind="PRICE", store=stores["demo_online"], product=P("guruch"),
         old=offers["guruch|demo_online"]["prices"][49], new=offers["guruch|demo_online"]["prices"][50],
-        reason="Yetkazib beruvchi narxi oshdi", submitted=_ts(44), effective=_ts(50), status="PENDING", unit="so'm")
+        reason="Yetkazib beruvchi narxi oshdi", submitted=_ts(46), effective=_ts(50), status="PENDING", unit="so'm")
     add(kind="PRICE", store=stores["demo_hyper"], product=P("sut"),
         old=offers["sut|demo_hyper"]["prices"][55], new=offers["sut|demo_hyper"]["prices"][56],
         reason="Xom ashyo qimmatlashdi", submitted=_ts(54), effective=_ts(56), status="PENDING", unit="so'm")
@@ -176,22 +190,23 @@ def build() -> dict:
         mine = [n for n in notices if n["kind"] == "PRICE" and n["product_id"] == pid and n["store_id"] == sid]
         for inc in N.detect_increases(series):
             inc_by_product.setdefault(pid, []).append({"store": sid, "at": inc["at"], "pct": inc["pct"]})
-            res = N.check_notice(inc, [{"submitted_at": n["submitted_at"], "new_price": n["new"]} for n in mine])
+            res = _match_notice(inc, mine)
             label = f"{stores[sid]['name']}: {products[pid][1]} narxi {inc['pct']}% oshgan"
-            ev = {"old_price": inc["old"], "new_price": inc["new"], "increase_pct": inc["pct"], "observed_at": _iso(inc["at"])}
+            ev = {"old_price": inc["old"], "new_price": inc["new"], "increase_pct": inc["pct"],
+                  "observed_at": _iso(inc["at"]), "previous_observed_at": _iso(inc["previous_at"]),
+                  "rule_basis": "PROPOSED_48H"}
             if res["result"] == "NO_NOTICE":
-                viol("NO_NOTICE_INCREASE", "FACT", sid, pid, label + ", oldindan xabarnoma berilmagan.", ev, "NO_NOTICE")
+                viol("NO_NOTICE_INCREASE", "FACT", sid, pid, label + ", mos xabarnoma topilmadi.",
+                     ev, "NO_NOTICE")
             elif res["result"] == "TOO_LATE":
-                for n in mine:
-                    n["status"] = "SUSPICIOUS"
-                viol("NOTICE_TOO_LATE", "FACT", sid, pid, label + f", xabarnoma atigi {res['lead_hours']:.0f} soat oldin berilgan.",
-                     {**ev, "lead_hours": res["lead_hours"]}, "TOO_LATE", res)
-            else:
-                for n in mine:
-                    n["status"] = "APPROVED"
-                    n["recommendation"] = N.recommend("OK", res)
-        if o["verdict"]["status"] == "FACT":
-            r = next(r for r in o["verdict"]["reasons"] if r["severity"] == "FACT")
+                n = res["notice"]
+                viol("NOTICE_TOO_LATE", "FACT", sid, pid,
+                     label + f", xabarnoma {res['lead_hours']:g} soat oldin berilgan.",
+                     {**ev, "lead_hours": res["lead_hours"], "notice_id": n["id"],
+                      "effective_at": n["effective_at"]}, "TOO_LATE", res)
+        r = next((r for r in o["verdict"]["reasons"]
+                  if r["severity"] == "FACT" and r["code"] == "OLD_ABOVE_PRE_DISCOUNT_MIN"), None)
+        if r is not None:
             viol("FAKE_DISCOUNT", "FACT", sid, pid,
                  f"{stores[sid]['name']}: {products[pid][1]} uchun chizilgan narx oxirgi 30 kundagi eng past narxdan baland.",
                  r["evidence"], "FAKE_DISCOUNT")
@@ -208,25 +223,22 @@ def build() -> dict:
                  out, "OUTLIER")
     for sid, hist in commission_history.items():
         for a, b in zip(hist, hist[1:]):
-            ch = {"at": b["at"], "old": a["rate"], "new": b["rate"]}
-            mine = [{"submitted_at": n["submitted_at"], "new_rate": n["new"]} for n in notices
-                    if n["kind"] == "COMMISSION" and n["store_id"] == sid]
-            res = N.check_commission(ch, mine)
+            if b["rate"] <= a["rate"]:
+                continue
+            ch = {"at": b["at"], "previous_at": a["at"], "old": a["rate"], "new": b["rate"]}
+            mine = [n for n in notices if n["kind"] == "COMMISSION" and n["store_id"] == sid]
+            res = _match_notice(ch, mine, commission=True)
             name = "Demo Marketplace" if sid == "demo_marketplace" else "Demo Mall"
             if res["result"] == "NO_NOTICE":
-                viol("NO_NOTICE_COMMISSION", "FACT", sid, None, f"{name}: komissiya {a['rate']}% dan {b['rate']}% ga oshgan, oldindan xabarnoma yo'q.",
-                     {"old": a["rate"], "new": b["rate"], "at": b["at"]}, "NO_NOTICE")
-            elif res["result"] == "OK":
-                for n in notices:
-                    if n["kind"] == "COMMISSION" and n["store_id"] == sid and n["new"] == b["rate"]:
-                        n["status"] = "APPROVED"
-                        n["recommendation"] = N.recommend("OK", res)
+                viol("NO_NOTICE_COMMISSION", "FACT", sid, None,
+                     f"{name}: komissiya {a['rate']}% dan {b['rate']}% ga oshgan, mos xabarnoma topilmadi.",
+                     {"old": a["rate"], "new": b["rate"], "at": b["at"],
+                      "previous_observed_at": a["at"], "rule_basis": "PROPOSED_48H"},
+                     "NO_NOTICE", {"kind": "COMMISSION"})
     for n in notices:
         if "recommendation" not in n:
             if n["kind"] == "COMMISSION" and N.commission_jump(n["old"], n["new"]):
                 n["recommendation"] = N.recommend("COMMISSION_JUMP")
-            elif n["status"] == "SUSPICIOUS":
-                n["recommendation"] = N.recommend("TOO_LATE", {"lead_hours": 24})
             else:
                 n["recommendation"] = N.recommend("PENDING")
 

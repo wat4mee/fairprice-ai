@@ -151,9 +151,11 @@ def validate_import_rows(rows: list[dict[str, Any]]) -> dict[str, Any]:
         if detected:
             inc = detected[0]
             mine = [
-                {"submitted_at": n["submitted_at"], "new_price": n["new"]}
+                {"id": n["id"], "submitted_at": n["submitted_at"], "effective_at": n["effective_at"],
+                 "old_price": n["old"], "new_price": n["new"]}
                 for n in all_notices
                 if n["kind"] == "PRICE" and n["product_id"] == pid and n["store_id"] == sid
+                and n["status"] != "REJECTED"
             ]
             notice_res = N.check_notice(inc, mine)
             increases.append({

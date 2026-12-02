@@ -5,7 +5,8 @@
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+from math import floor, isfinite
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
@@ -168,11 +169,24 @@ def submit_notice(body: NoticeIn) -> dict:
             raise HTTPException(400, "Noma'lum marketplace")
         pname = None
     sname = next((s["name"] for s in [*d["stores"], *d["marketplaces"]] if s["id"] == body.store_id), body.store_id)
+    minimum = 0 if body.kind == "COMMISSION" else 1
+    if (not isfinite(body.old) or not isfinite(body.new) or not minimum <= body.old < body.new
+            or (body.kind == "COMMISSION" and body.new > 100)):
+        raise HTTPException(400, "Yangi qiymat oldingisidan katta va to‘g‘ri bo‘lishi kerak")
     sub = _now()
-    eff = datetime.fromisoformat(body.effective_at.replace("Z", "+00:00")) if body.effective_at else sub + timedelta(hours=N.NOTICE_MIN_HOURS)
+    try:
+        eff = (datetime.fromisoformat(body.effective_at.replace("Z", "+00:00")) if body.effective_at is not None
+               else sub + timedelta(hours=N.NOTICE_MIN_HOURS))
+        if eff.tzinfo is None:
+            raise ValueError("no time zone")
+        eff = eff.astimezone(timezone.utc)
+    except (ValueError, OverflowError):
+        raise HTTPException(400, "Boshlanish vaqti noto‘g‘ri yoki vaqt mintaqasi ko‘rsatilmagan") from None
+    if eff < sub:
+        raise HTTPException(400, "Boshlanish vaqti o‘tib ketgan")
     lead = (eff - sub).total_seconds() / 3600
     if lead < N.NOTICE_MIN_HOURS:
-        status, rec = "SUSPICIOUS", N.recommend("TOO_LATE", {"lead_hours": lead})
+        status, rec = "SUSPICIOUS", N.recommend("TOO_LATE", {"lead_hours": floor(lead * 10) / 10})
     elif body.kind == "COMMISSION" and N.commission_jump(body.old, body.new):
         status, rec = "PENDING", N.recommend("COMMISSION_JUMP")
     else:

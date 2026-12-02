@@ -66,3 +66,55 @@ def test_api_violations_cartels_index():
     assert len(client.get("/demo/cartels").json()) == 1
     idx = client.get("/demo/index").json()
     assert 0 < idx["score"] < 100 and idx["source"] == "demo"
+
+
+def test_each_fixture_has_the_expected_result_and_evidence():
+    data = build()
+    flags = {(v["kind"], v["product_id"], v["store_id"]): v for v in data["violations"]}
+    cases = {
+        ("FAKE_DISCOUNT", "yog", "demo_bozor"): "FACT",
+        ("NO_NOTICE_INCREASE", "un", "demo_express"): "FACT",
+        ("NOTICE_TOO_LATE", "sut", "demo_hyper"): "FACT",
+        ("SYNC_INCREASE", "shakar", None): "SIGNAL",
+        ("PRICE_ANOMALY", "choy", "demo_mini"): "SIGNAL",
+        ("NO_NOTICE_COMMISSION", None, "demo_mall"): "FACT",
+    }
+    assert {k: flags[k]["severity"] for k in cases} == cases
+    late = flags["NOTICE_TOO_LATE", "sut", "demo_hyper"]["evidence"]
+    assert (late["lead_hours"], late["notice_id"], late["rule_basis"]) == (24, "n_2", "PROPOSED_48H")
+    assert flags["SYNC_INCREASE", "shakar", None]["evidence"]["stores"] == ["demo_hyper", "demo_market", "demo_online"]
+    assert not any(k[1:] == ("guruch", "demo_online") for k in flags)
+    assert "48 soat" in data["notices"][0]["recommendation"]["text"]
+    # Поздняя запись не меняет статус другого уведомления о том же товаре.
+    assert data["notices"][2]["status"] == "PENDING"
+
+
+def test_api_notice_boundary_invalid_dates_and_non_increases():
+    from datetime import datetime, timedelta
+
+    now = datetime.fromisoformat(client.get("/demo/meta").json()["now"].replace("Z", "+00:00"))
+    good = {"kind": "PRICE", "store_id": "demo_online", "product_id": "un",
+            "old": 100, "new": 110, "reason": "test"}
+    for changes in ({"new": 90}, {"new": 100}, {"effective_at": "bad"},
+                    {"effective_at": "2026-12-04T12:00:00"},
+                    {"effective_at": (now-timedelta(seconds=1)).isoformat()}):
+        assert client.post("/demo/notices", json={**good, **changes}).status_code == 400
+    at = now + timedelta(hours=48)
+    exact = client.post("/demo/notices", json={**good, "effective_at": at.isoformat()}).json()
+    late = client.post("/demo/notices", json={**good, "effective_at": (at-timedelta(seconds=1)).isoformat()}).json()
+    assert exact["status"] == "PENDING" and exact["hours_left"] == 48
+    assert late["status"] == "SUSPICIOUS" and "47.9 soat" in late["recommendation"]["text"]
+
+
+def test_matching_a_late_notice_does_not_touch_another_pending_notice():
+    from demodata.generate import _match_notice
+    from datetime import datetime, timedelta, timezone
+
+    at = datetime(2026, 12, 2, 12, tzinfo=timezone.utc)
+    change = {"at": at, "previous_at": at-timedelta(hours=12), "old": 100, "new": 110}
+    late = {"id": "late", "old": 100, "new": 110, "submitted_at": at-timedelta(hours=24),
+            "effective_at": at, "status": "PENDING"}
+    future = dict(late, id="future", effective_at=at+timedelta(days=2))
+    assert _match_notice(change, [late, future])["result"] == "TOO_LATE"
+    assert late["status"] == "SUSPICIOUS" and future["status"] == "PENDING"
+    assert "recommendation" not in future
