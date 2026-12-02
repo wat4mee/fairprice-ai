@@ -1,15 +1,15 @@
 fastapi==0.115.6
 uvicorn[standard]==0.32.1
 pydantic>=2.4.1,<2.10
-psycopg[binary]==3.2.3
+psycopg[binary]>=3.2.3
 httpx==0.28.1
 playwright==1.47.0
 aiogram==3.15.0
 python-dotenv==1.0.1
 pytest==8.3.4
-# ML (Umarxo'ja): добавляйте по мере надобности
-numpy==2.1.3
-pandas==2.2.3
-scikit-learn==1.5.2
-ruptures==1.1.9
-rapidfuzz==3.10.1
+# ML (Umarxo'ja). Нижние границы, а не точные версии: на новых Python (3.14/3.15) для старых версий нет готовых колёс.
+numpy>=2.1.3
+pandas>=2.2.3
+scikit-learn>=1.5.2
+ruptures>=1.1.9
+rapidfuzz>=3.10.1

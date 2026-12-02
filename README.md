@@ -65,3 +65,15 @@ MOCK_MODE=1 uvicorn backend.app.main:app --reload
 ## Команда
 
 Nosirjonov Muhammadshahzod — backend, капитан · Abdujabbarov Umarxo'ja — ML / Data Science · Asomiddin Sattorjonov — frontend · Tursunov Temurbek — дизайн и питч.
+
+
+## Установка на Mac
+
+Рекомендуем **Python 3.12** (`brew install python@3.12`): на 3.14/3.15 часть библиотек ещё без готовых сборок.
+
+```bash
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+playwright install chromium
+pytest -q
+```
