@@ -116,16 +116,3 @@ Har javobda `"note": "DEMO MA'LUMOT — sintetik"` bor, UI'da doim ko'rsatilsin.
 ### Покрытие D (скачок обычной цены)
 
 Необязательное поле `coverage.D` для ответов анализатора: `status` (`EVALUATED` / `INSUFFICIENT_DATA`), `reason` (nullable), `snapshots`, `hours_observed`, `required_snapshots`, `required_hours`. `PRICE_SPIKE_BEFORE_DISCOUNT` отражает устойчивое повышение обычной цены с возвратом около начала скидки и является сигналом, а не доказательством нарушения.
-
-## Iste'molchi API (`/consumer/*`) — sintetik baza
-
-Ma'lumot uydirma (`docs/synthetic-data-spec.md`). Ishlaydi Postgres'siz: `uvicorn backend.app.main:app`.
-Har javobda `"note": "DEMO MA'LUMOT — sintetik"` bor, UI'da doim ko'rsatilsin.
-
-| Метод | Путь | Что возвращает |
-| --- | --- | --- |
-| GET | `/consumer/categories` | `[{code, name_uz, products, offers}]` — `food`, `electronics`, `medicine` |
-| GET | `/consumer/search?q=&category=&limit=` | `{total, items:[...]}`, limit ≤ 100 |
-| GET | `/consumer/products/{id}/offers` | `{product, offers:[offer]}`, narx bo'yicha o'sish tartibida |
-| GET | `/consumer/products/{id}/history` | `{product, series:[{offer_id, store, min_30d, points:[{date,price,old_price}]}]}` |
-| GET | `/consumer/deals?category=&limit=` | faqat `promo_verdict = real` aksiyalar, chegirma bo'yicha kamayish tartibida |
