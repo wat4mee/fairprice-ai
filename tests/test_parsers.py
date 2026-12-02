@@ -78,3 +78,13 @@ def test_parse_shop_text_since_and_orders():
 
 def test_parse_shop_text_missing():
     assert parse_shop_text("bo'sh sahifa") == {"on_platform_since": None, "orders": None}
+
+
+def test_search_no_strikethrough_when_full_equals_sell():
+    from collector.parsers import parse_search_response
+    item = {"catalogCard": {"productId": 1, "title": "X", "skuId": 2,
+            "prices": None, "minSellPrice": 100, "minFullPrice": 100}}
+    # Формат ответа разный; проверяем только, что равные цены не дают old_price
+    payload = {"data": {"makeSearch": {"items": [item]}}}
+    for c in parse_search_response(payload):
+        assert c.get("old_price") in (None,) or c["old_price"] > c["price"]

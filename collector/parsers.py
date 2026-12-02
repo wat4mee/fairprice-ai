@@ -60,7 +60,8 @@ def parse_search_response(payload: dict) -> list[dict]:
             # Проверено 2 дек в браузере: Uzum сам перенаправляет на канонический slug, важны только productId и skuId.
             "url": f"https://uzum.uz/uz/product/{slugify(title)}-{product_id}?skuId={sku_id}",
             "price": int(sell),
-            "old_price": int(full) if full and int(full) > 0 else None,
+            # fullPrice == sellPrice — на карточке нет зачёркнутой цены, это не «скидка» (иначе ложный FACT)
+            "old_price": int(full) if full and sell and int(full) > int(sell) else None,
             "installment_monthly_from": to_int(inst_text),  # «467 499 so'mdan» — число месяцев тут неизвестно
             "rating": feedback.get("rating"),
             "reviews": feedback.get("quantity"),
