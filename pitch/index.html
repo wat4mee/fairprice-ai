@@ -79,6 +79,10 @@
   .quote { font-size: 3vw; line-height: 1.25; font-weight: 700; max-width: 78vw; letter-spacing: -.02em; }
   .logo { width: 4.4vw; height: 4.4vw; border-radius: 1.2vw; background: linear-gradient(135deg, #2F6BFF, #00C2A8); display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 2.2vw; }
 
+  .qr { display: flex; align-items: center; gap: 1.4vw; background: var(--surface); border: 1px solid var(--line); border-radius: 1.2vw; padding: 1.6vh 1.4vw; box-shadow: var(--shadow); }
+  .qr img { width: 9vw; height: 9vw; display: block; image-rendering: pixelated; }
+  .qr b { display: block; font-size: 1.5vw; letter-spacing: -.01em; } .qr span { font-size: 1.1vw; color: var(--muted); }
+  .dark .qr { background: #fff; color: var(--ink); }
   .hud { position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 1vw; padding: 1.6vh 2vw; z-index: 5; pointer-events: none; }
   .hud .brand { display: flex; align-items: center; gap: .6vw; font-size: 1vw; font-weight: 700; color: var(--faint); }
   .hud .brand span { width: 1.4vw; height: 1.4vw; border-radius: .4vw; background: linear-gradient(135deg, #2F6BFF, #00C2A8); }
@@ -156,7 +160,8 @@
         <div class="verdict"><div class="st"><i></i>Signal · inspektor tekshiruvi</div>
           <div class="t">“Eski” narx eng qimmat rasmiy doʻkondan 42% baland</div>
           <p class="muted" style="margin-top:1.2vh;font-size:1.3vw">15 000 000 va 10 599 000 soʻm · 6 ta rasmiy doʻkon · manba: taqqoz.uz</p></div>
-        <p class="muted" style="margin-top:3vh;font-size:1.3vw">Tizim sotuvchini aybdor demaydi — inspektorga nimani va qaysi dalil bilan tekshirishni koʻrsatadi.</p>
+        <div class="qr" style="margin-top:3vh"><img src="qr.svg" alt="FairPrice AI sayti QR-kodi">
+          <div><b>Oʻzingiz tekshiring</b><span>Telefon kamerasini QR-ga qarating va istalgan Uzum havolasini qoʻying</span></div></div>
       </div>
     </div>
   </section>
@@ -244,6 +249,8 @@
     <div class="logo anim"><span>F</span></div>
     <p class="quote" style="margin-top:4vh">FAIR TECH apteka boʻyicha 14,2 mlrd soʻm ortiqcha daromadni aniqladi. FairPrice — marketplace uchun xuddi shunday modul.</p>
     <p class="quote" style="margin-top:3vh;color:#8DB3FF">Qoidani siz yozdingiz — biz uni avtomatik tekshiramiz.</p>
+    <div class="qr anim" style="margin-top:4vh;width:fit-content"><img src="qr.svg" alt="FairPrice AI sayti QR-kodi" style="width:13vw;height:13vw">
+      <div><b>FairPrice AI — sinab koʻring</b><span>sayt · Telegram: @fairprice_ai_bot</span></div></div>
   </section>
 </div>
 <div class="hud"><div class="brand"><span></span>FairPrice AI</div><div class="num" id="num"></div></div>

@@ -10,6 +10,7 @@ pytest==8.3.4
 # PDF-протокол (Temurbek): нужен pango в системе, см. Dockerfile
 jinja2>=3.1.4
 weasyprint>=63.1
+qrcode>=7.4  # pitch/make_qr.py — QR-код на сайт
 # ML (Umarxo'ja). Нижние границы, а не точные версии: на новых Python (3.14/3.15) для старых версий нет готовых колёс.
 numpy>=2.1.3
 pandas>=2.2.3
