@@ -58,18 +58,6 @@ STATUS_UZ = {
 }
 
 
-def _extract_trusted_confirmation(snaps: list[dict]) -> tuple[Any, bool | None, bool | None]:
-    """Адаптер: читает флаги подтверждения только из доверенных снимков БД (не из тела запроса).
-    Неизвестные поля не подменяются; без подтверждённых сохранённых полей остаётся INSUFFICIENT_DATA."""
-    if not snaps:
-        return (None, None, None)
-    last = snaps[-1]
-    discount_start_confirmed = True if last.get("discount_start_confirmed") is True else None
-    discount_started_at = last.get("discount_started_at") if discount_start_confirmed is True else None
-    history_complete_confirmed = True if last.get("history_complete_confirmed") is True else None
-    return (discount_started_at, discount_start_confirmed, history_complete_confirmed)
-
-
 def summary_uz(result: dict) -> str:
     """Шаблонное резюме. TODO(Umarxo'ja): LLM (Gemini) по тем же фактам, с этим шаблоном как запасным."""
     head = STATUS_UZ[result["status"]]
@@ -133,9 +121,9 @@ async def check(body: CheckIn) -> dict:
     if official and official["offers"] and official["memory_gb"]:  # без памяти — только справочно
         market_prices = robust_market([r["price"] for r in market_rows] + [o["price"] for o in official["offers"]])
 
-    # АДАПТЕР (не полная интеграция): постоянное хранение seller_id, sku_id, terms и
-    # подтверждённых флагов в БД/collector ещё не реализовано; живую БД не мигрирует.
-    discount_started_at, discount_start_confirmed, history_complete_confirmed = _extract_trusted_confirmation(snaps)
+    # Флаги подтверждения — только из сохранённых сборщиком полей снимка, не из тела запроса.
+    from ml.trusted import trusted_confirmation
+    discount_started_at, discount_start_confirmed, history_complete_confirmed = trusted_confirmation(snaps)
     result = analyze(
         snaps,
         shown_discount_pct=page.get("shown_discount_pct"),
