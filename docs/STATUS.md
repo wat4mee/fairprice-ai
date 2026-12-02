@@ -39,3 +39,22 @@ Hakam savollariga javoblar: `docs/TOP1.md`.
 - Raqam oʻylab topma: slaydga faqat bazadan yoki `/metrics` dan olingan raqam.
 - `.env`, tokenlarni hech qachon commit qilma. Har ish — alohida branch + PR, `pytest -q` oʻtsin.
 - Izohlar ruscha, foydalanuvchi matni oʻzbekcha (lotin).
+
+## 4. Yakuniy holat (2-dek, kechqurun)
+
+**Ishlaydi:** doimiy sayt https://fairprice.indiasouthcentral.cloudapp.azure.com/ (`/`, `/panel/`, `/panel/label.html`),
+Telegram-bot, PDF, indeks (`/index`), sotuvchi sahifasi (`/sellers/{id}`), D qatlam (48 soat tarixdan keyin), ablyatsiya skripti.
+Testlar: 90 ta, hammasi oʻtadi. Pitch QR — Azure domeniga.
+
+**Muhim cheklov:** Uzum Azure serverni bloklagan. Shuning uchun:
+- narx yigʻish faqat Temurbek Mac'idan ketadi (collector + caffeinate) — Mac'ni oʻchirmang;
+- serverda `/check` Uzum'ni ochа olmasa, bazadagi oxirgi tahlilni koʻrsatadi (sariq ogohlantirish bilan);
+  bazada yoʻq tovar uchun — 503 “Uzum hozir bu serverdan ochilmayapti”.
+- Demoda jonli tekshiruv uchun bazadagi tovarlardan foydalaning (saytdagi “Misol” havolalari bazada bor).
+
+**Finaldan oldin (4-dek ertalab):**
+1. Temurbek: yangi dump → Shaxzod: `pg_restore` + `python -m ml.build_cases` (server bazasi yangilanadi).
+2. Shaxzod: `git pull && docker compose up -d --build` (oxirgi kod: cache fallback, indeks).
+3. Pitch'dagi “Real natijalar” raqamlarini yangilash (Claude).
+4. Inson belgilari (`/panel/label.html?from=claude`) → `python -m ml.ablation` → `docs/metrics.md`.
+5. MENTOR_NOTES, pitch mashqi, zaxira video (`pitch/record_demo.py`).
