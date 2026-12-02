@@ -103,7 +103,8 @@ async def check(body: CheckIn) -> dict:
         """SELECT DISTINCT ON (m.other_product_id) s.price
              FROM matches m JOIN snapshots s ON s.product_id = m.other_product_id
             WHERE m.product_id = %s ORDER BY m.other_product_id, s.ts DESC""", (pid,)).fetchall()
-    market_prices = [r["price"] for r in market_rows]
+    from ml.build_cases import robust_market  # те же правила, что в пакетной проверке: ≥3 предложения, без выбросов
+    market_prices = robust_market([r["price"] for r in market_rows])
 
     result = analyze(snaps, shown_discount_pct=page.get("shown_discount_pct"), market_prices=market_prices)
     case_no = conn.execute("SELECT count(*) AS n FROM cases").fetchone()["n"] + 1

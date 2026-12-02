@@ -35,6 +35,19 @@ def _shown_pct(snap: dict) -> float | None:
     return float(v) if v is not None else None
 
 
+MIN_MARKET = 3  # меньше 3 сопоставленных предложений — рынок не считаем (precision)
+
+
+def robust_market(prices: list[int]) -> list[int]:
+    """Цены рынка без выбросов: только в пределах [0.5, 2] × медианы, и не меньше MIN_MARKET штук."""
+    if len(prices) < MIN_MARKET:
+        return []
+    s = sorted(prices)
+    med = s[len(s) // 2]
+    kept = [p for p in s if 0.5 * med <= p <= 2 * med]
+    return kept if len(kept) >= MIN_MARKET else []
+
+
 def build(conn=None) -> dict[str, int]:
     own = conn is None
     conn = conn or connect()
@@ -48,7 +61,7 @@ def build(conn=None) -> dict[str, int]:
             """SELECT DISTINCT ON (m.other_product_id) s.price
                  FROM matches m JOIN snapshots s ON s.product_id = m.other_product_id
                 WHERE m.product_id = %s ORDER BY m.other_product_id, s.ts DESC""", (p["id"],)).fetchall()]
-        result = analyze(snaps, shown_discount_pct=_shown_pct(snaps[-1]), market_prices=market)
+        result = analyze(snaps, shown_discount_pct=_shown_pct(snaps[-1]), market_prices=robust_market(market))
         row = conn.execute("SELECT id FROM cases WHERE product_id = %s ORDER BY created_at DESC LIMIT 1",
                            (p["id"],)).fetchone()
         if row:
