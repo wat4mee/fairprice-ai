@@ -119,7 +119,7 @@ def test_installment_and_scarcity_layers():
 
 
 def test_non_food_has_no_unit_price():
-    phone = next(i for i in _search(q="smartfon", limit=5)["items"])
+    phone = next(i for i in _search(q="telefon", limit=5)["items"])
     offers = client.get(f"/consumer/products/{phone['variants'][0]['id']}/offers").json()["offers"]
     assert all(o["unit_price"] is None for o in offers)
 
