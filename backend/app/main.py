@@ -67,7 +67,7 @@ async def check(body: CheckIn) -> dict:
 
     from collector.browser import collect_product
     from collector.parsers import parse_product_url
-    from collector.store import connect, get_snapshots, insert_snapshot, upsert_product
+    from collector.store import connect, get_snapshots, insert_snapshot, upsert_product, upsert_seller
 
     product_id, sku_id = parse_product_url(body.url)
     if not product_id:
@@ -79,8 +79,10 @@ async def check(body: CheckIn) -> dict:
     _, final_sku = parse_product_url(page["url"])
     pid = f"uzum:{final_sku or sku_id or product_id}"
     conn = connect()
+    seller = page.get("seller")
+    seller_id = upsert_seller(conn, seller) if seller else None
     upsert_product(conn, {"id": pid, "store": "uzum", "product_id": product_id,
-                          "url": page["url"], "title": page["title"]})
+                          "url": page["url"], "title": page["title"]}, seller_id=seller_id)
     insert_snapshot(conn, pid, page, source="product_page")
     snaps = get_snapshots(conn, pid)
 
@@ -98,7 +100,9 @@ async def check(body: CheckIn) -> dict:
     response = {
         "case_id": case_id,
         "product": dict(product),
-        "seller": None,  # TODO(Muhammadshahzod): продавец со страницы товара
+        "seller": ({"id": seller["id"], "name": seller.get("name"),
+                    "on_platform_since": seller.get("on_platform_since"),
+                    "rating": seller.get("rating"), "orders": seller.get("orders")} if seller else None),
         **result,
         "summary_uz": "",
         "protocol_url": f"/cases/{case_id}/protocol.pdf",

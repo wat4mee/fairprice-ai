@@ -1,5 +1,6 @@
 from collector.parsers import (clean_title, parse_product_text, parse_product_url,
-                               parse_search_response, sha256_of)
+                               parse_search_response, parse_seller_link, parse_shop_text,
+                               sha256_of)
 
 # Реальный текст со страницы товара Uzum (2 декабря 2026), фрагмент document.body.innerText.
 PRODUCT_TEXT = (
@@ -58,3 +59,22 @@ def test_product_url():
 
 def test_sha_stable():
     assert sha256_of({"a": 1, "b": 2}) == sha256_of({"b": 2, "a": 1})
+
+
+# ---- продавец (реальные данные со страниц Uzum, 2 дек 2026)
+def test_parse_seller_link():
+    s = parse_seller_link("/uz/shop/max007", "MAXPOWER\n4.8\n2518 baho\nDo'konga o'tish")
+    assert s == {"id": "uzum:max007", "slug": "max007", "name": "MAXPOWER", "rating": 4.8}
+
+
+def test_parse_seller_link_not_shop():
+    assert parse_seller_link("https://seller.uzum.uz/") is None
+
+
+def test_parse_shop_text_since_and_orders():
+    text = "8 049 buyurtmalar\n4.8 (2 518 sharhlar)\nSotuvchi Uzumda 5-may 2024-yildan beri\n"
+    assert parse_shop_text(text) == {"on_platform_since": "2024-05-05", "orders": 8049}
+
+
+def test_parse_shop_text_missing():
+    assert parse_shop_text("bo'sh sahifa") == {"on_platform_since": None, "orders": None}

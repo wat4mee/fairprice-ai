@@ -6,7 +6,13 @@
     "url": "https://uzum.uz/uz/product/apple-iphone-15-3431729?skuId=13365235",
     "category": "smartphones"
   },
-  "seller": null,
+  "seller": {
+    "id": "uzum:max007",
+    "name": "MAXPOWER",
+    "on_platform_since": "2024-05-05",
+    "rating": 4.8,
+    "orders": 8049
+  },
   "status": "FACT",
   "coverage": {
     "days_observed": 0.0,

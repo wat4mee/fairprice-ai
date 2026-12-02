@@ -13,7 +13,7 @@ from urllib.parse import quote
 
 from playwright.async_api import async_playwright
 
-from .parsers import clean_title, parse_product_text, parse_search_response
+from .parsers import clean_title, parse_product_text, parse_search_response, parse_seller_link, parse_shop_text
 
 log = logging.getLogger("collector")
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
@@ -70,11 +70,25 @@ async def collect_product(url: str, headless: bool = True) -> dict:
         title = await page.title()
         text = await page.evaluate("document.body.innerText")
         final_url = page.url
+        # Ссылка на магазин есть прямо на карточке товара: <a href="/uz/shop/max007">MAXPOWER | 4.8 | ...</a>
+        link = await page.evaluate(
+            """() => { const a = document.querySelector('a[href*="/shop/"]');
+                       return a ? {href: a.getAttribute('href'), text: a.innerText} : null; }""")
+        seller = parse_seller_link(link["href"], link["text"]) if link else None
+        if seller:
+            # Дата регистрации — только на странице магазина. Одна короткая загрузка, с паузой.
+            await asyncio.sleep(PAUSE_S)
+            try:
+                await page.goto(f"https://uzum.uz/uz/shop/{seller['slug']}", wait_until="networkidle")
+                await page.wait_for_function("document.body.innerText.includes('Sotuvchi Uzumda')", timeout=10000)
+                shop_text = await page.evaluate("document.body.innerText")
+                seller.update(parse_shop_text(shop_text))
+            except Exception as e:  # noqa: BLE001 — продавец не должен ломать проверку товара
+                log.warning("shop page failed for %s: %s", seller["slug"], e)
         await browser.close()
 
     fields = parse_product_text(text, title)
-    # TODO(Muhammadshahzod): продавец и дата регистрации («Sotuvchi Uzumda ... dan beri»), категория.
-    return {"url": final_url, "title": clean_title(title), "page_title": title,
+    return {"url": final_url, "title": clean_title(title), "page_title": title, "seller": seller,
             **fields, "raw": {"page_title": title, "text": text[:20000]}}
 
 

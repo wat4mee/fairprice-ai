@@ -13,7 +13,7 @@
 {
   "case_id": "c_1",
   "product": {"title": "...", "store": "uzum", "url": "...", "category": "smartphones"},
-  "seller": null,
+  "seller": {"id": "uzum:max007", "name": "MAXPOWER", "on_platform_since": "2024-05-05", "rating": 4.8, "orders": 8049},  // null, если продавец не определён
   "status": "FACT | SIGNAL | INSUFFICIENT_DATA | NORMAL",
   "coverage": {"days_observed": 0.0, "days_required": 30, "snapshots": 1},
   "reasons": [

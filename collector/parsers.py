@@ -57,7 +57,7 @@ def parse_search_response(payload: dict) -> list[dict]:
             "sku_id": str(sku_id),
             "id": f"uzum:{sku_id}",
             "title": title,
-            # TODO(Muhammadshahzod): проверить, что такой URL открывает товар; иначе брать ссылку из DOM карточки.
+            # Проверено 2 дек в браузере: Uzum сам перенаправляет на канонический slug, важны только productId и skuId.
             "url": f"https://uzum.uz/uz/product/{slugify(title)}-{product_id}?skuId={sku_id}",
             "price": int(sell),
             "old_price": int(full) if full and int(full) > 0 else None,
@@ -118,3 +118,40 @@ def parse_product_url(url: str) -> tuple[str | None, str | None]:
     product_id = m.group(1) if m else None
     s = re.search(r"[?&]skuId=(\d+)", url)
     return product_id, (s.group(1) if s else None)
+
+
+# ------------------------------------------------------------ продавец
+_MONTHS_UZ = {"yanvar": 1, "fevral": 2, "mart": 3, "aprel": 4, "may": 5, "iyun": 6,
+              "iyul": 7, "avgust": 8, "sentabr": 9, "oktabr": 10, "noyabr": 11, "dekabr": 12}
+_SINCE_RE = re.compile(r"Sotuvchi\s+Uzumda\s+(\d{1,2})-([a-z\u02bb\u2019']+)\s+(\d{4})-yildan\s+beri", re.I)
+_ORDERS_RE = re.compile(rf"({NUM})\s*buyurtmalar", re.I)
+_SHOP_HREF_RE = re.compile(r"/shop/([^/?#]+)")
+
+
+def parse_seller_link(href: str, anchor_text: str = "") -> dict | None:
+    """Ссылка на магазин с карточки товара: '/uz/shop/max007' + текст 'MAXPOWER | 4.8 | 2518 baho | Do'konga o'tish'."""
+    m = _SHOP_HREF_RE.search(href or "")
+    if not m:
+        return None
+    parts = [x.strip() for x in re.split(r"\n|\|", anchor_text or "") if x.strip()]
+    name = parts[0] if parts else m.group(1)
+    rating = None
+    for x in parts[1:]:
+        if re.fullmatch(r"\d(?:[.,]\d)?", x):
+            rating = float(x.replace(",", "."))
+            break
+    return {"id": f"uzum:{m.group(1)}", "slug": m.group(1), "name": name, "rating": rating}
+
+
+def parse_shop_text(text: str) -> dict:
+    """document.body.innerText страницы магазина -> дата регистрации на Uzum и число заказов."""
+    out: dict[str, Any] = {"on_platform_since": None, "orders": None}
+    m = _SINCE_RE.search(text or "")
+    if m:
+        month = _MONTHS_UZ.get(m.group(2).lower())
+        if month:
+            out["on_platform_since"] = f"{int(m.group(3)):04d}-{month:02d}-{int(m.group(1)):02d}"
+    m = _ORDERS_RE.search(text or "")
+    if m:
+        out["orders"] = to_int(m.group(1))
+    return out
