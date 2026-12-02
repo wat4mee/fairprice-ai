@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FairPrice · Narxlar monitoringi</title>
+<style>
+:root{--bg:#f4f3ee;--card:#fff;--line:#d8d5ca;--t:#181816;--s:#54534d;--accent:#0b4f8c;--accent-bg:#e6f1fb;--ok:#1f5c0c;--ok-bg:#eaf3de;--err:#8a1c1c;--err-bg:#fcebeb;--warn:#6e3a04;--warn-bg:#faeeda}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--t);overflow-x:clip}
+body{font:15px/1.5 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#fff;border-bottom:1px solid var(--line);padding:12px 24px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{font-weight:700;font-size:1.3em;color:var(--accent);margin-right:auto}
+header a{color:var(--accent);text-decoration:none;font-weight:600;padding:8px 14px;border-radius:8px;border:1px solid var(--line)}
+header a:hover,header a:focus-visible{background:var(--accent-bg);outline:none}
+main{max-width:1180px;margin:0 auto;padding:22px 16px 40px}
+h1{margin:0 0 4px;font-size:1.5em}
+.sub{color:var(--s);margin:0 0 18px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi small{color:var(--s);display:block}
+.kpi b{font-size:1.7em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:16px;min-width:0}
+h2{margin:0 0 10px;font-size:1.1em}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:.8em;color:var(--s);font-weight:600}
+td.best{background:var(--ok-bg);color:var(--ok);font-weight:700}
+td.bad{background:var(--err-bg);color:var(--err);font-weight:700}
+td.warn{background:var(--warn-bg);color:var(--warn);font-weight:700}
+.prod{display:flex;align-items:center;gap:10px}
+.prod img{width:38px;height:38px;border-radius:8px;object-fit:cover}
+.prod small{color:var(--s);display:block}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:800px){.two{grid-template-columns:1fr}}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.8em;font-weight:600}
+.p-fact{background:var(--err-bg);color:var(--err)}.p-sig{background:var(--warn-bg);color:var(--warn)}
+ul{list-style:none;margin:0;padding:0}
+li{padding:8px 0;border-bottom:1px solid var(--line)}
+li:last-child{border:none}
+.legend{color:var(--s);font-size:.85em;margin-top:8px}
+footer{color:var(--s);font-size:.85em;margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">FairPrice</span>
+  <a href="/consumer/">Xaridor platformasi</a>
+  <a href="/regulator/">Qo'mita platformasi</a>
+</header>
+<main>
+  <h1>Narxlar monitoringi</h1>
+  <p class="sub">Barcha do'konlar bo'yicha kunlik narxlar, chegirma va narx oshishi nazorati.</p>
+  <div class="kpi" id="kpi"></div>
+  <div class="card"><h2>Narxlar taqqoslash</h2>
+    <div class="scroll"><table id="mx"><tbody><tr><td>Yuklanmoqda…</td></tr></tbody></table></div>
+    <div class="legend">Yashil: eng arzon. Qizil: soxta chegirma yoki xabarnomasiz narx oshishi. Sariq: signal (tekshirish kerak). Narxlar so'mda.</div>
+  </div>
+  <div class="two">
+    <div class="card"><h2>Do'konlar</h2><div class="scroll"><table id="st"><tbody></tbody></table></div></div>
+    <div class="card"><h2>So'nggi buzilishlar</h2><ul id="vl"></ul></div>
+  </div>
+  <footer>Namoyish ma'lumotlari: sintetik, to'qima do'konlar. 48 soatlik xabarnoma qoidasi bizning taklifimiz.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),f=n=>n==null?'–':Math.round(n).toLocaleString('ru-RU').replace(/ /g,' ');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const J=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()});
+Promise.all([J('/demo/meta'),J('/demo/products'),J('/demo/index'),J('/demo/violations')]).then(([meta,prods,idx,viol])=>{
+  const stores=meta.stores;
+  $('kpi').innerHTML=[[stores.length+meta.marketplaces.length,'do\'kon va marketplace'],[prods.length,'tovar'],[idx.offers,'taklif'],[viol.length,'buzilish va signal'],[idx.score+'%','halol takliflar indeksi']]
+    .map(([a,b])=>`<div><b>${a}</b><small>${b}</small></div>`).join('');
+  const bad={};viol.forEach(v=>{if(v.product_id)(bad[v.product_id+'|'+v.store_id]=bad[v.product_id+'|'+v.store_id]||[]).push(v)});
+  let h='<thead><tr><th>Tovar</th>'+stores.map(s=>`<th>${esc(s.name)}</th>`).join('')+'</tr></thead><tbody>';
+  prods.forEach(p=>{
+    const by={};p.offers.forEach(o=>by[o.store_id]=o);
+    h+=`<tr><td><div class="prod"><img src="${esc(p.image)}" alt=""><div>${esc(p.name)}<small>${esc(p.pack)}</small></div></div></td>`;
+    stores.forEach(s=>{const o=by[s.id];if(!o){h+='<td>–</td>';return}
+      const v=bad[p.id+'|'+s.id]||[],cls=v.some(x=>x.severity==='FACT')?'bad':v.length?'warn':o.store_id===p.cheapest.store_id?'best':'';
+      h+=`<td class="${cls}">${f(o.price)}</td>`});
+    h+='</tr>';
+  });
+  $('mx').innerHTML=h+'</tbody>';
+  const cnt={},vc={};
+  prods.forEach(p=>p.offers.forEach(o=>cnt[o.store_id]=(cnt[o.store_id]||0)+1));
+  viol.forEach(v=>vc[v.store_id]=(vc[v.store_id]||0)+1);
+  $('st').innerHTML='<thead><tr><th>Do\'kon</th><th>Tovar</th><th>Buzilish</th></tr></thead><tbody>'+
+    [...stores,...meta.marketplaces].map(s=>`<tr><td>${esc(s.name)}</td><td>${cnt[s.id]||'–'}</td><td>${vc[s.id]||0}</td></tr>`).join('')+'</tbody>';
+  $('vl').innerHTML=viol.slice(0,6).map(v=>`<li><span class="pill ${v.severity==='FACT'?'p-fact':'p-sig'}">${esc(v.severity)}</span> ${esc(v.summary_uz||v.kind)}</li>`).join('');
+}).catch(()=>{$('mx').innerHTML='<tbody><tr><td>Ma\'lumotni yuklab bo\'lmadi. Sahifani yangilang.</td></tr></tbody>'});
+</script>
+</body>
+</html>
