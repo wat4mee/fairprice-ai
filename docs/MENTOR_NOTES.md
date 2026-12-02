@@ -2,7 +2,7 @@
 
 Har maslahat → shu yerda bir qator + GitHub issue + "nima qildik" (baholash mezoni: jamoa ishi va mentor maslahatini hisobga olish, 10 ball).
 
-Mentor: **[ISMI — Temurbek to'ldiradi]**, mentor sessiya №1 (2-dek, 14:00–17:00).
+Mentor sessiya №1: 2-dek, 14:00–17:00. Sessiya №2: 3-dek, 11:00–13:00.
 
 | Qachon | Kim berdi | Maslahat | Nima qildik | Issue |
 | --- | --- | --- | --- | --- |
