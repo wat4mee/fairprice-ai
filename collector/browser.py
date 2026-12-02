@@ -89,7 +89,14 @@ async def collect_product(url: str, headless: bool = True) -> dict:
                 timeout=READY_TIMEOUT_MS)
         except Exception as e:  # noqa: BLE001
             raise RuntimeError(f"Uzum mahsulot sahifasida narx topilmadi: {await _diagnose(page)}") from e
+        # Заголовок страницы («… 12399000 so'mga 33% chegirma bilan») выставляется JS чуть позже текста — ждём его.
+        try:
+            await page.wait_for_function("document.title && document.title.includes(\"so'm\")", timeout=8000)
+        except Exception:  # noqa: BLE001 — не критично: возьмём заголовок из h1
+            pass
         title = await page.title()
+        if not title:
+            title = await page.evaluate("(document.querySelector('h1') || {}).innerText || ''")
         text = await page.evaluate("document.body.innerText")
         final_url = page.url
         # Ссылка на магазин есть прямо на карточке товара: <a href="/uz/shop/max007">MAXPOWER | 4.8 | ...</a>
