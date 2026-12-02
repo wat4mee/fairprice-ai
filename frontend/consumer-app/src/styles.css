@@ -161,3 +161,16 @@ summary { font-weight: 600; padding: 5px 0; width: fit-content }
 .driver-links { padding-left: 18px }.driver-links a { color: var(--link); text-decoration: underline; text-underline-offset: 3px }
 .table-scroll, .ins-grid details { max-width: 100%; overflow-x: auto }
 table { border-collapse: collapse; width: 100%; font-size: .83rem; margin-block: 10px }td, th { padding: 6px 4px; text-align: left; border-bottom: 1px solid var(--line) }thead { color: var(--mut) }
+.assistant-fab { position: fixed; z-index: 12; bottom: max(18px,env(safe-area-inset-bottom)); right: max(18px,env(safe-area-inset-right)); width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: var(--hover); box-shadow: 0 6px 22px #275ca733; border: 2px solid white }
+.chat-icon { display: block; position: relative; width: 23px; height: 17px; border: 2px solid white; border-radius: 7px }
+.chat-icon::after { content: ''; position: absolute; left: 2px; bottom: -5px; width: 6px; height: 6px; border-left: 2px solid white; transform: skew(-18deg); background: var(--hover) }
+.assistant-panel { position: fixed; inset: auto max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) auto; width: min(425px, calc(100% - 24px)); max-height: min(760px,90dvh); padding: 18px; margin: 0; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 60px #22457030; color: var(--ink); background: white }
+.assistant-panel[open] { display: flex; flex-direction: column; gap: 12px; animation: enter 220ms ease-out }
+.assistant-panel::backdrop { background: #18365b33 }.assistant-panel header { display: flex; justify-content: space-between; align-items: center }
+.assistant-panel h2 { margin: 0; font-size: 1.2rem }.close-btn { width: 36px; height: 36px; border-radius: 50%; font-size: 1.3rem }
+.assistant-log { overflow: auto; min-height: 0; overflow-wrap: anywhere }.chat-turn { animation: enter 200ms ease-out; margin: 6px 0 12px; font-size: .88rem }
+.chat-question { background: var(--tint); padding: 8px 12px; border-radius: 12px; width: fit-content; margin: 0 0 7px auto }
+.chat-turn a { display: block; color: var(--link); text-decoration: underline }.chat-turn td small { display: block }
+.prompt-chips { display: flex; flex-wrap: wrap; gap: 5px }.prompt-chips button { border-radius: 12px; padding: 5px 9px; font-size: .78rem; color: var(--link); background: var(--tint) }
+.mode-note, .typing { font-size: .8rem; color: var(--mut) }.typing span { animation: reveal .7s ease-in-out infinite alternate }
+.assistant-panel button:disabled { opacity: .68; cursor: default }.assistant-panel form { flex-shrink: 0 }

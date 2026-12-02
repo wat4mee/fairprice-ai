@@ -1,0 +1,72 @@
+import { FormEvent, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ApiError, askAssistant } from '../api'
+import { useI18n } from '../i18n'
+import type { AssistantAnswer, AssistantContext } from '../types'
+
+type Message = { question: string; answer?: AssistantAnswer; error?: 'assistant.retry' | 'assistant.limit' | 'assistant.invalid' }
+
+export default function Assistant({ context }: { context?: AssistantContext }) {
+  const { t, money, lang } = useI18n()
+  const panel = useRef<HTMLDialogElement>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const log = useRef<HTMLDivElement>(null)
+  const busy = useRef(false)
+  const [open, setOpen] = useState(false)
+  const [pending, setPending] = useState(false)
+  const [value, setValue] = useState('')
+  const [messages, setMessages] = useState<Message[]>([])
+  useEffect(() => { if (open) log.current?.scrollTo(0, log.current.scrollHeight) }, [open, messages, pending])
+  const send = async (question: string) => {
+    question = question.trim()
+    if (!question || question.length > 500 || busy.current) return
+    busy.current = true
+    setPending(true); setValue('')
+    setMessages(m => [...m, { question }])
+    let completed: Message
+    try {
+      completed = { question, answer: await askAssistant(question, lang, context) }
+    } catch (e) {
+      completed = { question, error: e instanceof ApiError && e.status === 429 ? 'assistant.limit' : e instanceof ApiError && e.status === 422 ? 'assistant.invalid' : 'assistant.retry' }
+    } finally {
+      busy.current = false
+      setPending(false)
+    }
+    setMessages(m => [...m.slice(0, -1), completed])
+  }
+  const submit = (e: FormEvent) => { e.preventDefault(); void send(value) }
+  const last = messages[messages.length - 1]?.answer
+  return <>
+    <button className="assistant-fab" aria-label={t('assistant.title')} aria-haspopup="dialog" aria-expanded={open}
+      onClick={() => { panel.current?.showModal(); setOpen(true); input.current?.focus() }}>
+      <span aria-hidden className="chat-icon" />
+    </button>
+    <dialog className="assistant-panel" ref={panel} aria-labelledby="assistant-title" onClose={() => setOpen(false)}>
+      <header><div><h2 id="assistant-title">{t('assistant.title')}</h2><small>{t('ins.synthetic')}</small></div>
+        <button className="close-btn" aria-label={t('assistant.close')} onClick={() => panel.current?.close()}>×</button></header>
+      <div className="assistant-log" ref={log} role="log" aria-live="polite" aria-relevant="additions text">
+        {messages.map((m,i) => <div className="chat-turn" key={i}>
+          <p className="chat-question">{m.question}</p>
+          {m.error && <p role="alert">{t(m.error)}</p>}
+          {m.answer && <>
+            {m.answer.text && <p>{m.answer.text}</p>}
+            {m.answer.rows.length > 0 && <div className="table-scroll"><table><thead><tr><th>{t('assistant.item')}</th><th>{t('assistant.fact')}</th></tr></thead><tbody>
+              {m.answer.rows.map((r,n) => <tr key={n}><th scope="row">{r.name}{r.pack && <small> · {r.pack}</small>}</th><td>
+                {r.store && <b>{r.store} </b>}{r.price != null && money(r.price)}{r.detail && <small>{r.detail}</small>}</td></tr>)}
+            </tbody></table></div>}
+            {m.answer.links.map(link => <Link key={link.href} to={link.href} onClick={() => panel.current?.close()}>{link.label} →</Link>)}
+          </>}
+        </div>)}
+        {pending && <p className="typing" role="status">{t('assistant.typing')} <span aria-hidden>•••</span></p>}
+      </div>
+      {last?.mode === 'simple' && <small className="mode-note">{t('assistant.simple')}</small>}
+      {last?.mode === 'facts' && <small className="mode-note">{t('assistant.facts')}</small>}
+      <div className="prompt-chips">{(['milk','discount','drivers','compare'] as const).map(k => <button key={k} disabled={pending}
+        onClick={() => void send(t(`ask.${k}`))}>{t(`ask.${k}`)}</button>)}</div>
+      <form className="search" onSubmit={submit}>
+        <input ref={input} value={value} maxLength={500} aria-label={t('assistant.input')} placeholder={t('assistant.input')} onChange={e => setValue(e.target.value)} />
+        <button className="btn pri" disabled={pending || !value.trim()}>{t('assistant.send')}</button>
+      </form>
+    </dialog>
+  </>
+}

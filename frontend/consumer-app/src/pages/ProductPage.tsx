@@ -5,7 +5,7 @@ import { useI18n } from '../i18n'
 import { State, Thumb, VerdictBadge, useAsync, moveTab } from '../components/ui'
 import DriversPanel from '../components/DriversPanel'
 import { useSearchParams } from 'react-router-dom'
-import type { Offer } from '../types'
+import type { AssistantContext, Offer } from '../types'
 
 // Графики грузим лениво — Recharts тяжёлый
 const PriceChart = lazy(() => import('../components/PriceChart'))
@@ -46,7 +46,16 @@ function OfferRow({ o, sel, onSel }: { o: Offer; sel: boolean; onSel: () => void
   )
 }
 
-export default function ProductPage() {
+type Selection = { onSelection: (value?: AssistantContext) => void }
+function SelectedOffer({ pid, store, onSelection }: Selection & { pid: string; store: string }) {
+  useEffect(() => {
+    onSelection({ product_id: pid, store })
+    return () => onSelection(undefined)
+  }, [pid, store, onSelection])
+  return null
+}
+
+export default function ProductPage({ onSelection }: Selection) {
   const { t, tr, money, unit } = useI18n()
   const { id = '' } = useParams()
   const [query] = useSearchParams()
@@ -115,6 +124,7 @@ export default function ProductPage() {
         {list.map((o) => <OfferRow key={o.offer_id} o={o} sel={o.offer_id === selected?.offer_id} onSel={() => setSelOffer(o.offer_id)} />)}
       </ul>
 
+      {selected && !offers.loading && <SelectedOffer pid={pid} store={selected.store.id} onSelection={onSelection} />}
       {selected && !offers.loading && <DriversPanel key={selected.offer_id} product={pid} store={selected.store} />}
       <h2>{t('product.history')}</h2>
       <p className="muted">{t('product.history.hint')}</p>

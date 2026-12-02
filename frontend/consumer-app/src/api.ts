@@ -113,3 +113,13 @@ export async function getDrivers(product: string, store: string): Promise<import
   }
   return get(`/consumer/products/${encodeURIComponent(product)}/drivers?${new URLSearchParams({ store })}`)
 }
+
+export async function askAssistant(message: string, lang: import('./types').Lang, context?: import('./types').AssistantContext) {
+  const signal = AbortSignal.timeout(90000)
+  const response = await fetch(API + '/consumer/assistant', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, signal,
+    body: JSON.stringify({ message, lang, ...context })
+  })
+  if (!response.ok) throw new ApiError(response.status, String(response.status))
+  return await response.json() as import('./types').AssistantAnswer
+}

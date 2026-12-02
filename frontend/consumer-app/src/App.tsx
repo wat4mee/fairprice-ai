@@ -6,8 +6,11 @@ import Compare from './pages/Compare'
 import { DEMO_ID } from './format'
 import { useI18n } from './i18n'
 import { ErrorBoundary, LangSwitch } from './components/ui'
-import { Suspense, lazy, useEffect } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { State } from './components/ui'
+
+import Assistant from './components/Assistant'
+import type { AssistantContext } from './types'
 
 const Insights = lazy(() => import('./pages/Insights'))
 
@@ -19,6 +22,7 @@ function ScrollTop() {
 
 export default function App() {
   const { t } = useI18n()
+  const [context, setContext] = useState<AssistantContext>()
   const { pathname } = useLocation()
   return (
     <>
@@ -42,13 +46,14 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/search" element={<Results />} />
-            <Route path="/product/:id" element={<ProductPage />} />
+            <Route path="/product/:id" element={<ProductPage onSelection={setContext} />} />
             <Route path="/insights" element={<Suspense fallback={<State loading error={null} />}><Insights /></Suspense>} />
             <Route path="/compare" element={<Compare />} />
             <Route path="*" element={<div className="state"><p>{t('page.notfound')}</p><Link className="btn" to="/">{t('page.home')}</Link></div>} />
           </Routes>
         </ErrorBoundary>
       </main>
+      <Assistant context={context} />
       <footer className="foot wrap"><small>{t('footer.note')}</small></footer>
     </>
   )

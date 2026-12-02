@@ -58,3 +58,10 @@ export interface InsightsData {
   drivers_summary: { observed: number; without_rise: number; counts: Record<string, number>; examples: { offer_id: string; change_pct: number; product: I18n; pack: I18n; store: string }[] }
   matching?: { examples: number; groups: number; metrics: MatchMetrics[] }
 }
+
+export interface AssistantContext { product_id: string; store?: string }
+export interface AssistantAnswer {
+  source: 'demo'; mode: 'gemini' | 'simple' | 'facts'; text: string
+  rows: { name: string; pack?: string; store?: string; price?: number; detail?: string }[]
+  links: { label: string; href: string }[]
+}
