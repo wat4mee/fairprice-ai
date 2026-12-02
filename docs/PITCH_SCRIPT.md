@@ -54,25 +54,25 @@ Final (7+5): demo 4 daqiqagacha (real panel + PDF + bot 1 daqiqa ko'proq), slayd
 ## Hakamlar savollari (20–30 soniyalik javoblar)
 
 1. **Nega ma'lumot sintetik?**
-   "Real do'konlar va marketplace'lar bizga narx tarixini bermaydi, haqiqiy do'konni to'qima ayb bilan ko'rsatish esa mumkin emas. Shuning uchun sahnada to'qima 'Demo' do'konlar. Real Uzum kodi va bazasi ham ishlaydi, haqiqiy loyihada kompaniyalar ma'lumotni Qo'mita so'rovi bilan o'zlari import qiladi."
+   "Sintetik ma'lumot faqat sahnada, chunki real do'konlar bizga narx tarixini bermaydi va haqiqiy do'konni to'qima ayb bilan ko'rsatib bo'lmaydi. Lekin real qism ham bor: Uzum'dan har soatda narx yig'amiz, hozir 2 557 tovar, 8 103 snapshot, 78 SIGNAL. Haqiqiy loyihada kompaniyalar ma'lumotni Qo'mita so'rovi bilan o'zlari yuklaydi."
 2. **48 soat qoidasi bormi?**
-   "Yo'q, hozirgi norma emas. Bu bizning taklif, mentor maslahatidan chiqqan. Haqiqiy norma PKM № 75 (30 kunlik minimum). Platforma taklif qoida o'zgarganda ham, o'zgarmaganda ham ishlaydi."
+   "Yo'q, hozirgi norma emas, bu bizning taklif, mentor maslahatidan chiqqan. Haqiqiy norma PKM № 75: chegirmagacha narx 30 kunlik minimum, uni tizim hozir tekshiradi. 48 soatni Qo'mitaga taklif sifatida ko'rsatyapmiz: do'kon narxni oshirishdan oldin xabar bersa, nazorat oldindan bo'ladi. Qoida o'zgarmasa ham platforma ishlayveradi."
 3. **Huquqiy asos nima?**
-   "30 kunlik minimum PKM № 75 ga asoslangan. 48 soat va komissiya xabarnomasi uchun yangi norma kerak, shuning uchun taklif sifatida aytyapmiz. Ma'lumot olish: faqat ochiq narxlar, shaxsiy ma'lumot yo'q, pilotda Qo'mita so'rovi bilan."
+   "Faqat ochiq narxlar, shaxsiy ma'lumot yo'q. 30 kunlik minimum PKM № 75 ga asoslangan; 48 soat va komissiya xabarnomasi uchun yangi norma kerak, shuning uchun taklif. Uzum bloklasa, real yig'ish to'xtaydi, buni yashirmaymiz: haqiqiy yechim pilotda kompaniyalar ma'lumotni Qo'mita so'rovi bilan o'zlari yuklashi, tayyor import tekshiruvi bor. [Diqqat: 'bloklansak ham ishlaymiz' dema; robots.txt ga rioya qilishni kapitan tasdiqlamaguncha aytma.]"
 4. **AI qayerda?**
-   "Tovarni boshqa do'konlardagi o'sha tovar bilan moslashtirish (nom, brend, hajm), bozor medianasi va MAD bilan anomaliya, kartelni sinxron sakrashdan topish, inspektorga tavsiya yozish. Tavsiya qoidalar asosida, qarorni emas, maslahatni beradi. C qatlam (sotuvchi) hozircha qoidaga asoslangan statistika."
+   "Qoidalar bor, chunki norma (PKM № 75) aniq qoida. AI qismi boshqa joyda: tovarni boshqa do'konlardagi o'sha tovar bilan moslashtirish (nom, brend, hajm), bozor medianasi va MAD bilan anomaliya, kartelni 24 soatda 3+ do'konning sinxron oshirishidan topish va inspektorga tavsiya. Sotuvchi qatlami hozircha statistika, uni AI deb aytmaymiz. Precision 92,5%."
 5. **Nega 30 kunsiz ishlaydi?**
-   "Bozor solishtirish va arifmetika birinchi kundan ishlaydi: bir tovar narxi bir necha do'konda, birlik narxi, medianadan farq. Faqat FAKT dalili (30 kunlik minimum) tarix bilan ochiladi."
+   "30 kunlik minimum tarix talab qiladi, shuning uchun FAKT tarix bilan ochiladi. Hozircha FAKT nol, buni yashirmaymiz. 30 kunsiz ham ishlaydigan qism bor: bir tovar narxi bir necha do'konda, bozor medianasidan farq, arifmetika. Shuning uchun hozir SIGNAL beramiz, ayblov emas. Har soatda narx yig'ilyapti (8 103 snapshot), tarix to'lgan sari signal FAKT'ga aylanadi."
 6. **Halol sotuvchini ayblab qo'ymaysizlarmi?**
-   "Tizim ayblamaydi, dalil va tavsiya beradi. Qaror inspektorniki: Tasdiqlash yoki Rad etish. Dalil yetmasa 'ma'lumot yetarli emas', kartel esa SIGNAL, ayblov emas."
+   "Tizim hech kimni ayblamaydi, dalil va tavsiya beradi. Qaror inspektorniki: Tasdiqlash yoki Rad etish tugmasi bor. Dalil yetmasa tizim 'ma'lumot yetarli emas' deydi, kartel esa SIGNAL, ayblov emas. Xatoni o'lchaymiz: 59 ta baholangan real kartochkadan 3 tasi noto'g'ri, precision 92,5%."
 7. **Real ma'lumot bilan ishlaydimi?**
    "Ha: 2 557 real Uzum tovari, 8 103 snapshot, 78 SIGNAL, hozircha FAKT 0, chunki tarix kam. Precision 92,5%: AI belgilagan 100 kartochkadan 59 tasi bo'yicha, inson tekshiruvi hali kam. Buni sahnada Mac'dagi panelda ko'rsata olamiz."
 8. **Árfigyelő / farq.uz dan farqingiz?**
-   "Árfigyelő va farq.uz narxlarni solishtiradi. Biz qo'shimcha: oldindan xabarnoma va taymer (taklif), soxta chegirmani norma bo'yicha tekshirish, kartel signali, komissiya nazorati, AI tavsiya va inspektor qarori."
+   "Árfigyelő va farq.uz narxlarni solishtiradi, Árfigyelő'ni regulatorning o'zi (Vengriya Raqobat organi) yuritadi. Biz ular ustiga qo'shamiz: do'kon narx yoki komissiyani oshirishdan oldin Qo'mitaga xabar beradi (bizning taklif), tizim soxta chegirmani norma bo'yicha tekshiradi, kartel signalini topadi va inspektorga AI tavsiya beradi. Ya'ni narxni ko'rsatish emas, oldindan nazorat. [Diqqat: 'Árfigyelő'da Qo'mita tomoni yo'q' dema.]"
 9. **Precision 92,5% qayerdan?**
-   "Real Uzum kartochkalari, demo emas. 100 ta AI belgilagan, tizim statusini ko'rmasdan; baholangani 59 ta (TP 37, FP 3, FN 9, TN 10). Inson tekshiruvi uchun `/panel/label.html` bor, hali 2 ta."
+   "100 ta real kartochkani AI belgiladi, tizim statusini ko'rmasdan va tizimdan qattiqroq qoida bilan, shuning uchun u tizimdan mustaqil. 59 tasi baholandi: TP 37, FP 3, FN 9, TN 10, precision 92,5%. Inson tekshiruvi hali kam, jamoa 2 ta belgilagan, buni yashirmaymiz. Inson tekshiruvi uchun alohida sahifa (`/panel/label.html`) bor."
 10. **Kartel signali xato bo'lishi mumkinmi?**
-    "Ha, shuning uchun SIGNAL. Umumiy sabab (masalan, xom ashyo) bo'lishi mumkin: inspektor sababni so'raydi, ayblov emas."
+   "Ha, shuning uchun bu SIGNAL, ayblov emas. Umumiy sabab, masalan xom ashyo narxi, bo'lishi mumkin. Inspektor do'konlardan sababini so'raydi va qaror qiladi, tizim hech kimni jazolamaydi. Biz 24 soatda 3+ do'kon bir vaqtda oshirgan holatni topamiz va dalilni inspektorga ko'rsatamiz."
 11. **D qatlam ishlaydimi?**
     "Ishga tushirilgan, tarix yig'ilmoqda. Real tarixda hali natija bermaydi: kamida 48 soatlik tarix kerak."
 12. **Qanday kengaytirasiz?**
