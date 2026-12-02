@@ -20,22 +20,23 @@ export default function Compare() {
     <>
       <h1>{t('compare.title')}</h1>
       <p className="muted">{t('compare.hint')}</p>
-      <div className="chips">
+      <div className="chips" role="group">
         {all.data?.items.map((p) => {
           const v = p.variants[0]
           return (
-            <button key={p.id} className={ids.includes(v.id) ? 'on' : ''} onClick={() => toggle(v.id)}>
+            <button key={p.id} className={ids.includes(v.id) ? 'on' : ''} aria-pressed={ids.includes(v.id)} onClick={() => toggle(v.id)}>
               {tr(p.name)}, {tr(v.pack)}
             </button>
           )
         })}
       </div>
-      <State loading={all.loading || (ids.length > 0 && data.loading)} error={all.error || data.error} empty={ids.length > 0 && rows.length === 0} />
-      <div className="cmp" style={{ gridTemplateColumns: `repeat(${rows.length || 1}, 1fr)` }}>
+      <State loading={all.loading || (ids.length > 0 && data.loading)} error={all.error || data.error}
+             empty={ids.length > 0 && rows.length === 0} onRetry={() => { all.reload(); data.reload() }} />
+      <div className="cmp" style={{ gridTemplateColumns: `repeat(${rows.length || 1}, minmax(0, 1fr))` }}>
         {rows.map((r) => (
           <div key={r.product.id} className="card">
             <Thumb src={r.family.image} alt="" className="sm" />
-            <Link to={`/product/${r.product.id}`}><b>{tr(r.family.name)}, {tr(r.product.pack)}</b></Link>
+            <Link to={`/product/${r.product.id}`} className="cmp-title"><b>{tr(r.family.name)}</b><small>{tr(r.product.pack)}</small></Link>
             <div className="price big">{money(r.offers[0].price)}</div>
             {r.offers[0].unit_price && <small>{money(r.offers[0].unit_price.value)} / {unit(r.offers[0].unit_price.unit)}</small>}
             <small>{t('compare.stores', { store: r.offers[0].store.name, n: r.offers.length })}</small>
