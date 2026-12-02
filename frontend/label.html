@@ -91,13 +91,14 @@ const fmt = n => n == null ? "—" : Math.round(n).toLocaleString("ru-RU").repla
 const som = n => n == null ? "—" : fmt(n) + " soʻm";
 const LABEL = { FACT: "FAKT", SIGNAL: "SIGNAL", INSUFFICIENT_DATA: "Maʼlumot yetarli emas", NORMAL: "Normal" };
 let cur = null, busy = false, mine = +(localStorage.fpMine || 0);
-$("who").value = localStorage.fpWho || "";
+$("who").value = (localStorage.fpWho || "").replace(/[0-9]/g, "");
 $("who").onchange = () => { localStorage.fpWho = $("who").value.trim(); next(); };
 const who = () => $("who").value.trim() || "team";
 $("mine").textContent = mine;
 document.querySelectorAll(".srconly").forEach(e => e.style.display = SRC ? "" : "none");
 if (SRC) document.querySelector(".brand").lastChild.textContent = "FairPrice AI · AI belgilarini tekshirish";
 
+function toastMsg(t) { const el = $("reveal"); el.className = "reveal show disagree"; el.textContent = t; }
 async function metrics() {
   if (SRC) try { const a = await (await fetch(API + `/agreement?a=${encodeURIComponent(SRC)}&b=${encodeURIComponent(who())}`)).json();
     $("ag").textContent = a.agreement == null ? "—" : Math.round(a.agreement * 100) + "% (" + a.common + ")"; } catch {}
@@ -118,7 +119,7 @@ function render(c) {
   $("case").innerHTML = `<div class="pc">
     <h1>${esc(c.product?.title)}</h1>
     <div class="meta"><span>${esc(c.product?.category || "")}</span>${c.seller ? `<span>Sotuvchi: ${esc(c.seller.name || c.seller.id)}</span>` : ""}
-      <a href="${esc(c.product?.url)}" target="_blank" rel="noopener">Uzum'da ochish ↗</a><span>${esc(c.case_id)}</span></div>
+      <a href="${esc(c.product?.url)}" target="_blank" rel="noopener" onclick="window.open(this.href,'_blank');return false">Uzum'da ochish ↗</a><span>${esc(c.case_id)}</span></div>
     <div class="prices num">
       <div class="pbox"><div class="l">Joriy narx</div><div class="v">${som(p.current)}</div></div>
       <div class="pbox old"><div class="l">“Eski” narx</div><div class="v">${som(p.old)}</div></div>
@@ -150,7 +151,9 @@ async function next() {
 }
 
 async function decide(dec) {
-  if (!cur || busy) return; busy = true;
+  if (!cur || busy) return;
+  if (!$("who").value.trim()) { $("who").focus(); $("who").style.outline = "2px solid #F08C00"; return toastMsg("Avval ismingizni yozing"); }
+  localStorage.fpWho = $("who").value.trim(); busy = true;
   try {
     const r = await fetch(API + "/label", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ case_id: cur.case_id, decision: dec, labeler: who() }) });
@@ -167,9 +170,14 @@ async function decide(dec) {
 }
 document.querySelectorAll("[data-d]").forEach(b => b.onclick = () => decide(b.dataset.d));
 document.addEventListener("keydown", e => {
-  if (e.target.tagName === "INPUT") return;
-  if (e.key === "1") decide("soxta"); if (e.key === "2") decide("halol"); if (e.key === "3") decide("skip");
+  // Раньше 1/2/3 при фокусе в поле имени печатались в имя и метка не отправлялась.
+  if (e.target.id === "who" && e.key === "Enter") { e.target.blur(); return; }
+  if (!["1", "2", "3"].includes(e.key)) return;
+  if (e.target.tagName === "INPUT" && e.target.id !== "who") return;
+  e.preventDefault(); if (e.target.id === "who") e.target.blur();
+  decide({ "1": "soxta", "2": "halol", "3": "skip" }[e.key]);
 });
+$("who").oninput = () => { $("who").value = $("who").value.replace(/[0-9]/g, ""); };
 next();
 </script>
 </body>
