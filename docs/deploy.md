@@ -26,3 +26,8 @@ Baza tashqaridan yopiq (faqat 127.0.0.1). `.env` va `.pem` ni hech qachon commit
 - `xvfb` + `COLLECTOR_HEADLESS=0` bunga yordam bermaydi: blok IP bo'yicha, brauzer rejimi sabab emas. Bot-himoyani aylanib o'tishga urinmaymiz.
 - Qaror: Uzum narxlarini uy IP'dagi Mac (Temurbek) yig'adi, server API/panel/PDF/HTTPS uchun. Serverdagi collector to'xtatilgan: `sudo docker compose stop collector`.
 - Bazani Mac'dan ko'chirish: `pg_dump -Fc` → `scp` → serverda `pg_restore -c --if-exists --no-owner -U fairprice -d fairprice`, so'ng `python -m ml.build_cases`.
+
+## Режим «только демо» (DEMO_ONLY=1)
+В `.env` на сервере: `DEMO_ONLY=1`. Тогда наружу доступны только `/`, `/demo/*`, `/consumer/`, `/regulator/`, `/health`;
+реальная часть (`/uzum`, `/panel`, `/check`, `/cases`, `/stats`, `/metrics`, `/label`, `/index`, `/sellers`, `/docs`) отвечает 404.
+Данные и сборщик не удаляются: чтобы вернуть реальную часть, уберите переменную и перезапустите api.

@@ -25,6 +25,19 @@ CHECK_TIMEOUT_S = float(os.getenv("CHECK_TIMEOUT_S", "75"))  # сбор стра
 app = FastAPI(title="FairPrice AI", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
+# Режим «только демо»: наружу отдаём лишь синтетические данные (/demo, /consumer, /regulator), реальная часть закрыта 404.
+DEMO_ONLY = os.getenv("DEMO_ONLY", "0") == "1"
+_DEMO_ALLOWED = ("/demo", "/consumer", "/regulator", "/health")
+
+
+@app.middleware("http")
+async def _demo_only_guard(request, call_next):
+    path = request.url.path
+    if DEMO_ONLY and path != "/" and not any(path == p or path.startswith(p + "/") for p in _DEMO_ALLOWED):
+        from fastapi.responses import JSONResponse
+        return JSONResponse({"detail": "Not Found"}, status_code=404)
+    return await call_next(request)
+
 from backend.app.labels import router as _labels_router  # noqa: E402 — ручная разметка и метрики
 
 app.include_router(_labels_router)
