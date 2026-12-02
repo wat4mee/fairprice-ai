@@ -94,9 +94,8 @@ def test_product_names_and_image_slugs():
     assert image_slug("Kungaboqar yog'i") == "kungaboqar-yogi" and image_slug("Wi-Fi router") == "wi-fi-router"
     assert image_slug("Paratsetamol") == "paratsetamol"
     names = [p[1] for p in D()["products"]]
-    assert all("«" in n and "»" in n for n in names)                      # «Nom «Brend»»
-    assert not any(n.split("«")[0].strip() == "" for n in names)
-    assert len(set(D()["images"].values())) == 88                          # 88 ta asosiy tovar
+    assert all("«" not in n and n.strip() for n in names)                  # brendsiz, oddiy nom: «Sut»
+    assert len(set(D()["images"].values())) == 182                         # 182 ta asosiy tovar
     # старый короткий файл (yog.jpg) подхватывается через псевдоним
     pid = next(p[0] for p in D()["products"] if p[1].startswith("Kungaboqar yog'i"))
     assert client.get(f"/demo/products/{pid}").json()["image"] == "/consumer/img/yog.jpg"

@@ -20,22 +20,22 @@ def test_categories():
     assert [c["code"] for c in r] == ["food", "electronics", "medicine"]
     assert [c["products"] for c in r] == [150, 150, 120]
     assert sum(c["offers"] for c in r) == len(D()["offers"])
-    assert sum(c["families"] for c in r) == 250                      # 420 ta tovar nom + brend bo'yicha birlashgan
+    assert sum(c["families"] for c in r) == 182                      # 420 ta tovar nom bo'yicha birlashgan (brendsiz)
     assert all(set(c["name"]) == set(LANGS) and all(c["name"].values()) for c in r)
 
 
 def test_every_product_belongs_to_exactly_one_family():
     items = _search(limit=100)["items"]
-    assert len(items) == 100 and _search(limit=100)["total"] == 250
+    assert len(items) == 100 and _search(limit=100)["total"] == 182
     seen: set[str] = set()
     for it in items:
         ids = [v["id"] for v in it["variants"]]
         assert ids and not (set(ids) & seen)
         seen |= set(ids)
-        # nom + brend bir xil, qadoqlar har xil va kichigidan boshlab tartiblangan
+        # nom brendsiz (oddiy: «Sut»), qadoqlar har xil va kichigidan boshlab tartiblangan
         assert len({tuple(sorted(v["pack"].values())) for v in it["variants"]}) == len(ids)
-        assert it["name"]["uz"].endswith(f"«{it['brand']}»")
-    assert max(len(i["variants"]) for i in items) <= 3
+        assert it["name"]["uz"] == it["base"]["uz"] and "«" not in it["name"]["uz"]
+    assert max(len(i["variants"]) for i in items) <= 4
 
 
 def test_translations_cover_the_whole_catalog():
@@ -56,7 +56,7 @@ def test_search_works_in_all_three_languages():
     uz = _search(q="sut", limit=100)
     ru = _search(q="молоко", limit=100)
     en = _search(q="milk", limit=100)
-    assert ru["total"] == en["total"] >= 3                              # «молоко» va «milk» — bir xil tovarlar
+    assert ru["total"] == en["total"] >= 1                              # «молоко» va «milk» — bir xil tovarlar
     assert {i["id"] for i in ru["items"]} == {i["id"] for i in en["items"]}
     # o'zbekcha «sut» kategoriya nomiga («Sut mahsulotlari») ham mos keladi, shuning uchun to'plam kengroq
     assert {i["id"] for i in ru["items"]} <= {i["id"] for i in uz["items"]}
@@ -70,8 +70,8 @@ def test_search_works_in_all_three_languages():
 
 def test_family_endpoint_accepts_family_or_variant_id():
     r = client.get(f"/consumer/families/{HERO_ID}").json()
-    assert r["selected"] == HERO_ID and r["family"]["id"] == "shokolad-yashil-vodiy"
-    assert [v["id"] for v in r["variants"]][:2] == ["p0069", HERO_ID]       # 90 g, 200 g
+    assert r["selected"] == HERO_ID and r["family"]["id"] == "shokolad"
+    assert [v["id"] for v in r["variants"]][:2] == [HERO_ID, "p0013"]       # 90 g, 200 g
     by_family = client.get(f"/consumer/families/{r['family']['id']}").json()
     assert by_family["selected"] == r["variants"][0]["id"]
     assert client.get("/consumer/families/yoq-yoq").status_code == 404
@@ -79,13 +79,13 @@ def test_family_endpoint_accepts_family_or_variant_id():
 
 def test_product_offers_sorted_with_badges_and_unit_prices():
     r = client.get(f"/consumer/products/{HERO_ID}/offers").json()
-    assert r["family"]["id"] == "shokolad-yashil-vodiy" and r["product"]["pack"]["ru"] == "200 г"
+    assert r["family"]["id"] == "shokolad" and r["product"]["pack"]["ru"] == "90 г"
     prices = [o["price"] for o in r["offers"]]
     assert prices == sorted(prices)
     badges = [b for o in r["offers"] for b in o["badges"]]
     assert sorted(badges) == ["best_quality", "best_value", "cheapest"]
     o = r["offers"][0]
-    assert o["unit_price"] == {"value": round(o["price"] / 0.2), "unit": "kg"}
+    assert o["unit_price"] == {"value": round(o["price"] / 0.09), "unit": "kg"}
     assert set(o["store"]["city"]) == set(LANGS)
     assert {x["promo_verdict"] for x in r["offers"]} <= {"none", "real", "suspicious", "fake"}
 
@@ -154,7 +154,7 @@ def test_unknown_product_404():
 
 def test_history_daily_points_and_30d_min():
     r = client.get(f"/consumer/products/{HERO_ID}/history").json()
-    assert r["series"] and r["family"]["id"] == "shokolad-yashil-vodiy"
+    assert r["series"] and r["family"]["id"] == "shokolad"
     for s in r["series"]:
         assert len(s["points"]) == 31 and s["points"][0]["date"] < s["points"][-1]["date"]
         assert s["min_30d"] <= min(p["price"] for p in s["points"])

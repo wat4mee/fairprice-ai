@@ -113,16 +113,13 @@ MEDICINE = [
     ("Tibbiy buyumlar", "Tonometr", "dona", 380000, [("Yelka", 1), ("Bilak", 0.85)]),
 ]
 
-BASES = {"food": FOOD, "electronics": ELECTRONICS, "medicine": MEDICINE}
+from demodata.catalog_extra import ELECTRONICS_EXTRA, FOOD_EXTRA, MEDICINE_EXTRA
 
-# Вымышленные бренды: (название, ценовой коэффициент, базовое качество 0–100)
-BRANDS = {
-    "food": [("Oltin Don", 1.00, 72), ("Chorsu", 0.92, 63), ("Navro'z", 1.08, 80),
-             ("Yashil Vodiy", 0.86, 57), ("Samarqand Fresh", 1.04, 75), ("Mehr", 0.95, 66)],
-    "electronics": [("Zenix", 1.00, 74), ("Novatek", 0.90, 62), ("Arctel", 1.15, 82),
-                    ("Kvadro", 0.82, 55), ("Sirius", 1.08, 78), ("Tekton", 0.95, 68)],
-    "medicine": [("FarmaVita", 1.00, 76), ("Salomat", 0.88, 64), ("Shifokor", 1.10, 82),
-                 ("MedLine", 0.94, 70), ("Dori-Plus", 0.82, 58)],
+# Кортежи (подкатегория, название, единица, цена, варианты) — дополнения без перевода в конце строки отбрасываются
+BASES = {
+    "food": FOOD + [r[:5] for r in FOOD_EXTRA],
+    "electronics": ELECTRONICS + [r[:5] for r in ELECTRONICS_EXTRA],
+    "medicine": MEDICINE + [r[:5] for r in MEDICINE_EXTRA],
 }
 
 # Нормы по категории (синтетические): средняя наценка и «нормальная» комиссия маркетплейса, %
@@ -134,24 +131,22 @@ CATEGORY_NORMS = {
 
 
 def build_products(rng: random.Random) -> list[dict]:
+    """Товары без брендов: «Sut, 1 l», «Non, 700 g», «Telefon, 128 GB». Один товар = название + фасовка."""
     out: list[dict] = []
     n = 0
     for cat in CATEGORIES:
-        combos = []
-        for sub, name, unit, price, variants in BASES[cat]:
-            for brand in rng.sample(BRANDS[cat], 3):
-                for label, mult in variants:
-                    combos.append((sub, name, unit, price, label, mult, brand))
+        combos = [(sub, name, unit, price, label, mult)
+                  for sub, name, unit, price, variants in BASES[cat] for label, mult in variants]
         if len(combos) < QUOTA[cat]:
             raise RuntimeError(f"{cat}: комбинаций {len(combos)} < квоты {QUOTA[cat]}")
         rng.shuffle(combos)
-        for sub, name, unit, price, label, mult, (brand, tier, q) in combos[:QUOTA[cat]]:
+        for sub, name, unit, price, label, mult in combos[:QUOTA[cat]]:
             n += 1
             out.append({
-                "id": f"p{n:04d}", "category": cat, "subcategory": sub, "brand": brand, "base": name,
-                "title": f"{name} «{brand}», {label}", "unit": unit,
-                "quality_score": int(max(0, min(100, round(q + rng.gauss(0, 6))))),
-                "ref_price": r100(price * mult * tier * rng.uniform(0.96, 1.04)),
+                "id": f"p{n:04d}", "category": cat, "subcategory": sub, "brand": "", "base": name,
+                "title": f"{name}, {label}", "unit": unit,
+                "quality_score": int(max(30, min(95, round(rng.gauss(70, 12))))),
+                "ref_price": r100(price * mult * rng.uniform(0.96, 1.04)),
                 "is_synthetic": True,
             })
     return out

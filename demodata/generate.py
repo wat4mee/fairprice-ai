@@ -31,7 +31,7 @@ N_GOUGING = 25
 # рассрочка (слой E) и остаток/«в корзинах» (слой F): сколько предложений в каждом сценарии
 N_INSTALL_BAD, N_INSTALL_OK, N_SCARCITY, N_STOCK_OK = 18, 30, 22, 12
 COUNTER_POINTS, COUNTER_STEP_H = 19, 4        # последние 72 часа, замер раз в 4 часа
-HERO_ID = "p0035"   # демо-товар сайта покупателя (frontend/consumer-app: карточка «демо» и моки)
+HERO_ID = "p0027"  # Shokolad, 90 g   # демо-товар сайта покупателя (frontend/consumer-app: карточка «демо» и моки)
 
 _PACK = re.compile(r"^(\d+(?:[.,]\d+)?)\s*(kg|g|l|ml|dona)$")
 # Фото товара: frontend/consumer/img/<slug названия товара>.jpg (kungaboqar-yogi.jpg). Старые файлы названы коротко —
@@ -141,6 +141,8 @@ def _catalog() -> tuple[list[tuple], dict[str, str], dict[str, list[str]], list[
         images[p["id"]] = image_slug(p["base"])
         eligible = [s["id"] for s in _STORES if p["category"] in s["sells"]]
         listing[p["id"]] = sorted(rng.sample(eligible, rng.randint(3, min(10, len(eligible)))))
+        if p["id"] == HERO_ID:                                  # демо-товару нужно ≥ 5 магазинов (три сценария в одном товаре)
+            listing[p["id"]] = sorted(random.Random(f"{SEED}:hero").sample(eligible, min(8, len(eligible))))
     stores = [{"id": s["id"], "name": s["name"], "factor": s["price_level"], "type": s["type"], "city": s["city"],
                "rating": s["rating"]} for s in _STORES]
     return products, images, listing, stores, meta

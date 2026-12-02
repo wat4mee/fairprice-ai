@@ -13,7 +13,7 @@ Sahnada barcha ma'lumot **sintetik** (`/demo/*`, to'qima do'konlar, `source: dem
 
 | Qism | Holat | Qayerda |
 |---|---|---|
-| Sintetik baza va API | **420 tovar × 15 uydirma do'kon** (4 marketplace), **2 219 taklif**, 31 kunlik tarix (12 soat qadam), `ground_truth`, 52 xabarnoma, 161 buzilish, indeks **94,2%** | `demodata/`, `backend/app/demo.py`, `ml/notices.py` |
+| Sintetik baza va API | **420 tovar × 15 uydirma do'kon** (4 marketplace), **2 224 taklif**, 31 kunlik tarix (12 soat qadam), `ground_truth`, 52 xabarnoma, 161 buzilish, indeks **94,2%** | `demodata/`, `backend/app/demo.py`, `ml/notices.py` |
 | Buzilish turlari (`python -m demodata.generate`) | `NO_NOTICE_INCREASE`: 68, `FAKE_DISCOUNT`: 24, `NOTICE_TOO_LATE`: 15, `NO_NOTICE_COMMISSION`: 1 (108 FAKT); `PRICE_GOUGING`: 25, `PRICE_ANOMALY`: 20, `SYNC_INCREASE`: 8 (53 SIGNAL) | `demodata/generate.py`, `ml/notices.py` |
 | Xaridor va Qo'mita sahifalari | ishlayapti, mobil/planshet va `?demo=1` proyektor rejimi, A4 chop etish | `frontend/consumer/`, `frontend/regulator/` |
 | Demo PDF-bayonnoma | `/demo/violations/{id}/protocol.pdf` (A4, 30 kunlik SVG grafik, WeasyPrint) | `backend/app/demo_protocol.py`, `backend/app/templates/demo_protocol.html` |

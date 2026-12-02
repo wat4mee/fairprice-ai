@@ -51,7 +51,7 @@ def _index_for(data_id: int) -> dict[str, Any]:
     family_of: dict[str, str] = {}
     for pid, p in products.items():
         m = d["product_meta"][pid]
-        fid = f"{_slug(m['base'])}-{_slug(m['brand'])}"
+        fid = _slug(m['base'])
         families[fid].append(pid)
         family_of[pid] = fid
     for pids in families.values():
@@ -79,10 +79,10 @@ def _family_base(fid: str) -> dict[str, Any]:
     ix, d = _ix(), D()
     pids = ix["families"][fid]
     meta = d["product_meta"][pids[0]]
-    base, brand = i18n.base_i18n(meta["base"]), meta["brand"]
+    base, brand = i18n.base_i18n(meta["base"]), ""
     sub = ix["products"][pids[0]][6]
     q = [d["product_meta"][p]["quality_score"] for p in pids]
-    return {"id": fid, "name": {k: f"{v} «{brand}»" for k, v in base.items()}, "base": base, "brand": brand,
+    return {"id": fid, "name": dict(base), "base": base, "brand": brand,
             "category": {"code": meta["category"], "name": i18n.category_i18n(meta["category"])},
             "subcategory": i18n.subcategory_i18n(sub), "quality_score": round(sum(q) / len(q)),
             "image": _image(pids[0])}
@@ -177,7 +177,7 @@ def _resolve(any_id: str) -> tuple[str, str]:
 
 def _haystack(fid: str) -> str:
     fb = _family_base(fid)
-    parts = [*fb["name"].values(), fb["brand"], *fb["subcategory"].values(), *fb["category"]["name"].values()]
+    parts = [*fb["name"].values(), *fb["subcategory"].values(), *fb["category"]["name"].values()]
     return " ".join(parts).lower()
 
 
