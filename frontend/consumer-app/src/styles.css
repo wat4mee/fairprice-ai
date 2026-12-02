@@ -319,3 +319,26 @@ nav a[aria-current] { text-decoration: none }
 .compare-card { position: relative; padding: 20px; gap: 10px }.cmp-remove { position: absolute; z-index: 1; right: 10px; top: 10px; width: 44px; height: 44px; border-radius: 50%; background: #fffffff2; color: var(--link); font-size: 1.3rem }.cmp-remove:hover { background: var(--tint); border-color: var(--accent) }
 .assistant-welcome { padding: 18px 8px 22px; text-align: center }.assistant-welcome > span { display: inline-grid; place-items: center; width: 60px; height: 60px; border-radius: 16px; border: 1px solid #c8ddfc; color: var(--link); background: linear-gradient(130deg,#fff,#e2eeff); box-shadow: 0 8px 24px #315c9812 }.assistant-welcome h3 { font: 600 1.18rem var(--display); margin: 16px 0 8px; letter-spacing: -.025em }.assistant-welcome p { color: var(--mut); font-size: .85rem; max-width: 32ch; margin-inline: auto }
 .fam-body small, .deal-body small { max-width: 100%; overflow-wrap: anywhere }
+
+/* Короткая заставка только при обновлении главной: без блокировки ввода и сдвига страницы. */
+.dashboard-intro {
+  position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; overflow: hidden;
+  pointer-events: none; user-select: none; background: radial-gradient(ellipse at 50% 46%, #e7f1ff, var(--bg) 68%);
+  animation: dashboard-intro-out var(--intro-duration) ease both;
+}
+.dashboard-intro-halo {
+  position: absolute; width: min(70vw, 340px); aspect-ratio: 1; border: 1px solid var(--line); border-radius: 50%;
+  box-shadow: 0 0 0 32px #dce9fb26, 0 0 0 64px #dce9fb16;
+  animation: dashboard-intro-halo var(--intro-duration) var(--ease) both;
+}
+.dashboard-intro-brand { position: relative; display: grid; justify-items: center; gap: 22px; animation: dashboard-intro-brand var(--intro-duration) var(--ease) both }
+.dashboard-intro-wordmark { display: flex; align-items: baseline; gap: .05em; font: 720 clamp(2.8rem, 8vw, 4rem)/1 var(--display); letter-spacing: -.065em; color: var(--ink) }
+.dashboard-intro-wordmark i { width: .16em; height: .16em; border-radius: 50%; background: var(--accent); box-shadow: 0 0 24px #3b82f645 }
+.dashboard-intro-trace { width: 88px; height: 3px; overflow: hidden; border-radius: 3px; background: var(--line) }
+.dashboard-intro-trace::after { content: ''; display: block; height: 100%; background: linear-gradient(90deg, #aacdff, var(--accent)); transform-origin: left; animation: dashboard-intro-trace var(--intro-duration) var(--ease) both }
+.recommendation-note { color: var(--mut); font-size: .88rem; margin: -5px 0 18px }
+@keyframes dashboard-intro-out { 0%, 70% { opacity: 1 } 100% { opacity: 0; visibility: hidden } }
+@keyframes dashboard-intro-brand { 0% { opacity: 0; transform: translateY(8px) scale(.97) } 32%, 72% { opacity: 1; transform: none } 100% { opacity: 0; transform: translateY(-6px) scale(1.01) } }
+@keyframes dashboard-intro-halo { 0% { opacity: 0; transform: scale(.92) } 35% { opacity: 1 } 100% { opacity: 0; transform: scale(1.08) } }
+@keyframes dashboard-intro-trace { 0%, 15% { transform: scaleX(0) } 72%, 100% { transform: scaleX(1) } }
+@media (prefers-reduced-motion: reduce) { .dashboard-intro { display: none } }

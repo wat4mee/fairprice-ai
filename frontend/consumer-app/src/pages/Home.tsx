@@ -1,8 +1,7 @@
 import { CSSProperties, FormEvent, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { getCategories, getDeals, getStoreCount, search } from '../api'
+import { getCategories, getHomeDeals, getHomeRecommendations, getStoreCount } from '../api'
 import { useI18n } from '../i18n'
-import { DEMO_ID } from '../format'
 import FamilyCard from '../components/FamilyCard'
 import { State, Thumb, useAsync, moveTab } from '../components/ui'
 import { useCountUp } from '../components/motion'
@@ -30,8 +29,8 @@ export default function Home() {
   const [q, setQ] = useState('')
   const cats = useAsync(getCategories, [])
   const stores = useAsync(getStoreCount, [])
-  const deals = useAsync(() => getDeals(type, 6), [type])
-  const popular = useAsync(() => search('', type, 6), [type])
+  const deals = useAsync(() => getHomeDeals(type), [type])
+  const popular = useAsync(() => getHomeRecommendations(type), [type])
   const feature = !deals.loading && deals.data?.items[0]
   const go = (event: FormEvent) => {
     event.preventDefault()
@@ -71,6 +70,13 @@ export default function Home() {
       })}
     </div>
     <div id="category-panel" className="home-products" role="tabpanel" aria-labelledby={`tab-${type}`} tabIndex={0}>
+      <div className="sec-head"><h2><Icon name={type} />{t(type === 'food' ? 'home.daily' : 'home.popular')}</h2>
+        <Link to={`/search?q=&category=${type}`} className="link">{t('home.seeAll')} →</Link>
+      </div>
+      {type === 'food' && <p className="recommendation-note">{t('home.dailyHint')}</p>}
+      <State loading={popular.loading} error={popular.error} empty={popular.data?.items.length === 0} onRetry={popular.reload} />
+      {!popular.loading && <div className="grid recommendations">{popular.data?.items.map(p => <FamilyCard key={p.id} p={p} />)}</div>}
+
       <div className="sec-head"><h2><Icon name="shield" />{t('home.deals')}</h2><span className="section-caption">{t('home.evidence')}</span></div>
       <State loading={deals.loading} error={deals.error} empty={deals.data?.items.length === 0} emptyText={t('home.noDeals')} onRetry={deals.reload} />
       {!deals.loading && <div className="grid">
@@ -85,12 +91,6 @@ export default function Home() {
         </Link>)}
       </div>}
 
-      <div className="sec-head"><h2><Icon name="food" />{t('home.popular')}</h2>
-        <Link to={`/search?q=&category=${type}`} className="link">{t('home.seeAll')} →</Link>
-      </div>
-      <State loading={popular.loading} error={popular.error} empty={popular.data?.items.length === 0} onRetry={popular.reload} />
-      {!popular.loading && <div className="grid">{popular.data?.items.map(p => <FamilyCard key={p.id} p={p} />)}</div>}
     </div>
-    <Link to={`/product/${DEMO_ID}`} className="strip tour-strip"><span className="tour-icon"><Icon name="chart" size={28} /></span><div><b>{t('home.tour.title')}</b><span>{t('home.tour.sub')}</span></div><Icon name="arrow" /></Link>
   </>
 }
