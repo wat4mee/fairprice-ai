@@ -52,7 +52,8 @@ def test_every_scenario_kind_is_present_and_verdicts_are_right():
     d = D()
     kinds = {v["kind"] for v in d["violations"]}
     assert {"FAKE_DISCOUNT", "NO_NOTICE_INCREASE", "NOTICE_TOO_LATE", "SYNC_INCREASE", "PRICE_ANOMALY",
-            "NO_NOTICE_COMMISSION"} <= kinds
+            "PRICE_GOUGING", "NO_NOTICE_COMMISSION"} <= kinds
+    assert all(v["severity"] == "SIGNAL" for v in d["violations"] if v["kind"] == "PRICE_GOUGING")
     for pid, sid in _scenario("fake"):
         assert d["offers"][f"{pid}|{sid}"]["verdict"]["status"] == "FACT"
     for pid, sid in _scenario("honest"):
@@ -85,6 +86,26 @@ def test_api_products_and_basket():
     assert b["stores"] == sorted(b["stores"], key=lambda t: t["total"])
     assert client.get("/demo/basket", params={"items": "nope"}).status_code == 404
     assert client.get("/demo/products", params={"q": "sut"}).json()
+
+
+def test_product_names_and_image_slugs():
+    from demodata.generate import IMAGE_ALIASES, image_slug
+
+    assert image_slug("Kungaboqar yog'i") == "kungaboqar-yogi" and image_slug("Wi-Fi router") == "wi-fi-router"
+    assert image_slug("Paratsetamol 500 mg") == "paratsetamol-500-mg"
+    names = [p[1] for p in D()["products"]]
+    assert all("«" in n and "»" in n for n in names)                      # «Nom «Brend»»
+    assert not any(n.split("«")[0].strip() == "" for n in names)
+    assert len(set(D()["images"].values())) == 88                          # 88 ta asosiy tovar
+    # старый короткий файл (yog.jpg) подхватывается через псевдоним
+    pid = next(p[0] for p in D()["products"] if p[1].startswith("Kungaboqar yog'i"))
+    assert client.get(f"/demo/products/{pid}").json()["image"] == "/consumer/img/yog.jpg"
+    assert IMAGE_ALIASES["kungaboqar-yogi"] == "yog"
+
+
+def test_unit_price_only_for_food():
+    non_food = [p for p in D()["products"] if p[6] in {"Telefonlar", "Vitaminlar", "Tashqi vositalar"}]
+    assert non_food and all(p[3] == "dona" and p[4] == 1 for p in non_food)
 
 
 def test_products_without_photo_get_placeholder():

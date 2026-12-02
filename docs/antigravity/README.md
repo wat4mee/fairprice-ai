@@ -12,6 +12,9 @@ Qolgan, aniq ajratilgan qismlar Antigravity'ga beriladi. Har bir vazifa — aloh
 | 5 | Demo buzilish PDF-bayonnomasi (`/demo/violations/{id}/protocol.pdf`) | Muhammadshahzod | `backend/app/demo_protocol.py`, `backend/app/templates/demo_protocol.html`, `tests/test_demo_protocol.py` | 1.5 soat |
 | 6 | Xaridor va Qo'mita sahifalarini sayqallash (mobil, holatlar, chop etish) | Muhammadshahzod | `frontend/consumer/index.html`, `frontend/regulator/index.html` | 2 soat |
 | 7 | Do'kon prays-listini import qilish (tekshiruv) `/demo/import/validate` | Muhammadshahzod | `backend/app/demo_import.py`, `tests/test_demo_import.py` | 1.5 soat |
+| 8 | Tovar rasmlari (80 ta, erkin litsenziya, 600×600) | Temurbek | `frontend/consumer/img/` | 1.5–2 soat |
+| 9 | Hujjatlarni yangi holatga moslash (real qism o'chirilgan) | Muhammadshahzod | `CLAUDE.md`, `AGENTS.md`, `docs/STATUS.md`, `docs/api-contract.md`, `docs/PLAN_DEMO.md` | 1 soat |
+| 10 | Pitch raqamlarini sintetik bazaga moslash (slayd 8, PITCH_SCRIPT) | Temurbek | `pitch/index.html`, `docs/PITCH_SCRIPT.md` | 45 daqiqa |
 
 **Claude Code'da qoladi** (Antigravity'ga bermang): `ml/analyze.py` (A–F qatlamlar, D va C), `collector/` (Uzum, sotuvchi ma'lumoti), `backend/app/main.py` ulanishlari, tovarlarni moslashtirish, Gemini xulosasi, Azure deploy.
 
