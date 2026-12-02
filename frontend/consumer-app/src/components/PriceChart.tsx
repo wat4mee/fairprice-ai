@@ -7,7 +7,7 @@ export default function PriceChart({ s }: { s: HistorySeries }) {
   const { t, money, lang } = useI18n()
   const reduced = useReducedMotion()
   const scale = new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 })
-  const date = new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric', timeZone: 'UTC' })
+  const date = new Intl.DateTimeFormat(lang, { month: '2-digit', day: '2-digit', timeZone: 'UTC' })
   const formatDay = (day: string) => date.format(new Date(day))
   const promoPeriods: { start: string; end: string }[] = []
   s.points.forEach((point, i) => {

@@ -1,6 +1,14 @@
 import type { Key } from './uz'
 
 export const ru: Record<Key, string> = {
+  "home.eyebrow": "Факты для вашего выбора",
+  "home.evidence": "Цены на основе данных",
+  "home.preview": "Один товар. Разные цены.",
+  "home.previewHint": "Смотреть предложения",
+  "home.previewFoot": "Сравните. Проверьте. Выберите.",
+  "compare.remove": "Убрать {name} из сравнения",
+  "assistant.welcome": "Проверим цены вместе",
+  "assistant.intro": "Помогу найти товар, проверить скидку и разобраться в изменении цены.",
   'app.title': 'FairPrice — сравнивайте цены',
   'demo.banner': 'ДЕМО-ДАННЫЕ — синтетические',
   'home.head': "Где дешевле?",

@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { getOffers, search } from '../api'
 import { useI18n } from '../i18n'
 import { State, Thumb, VerdictBadge, useAsync } from '../components/ui'
+import Icon from '../components/Icon'
 
 export default function Compare() {
   const { t, tr, money, unit } = useI18n()
@@ -17,7 +18,7 @@ export default function Compare() {
   const rows = results.flatMap(r => r.status === 'fulfilled' ? [r.value] : [])
   const missing = results.filter(r => r.status === 'rejected').length
   return <>
-    <h1>{t('compare.title')}</h1>
+    <div className="page-heading"><span><Icon name="compare" size={24} /></span><h1>{t('compare.title')}</h1></div>
     <p id="compare-hint" className="muted">{t('compare.hint')}</p>
     <div className="chips" role="group" aria-labelledby="compare-hint">
       {all.data?.items.map(p => {
@@ -28,12 +29,14 @@ export default function Compare() {
       })}
     </div>
     <State loading={all.loading} error={all.error} onRetry={all.reload} />
+    {!all.loading && !all.error && ids.length === 0 && <State loading={false} error={null} empty emptyText={t('compare.hint')} />}
     <State loading={ids.length > 0 && selected.loading} error={selected.error} onRetry={selected.reload} />
     {missing > 0 && <div className="state err" role="alert"><p>{t('compare.missing', { n: missing })}</p><button className="btn" onClick={selected.reload}>{t('state.retry')}</button></div>}
     <div className="cmp" style={{ gridTemplateColumns: `repeat(${rows.length || 1}, minmax(0, 1fr))` }}>
       {rows.map(r => {
         const best = r.offers[0]
-        return <article key={r.product.id} className="card">
+        return <article key={r.product.id} className="card compare-card">
+          <button className="cmp-remove" aria-label={t('compare.remove', {name: tr(r.family.name)})} onClick={() => toggle(r.product.id)}>×</button>
           <Thumb src={r.family.image} className="sm" />
           <Link to={`/product/${r.product.id}`} className="cmp-title"><b>{tr(r.family.name)}</b><small>{tr(r.product.pack)}</small></Link>
           {best ? <>

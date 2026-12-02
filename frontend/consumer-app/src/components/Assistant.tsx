@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ApiError, askAssistant } from '../api'
 import { useI18n } from '../i18n'
 import type { AssistantAnswer, AssistantContext } from '../types'
+import Icon from './Icon'
 
 type Message = { question: string; answer?: AssistantAnswer; error?: 'assistant.retry' | 'assistant.limit' | 'assistant.invalid' }
 
@@ -59,6 +60,7 @@ export default function Assistant({ context }: { context?: AssistantContext }) {
       <header><div><h2 id="assistant-title">{t('assistant.title')}</h2><small>{t('ins.synthetic')}</small></div>
         <button className="close-btn" aria-label={t('assistant.close')} onClick={() => panel.current?.close()}>×</button></header>
       <div className="assistant-log" ref={log} role="log" aria-live="polite" aria-relevant="additions text">
+        {messages.length === 0 && <div className="assistant-welcome"><span><Icon name="spark" size={29} /></span><h3>{t('assistant.welcome')}</h3><p>{t('assistant.intro')}</p></div>}
         {messages.map((m,i) => <div className="chat-turn" key={i}>
           <p className="chat-question">{m.question}</p>
           {m.error && <p role="alert">{t(m.error)}</p>}

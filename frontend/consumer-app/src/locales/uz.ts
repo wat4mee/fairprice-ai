@@ -1,5 +1,13 @@
 // O'zbekcha (lotin) — asosiy til; boshqa tillar shu kalitlar bo'yicha tekshiriladi (TypeScript)
 export const uz = {
+  "home.eyebrow": "Xaridingiz uchun aniq dalillar",
+  "home.evidence": "Narxlar dalil bilan",
+  "home.preview": "Bir tovar. Turli narxlar.",
+  "home.previewHint": "Takliflarni ko‘rish",
+  "home.previewFoot": "Solishtiring. Tekshiring. Tanlang.",
+  "compare.remove": "{name}ni taqqoslashdan olib tashlash",
+  "assistant.welcome": "Keling, narxlarni tekshiramiz",
+  "assistant.intro": "Tovarni topish, chegirmani tekshirish yoki narx o‘zgarishini tushunishda yordam beraman.",
   'app.title': 'FairPrice — narxlarni solishtiring',
   'demo.banner': "DEMO MA'LUMOT — sintetik",
   'home.head': "Qayerda arzon?",

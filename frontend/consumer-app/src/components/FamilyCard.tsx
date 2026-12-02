@@ -2,13 +2,14 @@ import { Link } from 'react-router-dom'
 import { useI18n } from '../i18n'
 import type { SearchItem } from '../types'
 import { Thumb } from './ui'
+import Icon from './Icon'
 
 // Карточка семьи товаров (название + бренд, внутри — фасовки): общая для главной и результатов поиска
 export default function FamilyCard({ p }: { p: SearchItem }) {
   const { t, tr, money } = useI18n()
   return (
     <Link to={`/product/${p.id}`} className="card fam">
-      <Thumb src={p.image} alt="" />
+      <div className="card-media"><Thumb src={p.image} alt="" /><span className="card-arrow"><Icon name="arrow" size={17} /></span></div>
       <div className="fam-body">
         <b>{tr(p.name)}</b>
         <small>{tr(p.category.name)} · {tr(p.subcategory)}</small>

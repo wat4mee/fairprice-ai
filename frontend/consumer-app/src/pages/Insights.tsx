@@ -5,6 +5,7 @@ import { State, useAsync } from '../components/ui'
 import { useI18n } from '../i18n'
 import type { Key } from '../locales/uz'
 import type { InsightsData, Section } from '../types'
+import Icon from '../components/Icon'
 
 const categories = ['food', 'electronics', 'medicine'] as const
 const colors = ['#2864c3', '#496478', '#518aa9']
@@ -46,7 +47,7 @@ export default function Insights() {
   const note = (section: Section) => <p className="chart-note">{tr(d.narratives[section].text)}</p>
   const ai = Object.values(d.narratives).filter(r => r.sources[lang] === 'gemini').length
   return <>
-    <h1>{t('ins.title')}</h1><p className="source-line">{t(ai === 0 ? 'ins.template' : ai === Object.keys(d.narratives).length ? 'ins.ai' : 'ins.mixed')}</p>
+    <div className="page-heading"><span><Icon name="chart" size={24} /></span><h1>{t('ins.title')}</h1></div><p className="source-line">{t(ai === 0 ? 'ins.template' : ai === Object.keys(d.narratives).length ? 'ins.ai' : 'ins.mixed')}</p>
     <div className="ins-grid">
       <section><h2>{t('ins.price_index')}</h2>
         <Bars items={d.price_index.map(r => ({label: `${t(`cat.${r.category}` as Key)} · ${t(`shop.${r.type}` as Key)}`, value:r.index}))} />

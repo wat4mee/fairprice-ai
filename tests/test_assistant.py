@@ -37,6 +37,11 @@ def test_limits_and_untrusted_input():
     assert a.limit("another", 10) and a.limit("another", 75)
 
 
+def test_phone_synonyms_use_the_local_catalog():
+    for question in ("Nega telefon narxi oshdi?", "Почему выросла цена телефона?", "Why did the phone price rise?"):
+        assert a.candidates(question, None) == a.candidates("smartfon", None)
+
+
 @pytest.mark.parametrize("invented", [False, True])
 def test_model_must_call_tool_and_cite_local_facts(monkeypatch, invented):
     class Mock:

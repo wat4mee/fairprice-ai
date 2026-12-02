@@ -86,7 +86,7 @@ def section_text(data, section, lang):
 def generate(d, client=None, path=PATH, retry_templates=False, progress=False):
     old = read_json(path)
     data = aggregates(d)
-    key = digest([2, data])
+    key = digest([3, data])
     notes, rows, jobs = {}, {}, []
 
     def prepare(target, previous, facts, task):
@@ -105,8 +105,15 @@ def generate(d, client=None, path=PATH, retry_templates=False, progress=False):
         notes[section] = {"text": {lang: section_text(data, section, lang) for lang in LANGS},
                           "sources": dict.fromkeys(LANGS, "template")}
         previous = old.get("narratives", {}).get(section, {}) if old.get("hash") == key else {}
+        context = {
+            "price_index": "Compare price indices across product categories and store types, relative to market medians.",
+            "store_risk": "Compare the share of review signals in each store's offers. These are not proven violations.",
+            "kinds": "Describe the most common review signal in plain language. Translate its meaning; never print its code.",
+            "trend": "Describe category price changes at the final date, compared to the starting date. Values are percentages.",
+            "commissions": "Describe marketplace commission rates and their change, not exchange rates. Rates are percentages.",
+        }[section]
         prepare(notes[section], previous, data[section],
-                "Write one brief observation about this chart using only its supplied fields.")
+                "Write one brief observation about this chart using only its supplied fields. " + context)
     for oid, row in drivers.calculate(d).items():
         fingerprint = digest([2, row])
         previous = old.get("drivers", {}).get(oid, {})
@@ -135,8 +142,8 @@ def generate(d, client=None, path=PATH, retry_templates=False, progress=False):
         save_json(path, result)
     if jobs and client and client.model():
         totals = Counter()
-        for offset in range(0, len(jobs), 12):
-            batch = jobs[offset:offset + 12]
+        for offset in range(0, len(jobs), 48):
+            batch = jobs[offset:offset + 48]
             outcomes = narrative_many(client, [request for _, _, request in batch])
             for (target, lang, _), (text, source, status) in zip(batch, outcomes):
                 target["text"][lang], target["sources"][lang] = text, source

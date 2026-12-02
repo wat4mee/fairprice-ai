@@ -4,6 +4,7 @@ import { getCategories, search } from '../api'
 import { useI18n } from '../i18n'
 import FamilyCard from '../components/FamilyCard'
 import { State, useAsync } from '../components/ui'
+import Icon from '../components/Icon'
 
 export default function Results() {
   const { t, tr } = useI18n()
@@ -20,7 +21,7 @@ export default function Results() {
 
   return (
     <>
-      <h1>{t('search.title')}</h1>
+      <div className="page-heading"><span><Icon name="search" size={24} /></span><h1>{t('search.title')}</h1></div>
       <label className="field-label" htmlFor="results-query">{t('search.placeholder')}</label>
       <form onSubmit={submit} className="search" role="search">
         <input id="results-query" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('home.placeholder')} />

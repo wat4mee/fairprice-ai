@@ -1,6 +1,14 @@
 import type { Key } from './uz'
 
 export const en: Record<Key, string> = {
+  "home.eyebrow": "Evidence for every purchase",
+  "home.evidence": "Prices backed by evidence",
+  "home.preview": "Same product. Different prices.",
+  "home.previewHint": "Explore offers",
+  "home.previewFoot": "Compare. Check. Choose.",
+  "compare.remove": "Remove {name} from comparison",
+  "assistant.welcome": "Let’s take a closer look",
+  "assistant.intro": "Find a product, check a discount or understand a price change. Ask me below.",
   'app.title': 'FairPrice — compare prices',
   'demo.banner': 'DEMO DATA — synthetic',
   'home.head': "Where is it cheaper?",

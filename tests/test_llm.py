@@ -14,7 +14,7 @@ def test_numbers_sign_dates_and_legal_claims():
     facts = {"price": 12500, "pct": 27.5, "at": "2026-12-02T12:00:00Z"}
     for value in ["12 500 UZS, 27,5%", "12,500 UZS", "2026-12-02", "12\u202f500"]:
         assert llm.grounded(value, facts)
-    for value in ["12501 UZS", "-27.5%", "27.51%", "2027-12-02", "twenty UZS", "seller is guilty", "1e5"]:
+    for value in ["12501 UZS", "-27.5%", "27.51%", "2027-12-02", "twenty UZS", "seller is guilty", "1e5", "NO_NOTICE_INCREASE"]:
         assert not llm.grounded(value, facts)
 
 
@@ -89,4 +89,21 @@ def test_quota_cooldown_applies_to_the_entire_key_pool(monkeypatch):
     assert events == [0.0]
     clock[0] = 20
     assert model.request("GET", "models") == {"models": []}
+    model.close()
+
+
+def test_temporary_discovery_failure_can_recover(monkeypatch):
+    clock, calls = [0.0], []
+    monkeypatch.setattr(llm.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(llm.time, "sleep", lambda delay: clock.__setitem__(0, clock[0] + delay))
+
+    def transport(req):
+        calls.append(req)
+        if len(calls) <= 3:
+            return httpx.Response(503)
+        return httpx.Response(200, json={"models": [{"name": "models/mock-flash", "supportedGenerationMethods": ["generateContent"]}]})
+
+    model = llm.Gemini(["test"], httpx.MockTransport(transport))
+    assert model.model() is None
+    assert model.model() == "models/mock-flash"
     model.close()

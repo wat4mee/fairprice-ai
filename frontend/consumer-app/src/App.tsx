@@ -11,6 +11,7 @@ import { State } from './components/ui'
 
 import Assistant from './components/Assistant'
 import type { AssistantContext } from './types'
+import { usePageReveal } from './components/motion'
 
 const Insights = lazy(() => import('./pages/Insights'))
 
@@ -31,6 +32,7 @@ export default function App() {
   const { t } = useI18n()
   const [context, setContext] = useState<AssistantContext>()
   const { pathname } = useLocation()
+  usePageReveal(pathname)
   return (
     <>
       <ScrollTop />
