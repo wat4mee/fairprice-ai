@@ -13,6 +13,10 @@ import json
 import re
 from typing import Any
 
+
+class UzumBlocked(Exception):
+    """Uzum (Cloudflare) не пускает этот IP: 403/429 вместо страницы."""
+
 NUM = r"\d[\d   ]*\d|\d"
 
 
