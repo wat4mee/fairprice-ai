@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FairPrice AI — inspektor paneli</title>
+<!--
+  Inspektor paneli: один файл без сборки. Открывается с API: http://<api>/panel/
+  API берётся с того же адреса; можно указать ?api=https://... ; ?demo=1 — крупный шрифт для сцены.
+  Если API недоступен — показываем встроенный демо-кейс и метку «DEMO (mock)».
+-->
+<style>
+  :root { --navy:#0B2545; --blue:#2563EB; --bg:#F6F7F9; --card:#fff; --line:#E4E7EC; --ink:#101828; --muted:#475467;
+          --fact:#D92D20; --fact-bg:#FEF3F2; --fact-ink:#912018; --sig:#F79009; --sig-bg:#FFFAEB; --sig-ink:#93370D;
+          --ok:#12B76A; --ok-bg:#ECFDF3; --ok-ink:#05603A; --unk:#667085; --unk-bg:#F2F4F7; --unk-ink:#344054; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); font-size: 15px; }
+  body.demo { font-size: 18px; }
+  .num { font-variant-numeric: tabular-nums; }
+  header { background: var(--navy); color: #fff; display: flex; align-items: center; gap: 16px; padding: 12px 24px; }
+  header .brand { font-weight: 700; font-size: 1.2em; }
+  header .sub { color: #B9C3D3; font-size: .85em; }
+  header form { margin-left: auto; display: flex; gap: 8px; }
+  header input { width: 420px; padding: 9px 12px; border-radius: 8px; border: 0; font-size: .95em; }
+  button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  button.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+  button.navy { background: var(--navy); color: #fff; border-color: var(--navy); }
+  button:disabled { opacity: .6; cursor: wait; }
+  .mock { background: #FDB022; color: #3d2600; font-weight: 700; padding: 3px 8px; border-radius: 6px; font-size: .8em; display: none; }
+  main { padding: 18px 24px; }
+  .kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .kpi .l { color: var(--muted); font-size: .85em; } .kpi .v { font-size: 1.7em; font-weight: 700; margin-top: 2px; }
+  .kpi.soon .v { font-size: 1em; color: var(--muted); font-weight: 500; margin-top: 10px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  .filters { display: flex; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); align-items: center; }
+  .filters select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); }
+  .filters .count { margin-left: auto; color: var(--muted); font-size: .85em; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-weight: 600; font-size: .8em; color: var(--muted); background: #F9FAFB; padding: 8px 10px; position: sticky; top: 0; }
+  td { padding: 9px 10px; border-top: 1px solid var(--line); vertical-align: middle; }
+  tbody tr { cursor: pointer; } tbody tr:hover { background: #F9FAFB; } tbody tr.sel { background: #EFF4FF; }
+  .tablewrap { max-height: calc(100vh - 250px); overflow: auto; }
+  .title { max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .r { text-align: right; } .strike { text-decoration: line-through; color: var(--muted); }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-weight: 600; font-size: .8em; white-space: nowrap; }
+  .FACT { background: var(--fact-bg); color: var(--fact-ink); } .SIGNAL { background: var(--sig-bg); color: var(--sig-ink); }
+  .NORMAL { background: var(--ok-bg); color: var(--ok-ink); } .INSUFFICIENT_DATA { background: var(--unk-bg); color: var(--unk-ink); }
+  .side { padding: 16px; position: sticky; top: 12px; }
+  .side h2 { margin: 0 0 4px; font-size: 1.15em; }
+  .side a { color: var(--blue); word-break: break-all; font-size: .85em; }
+  .sect { margin-top: 14px; } .sect h3 { font-size: .8em; color: var(--muted); font-weight: 600; margin: 0 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; } .bar div { height: 6px; background: var(--blue); border-radius: 3px; }
+  .prices { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+  .prices b { font-size: 1.1em; }
+  .reason { display: flex; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-size: .92em; }
+  .reason:first-child { border-top: 0; }
+  .L { flex: none; width: 22px; height: 22px; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: .8em; }
+  .ev { color: var(--muted); font-family: ui-monospace, monospace; font-size: .78em; margin-top: 2px; }
+  .actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .actions textarea { width: 100%; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line); min-height: 44px; }
+  .empty { color: var(--muted); padding: 40px 16px; text-align: center; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 10px 16px; border-radius: 10px; display: none; }
+  .err { color: var(--fact); }
+</style>
+</head>
+<body>
+<header>
+  <div><div class="brand">FairPrice AI</div><div class="sub">FAIR TECH · elektron tijorat moduli</div></div>
+  <span class="mock" id="mock">DEMO (mock)</span>
+  <form id="checkForm">
+    <input id="checkUrl" type="url" required placeholder="https://uzum.uz/uz/product/...">
+    <button class="primary" id="checkBtn">Linkni tekshirish</button>
+  </form>
+</header>
+<main>
+  <div class="kpis" id="kpis"></div>
+  <div class="grid">
+    <div class="card">
+      <div class="filters">
+        <select id="fStatus"><option value="">Barcha holatlar</option><option value="FACT">FAKT</option><option value="SIGNAL">SIGNAL</option>
+          <option value="INSUFFICIENT_DATA">Maʼlumot yetarli emas</option><option value="NORMAL">NORMAL</option></select>
+        <select id="fCat"><option value="">Barcha kategoriyalar</option></select>
+        <span class="count" id="count"></span>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Holat</th><th>Tovar</th><th class="r">Narx</th><th class="r">Eski narx</th><th class="r">%</th><th>Qamrov</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card side" id="side"><div class="empty">Holatni tanlang yoki havolani tekshiring</div></div>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const qs = new URLSearchParams(location.search);
+if (qs.get("demo") === "1") document.body.classList.add("demo");
+const API = (qs.get("api") || (location.pathname.startsWith("/panel") ? location.origin : "http://127.0.0.1:8000")).replace(/\/$/, "");
+const LABEL = { FACT: "FAKT", SIGNAL: "SIGNAL", INSUFFICIENT_DATA: "MAʼLUMOT YETARLI EMAS", NORMAL: "NORMAL" };
+const ICON = { FACT: "●", SIGNAL: "▲", INSUFFICIENT_DATA: "?", NORMAL: "✓" };
+const LAYER = { A: "Qoida faktlari", B: "Bozor", C: "Sotuvchi", D: "Vaqt", E: "Muddatli toʻlov", F: "Soxta tanqislik" };
+const ORDER = { FACT: 0, SIGNAL: 1, INSUFFICIENT_DATA: 2, NORMAL: 3 };
+// Встроенный демо-кейс (реальная карточка Uzum 2 декабря) — на случай, если API недоступен
+const MOCK_CASE = {"case_id":"c_1","product":{"title":"Apple iPhone 15 Pro / 15 Pro Max smartfoni, SIM+eSIM","store":"uzum","url":"https://uzum.uz/uz/product/apple-iphone-15-3431729?skuId=13365235","category":"smartphones"},"seller":{"id":"uzum:max007","name":"MAXPOWER","on_platform_since":"2024-05-05"},"status":"FACT","coverage":{"days_observed":0.0,"days_required":30,"snapshots":1},"reasons":[{"layer":"E","code":"INSTALLMENT_MARKUP","severity":"FACT","text":"Muddatli to'lov: 4 628 960 × 3 oy = 13 886 880 so'm — narxdan 1 487 880 so'm (12.0%) qimmat. Ustama aniq ko'rsatilganini tekshiring.","evidence":{"monthly":4628960,"months":3,"total":13886880,"price":12399000,"overpay":1487880,"overpay_pct":12.0}}],"market":{"min":null,"median":null,"max":null,"matches":0},"prices":{"current":12399000,"old":18500000,"card":null,"shown_discount_pct":33},"summary_uz":"Qoidabuzarlik raqamlar bilan tasdiqlandi.","protocol_url":"/cases/c_1/protocol.pdf","history":[{"ts":"2026-12-02T09:30:00","price":12399000,"old_price":18500000}]};
+
+let cases = [], selected = null, mock = false;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const som = n => n == null ? "—" : Math.round(n).toLocaleString("ru-RU").replace(/,/g, " ") + " soʻm";
+const days = d => (Math.round((+d || 0) * 10) / 10).toString().replace(".", ",");
+const badge = s => `<span class="badge ${s}">${ICON[s] || ""} ${LABEL[s] || s}</span>`;
+function toast(t) { const el = $("toast"); el.textContent = t; el.style.display = "block"; setTimeout(() => el.style.display = "none", 3000); }
+
+async function api(path, opts) {
+  const r = await fetch(API + path, opts);
+  if (!r.ok) { let m = r.status; try { m = (await r.json()).detail || m; } catch {} throw new Error(m); }
+  return r.json();
+}
+function setMock(on) { mock = on; $("mock").style.display = on ? "inline-block" : "none"; }
+
+async function loadStats() {
+  let s;
+  try { s = await api("/stats"); } catch { s = { products: 1, snapshots: 1, cases: 1, FACT: 1, SIGNAL: 0 }; setMock(true); }
+  const k = [["Tovarlar", s.products], ["Snapshotlar", s.snapshots], ["Holatlar", s.cases], ["FAKT", s.FACT], ["SIGNAL", s.SIGNAL]];
+  $("kpis").innerHTML = k.map(([l, v]) => `<div class="kpi"><div class="l">${l}</div><div class="v num">${(v ?? 0).toLocaleString("ru-RU")}</div></div>`).join("")
+    + `<div class="kpi soon"><div class="l">Halol chegirmalar indeksi</div><div class="v">tez orada</div></div>`;
+}
+
+async function loadCases() {
+  try { cases = await api("/cases?limit=500"); }
+  catch { setMock(true); cases = [{ case_id: "c_1", status: "FACT", coverage_days: 0, title: MOCK_CASE.product.title, store: "uzum", category: "smartphones", prices: MOCK_CASE.prices }]; }
+  cases.sort((a, b) => (ORDER[a.status] ?? 9) - (ORDER[b.status] ?? 9));
+  const cats = [...new Set(cases.map(c => c.category).filter(Boolean))].sort();
+  $("fCat").innerHTML = `<option value="">Barcha kategoriyalar</option>` + cats.map(c => `<option>${esc(c)}</option>`).join("");
+  renderRows();
+}
+
+function renderRows() {
+  const st = $("fStatus").value, cat = $("fCat").value;
+  const list = cases.filter(c => (!st || c.status === st) && (!cat || c.category === cat));
+  $("count").textContent = `${list.length} ta holat`;
+  $("rows").innerHTML = list.map(c => {
+    const p = c.prices || {};
+    return `<tr data-id="${esc(c.case_id)}" class="${c.case_id === selected ? "sel" : ""}">
+      <td>${badge(c.status)}</td><td><div class="title" title="${esc(c.title)}">${esc(c.title)}</div></td>
+      <td class="r num">${som(p.current)}</td><td class="r num strike">${p.old ? som(p.old) : ""}</td>
+      <td class="r num">${p.shown_discount_pct ? "−" + Math.round(p.shown_discount_pct) + "%" : ""}</td>
+      <td class="num">${days(c.coverage_days)} / 30</td></tr>`;
+  }).join("") || `<tr><td colspan="6" class="empty">Holat topilmadi</td></tr>`;
+}
+
+function chart(history, old) {
+  const pts = (history || []).filter(h => h.price != null);
+  if (!pts.length) return `<div class="empty" style="padding:12px">Narx tarixi hali yoʻq</div>`;
+  const W = 460, H = 140, L = 8, R = 8, T = 14, B = 20;
+  const prices = pts.map(p => +p.price), hi = Math.max(...prices, old || 0) * 1.04, lo = Math.min(...prices) * 0.94, span = (hi - lo) || 1;
+  const y = v => T + (H - T - B) * (hi - v) / span;
+  const xs = pts.length > 1 ? pts.map((_, i) => L + (W - L - R) * i / (pts.length - 1)) : [W / 2];
+  const line = pts.length > 1 ? `<polyline points="${xs.map((x, i) => x + "," + y(prices[i])).join(" ")}" fill="none" stroke="#2563EB" stroke-width="2"/>` : "";
+  const dots = xs.map((x, i) => `<circle cx="${x}" cy="${y(prices[i])}" r="3.5" fill="#2563EB"><title>${esc(pts[i].ts)}: ${som(prices[i])}</title></circle>`).join("");
+  const oldL = old ? `<line x1="${L}" x2="${W - R}" y1="${y(old)}" y2="${y(old)}" stroke="#D92D20" stroke-dasharray="5 4"/><text x="${W - R}" y="${y(old) - 4}" text-anchor="end" font-size="11" fill="#B42318">eski: ${som(old)}</text>` : "";
+  const fmt = t => String(t).replace("T", " ").slice(5, 16);
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${oldL}${line}${dots}
+    <text x="${L}" y="${H - 4}" font-size="11" fill="#667085">${esc(fmt(pts[0].ts))}</text>
+    <text x="${W - R}" y="${H - 4}" font-size="11" fill="#667085" text-anchor="end">${esc(fmt(pts[pts.length - 1].ts))}</text></svg>
+    <div style="font-size:.8em;color:var(--muted)"><span style="color:#2563EB">━</span> kuzatilgan narx &nbsp; <span style="color:#D92D20">╌</span> eʼlon qilingan “eski” narx · ${pts.length} ta snapshot</div>`;
+}
+
+function renderCase(c) {
+  const p = c.prices || {}, cov = c.coverage || {}, m = c.market || {}, s = c.seller;
+  const pct = Math.max(1, Math.min(100, (cov.days_observed || 0) / (cov.days_required || 30) * 100));
+  const reasons = (c.reasons || []).slice().sort((a, b) => (a.severity !== "FACT") - (b.severity !== "FACT"));
+  $("side").innerHTML = `
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:start">
+      <div><h2>${esc(c.product?.title)}</h2><a href="${esc(c.product?.url)}" target="_blank" rel="noopener">${esc(c.product?.url)}</a></div>
+      ${badge(c.status)}</div>
+    ${c.summary_uz ? `<p style="margin:10px 0 0;font-size:.92em">${esc(c.summary_uz)}</p>` : ""}
+    <div class="sect"><h3>Qamrov</h3><div style="font-size:.9em;margin-bottom:4px">Kuzatildi: <b>${days(cov.days_observed)} kun / ${cov.days_required || 30}</b>${cov.snapshots ? ` · ${cov.snapshots} ta snapshot` : ""}</div><div class="bar"><div style="width:${pct}%"></div></div></div>
+    <div class="sect"><h3>Narx tarixi</h3>${chart(c.history, p.old)}</div>
+    <div class="sect"><h3>Narxlar</h3><div class="prices num">
+      <div>Joriy narx<br><b>${som(p.current)}</b></div><div>“Eski” narx<br><b class="strike">${som(p.old)}</b></div>
+      <div>Koʻrsatilgan chegirma<br><b>${p.shown_discount_pct != null ? Math.round(p.shown_discount_pct) + "%" : "—"}</b></div>
+      ${p.card ? `<div>Uzum karta bilan<br><b>${som(p.card)}</b></div>` : ""}</div></div>
+    <div class="sect"><h3>Aniqlangan holatlar</h3>${reasons.length ? reasons.map(r => `<div class="reason">
+        <span class="L ${r.severity || "SIGNAL"}">${esc(r.layer)}</span>
+        <div><div>${esc(r.text)}</div><div class="ev">${esc(LAYER[r.layer] || "")} · ${esc(r.code)}${r.evidence ? " · " + esc(Object.entries(r.evidence).map(([k, v]) => k + "=" + v).join(", ")) : ""}</div></div></div>`).join("")
+      : `<div style="color:var(--muted);font-size:.9em">Qoidabuzarlik belgisi topilmadi.</div>`}</div>
+    <div class="sect"><h3>Bozor</h3><div class="num" style="font-size:.92em">${m.matches ? `min ${som(m.min)} · median ${som(m.median)} · max ${som(m.max)} (${m.matches} ta mos tovar)` : "Maʼlumot yoʻq — ishonchli moslik topilmadi"}</div></div>
+    <div class="sect"><h3>Sotuvchi</h3><div style="font-size:.92em">${s ? `${esc(s.name || s.id)}${s.on_platform_since ? ` · Uzum'da ${esc(s.on_platform_since)} dan beri` : ""}` : "aniqlanmadi"}</div></div>
+    <div class="actions">
+      <textarea id="comment" placeholder="Izoh (ixtiyoriy)"></textarea>
+      <button class="navy" data-review="confirm">Tasdiqlash</button>
+      <button data-review="reject">Rad etish</button>
+      <button class="primary" id="pdfBtn">Bayonnoma (PDF)</button>
+    </div>`;
+  $("pdfBtn").onclick = () => mock ? toast("Demo rejimda PDF API orqali ochiladi") : window.open(API + c.protocol_url, "_blank");
+  document.querySelectorAll("[data-review]").forEach(b => b.onclick = async () => {
+    if (mock) return toast("Demo rejim: qaror saqlanmaydi");
+    try { await api(`/cases/${c.case_id}/review`, { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ decision: b.dataset.review, comment: $("comment").value || null }) });
+          toast(b.dataset.review === "confirm" ? "Tasdiqlandi" : "Rad etildi"); }
+    catch (e) { toast("Saqlanmadi: " + e.message); }
+  });
+}
+
+async function openCase(id) {
+  selected = id; renderRows();
+  $("side").innerHTML = `<div class="empty">Yuklanmoqda…</div>`;
+  try { renderCase(mock ? MOCK_CASE : await api(`/cases/${id}`)); }
+  catch (e) { $("side").innerHTML = `<div class="empty err">Holat ochilmadi: ${esc(e.message)}</div>`; }
+}
+
+$("rows").onclick = e => { const tr = e.target.closest("tr[data-id]"); if (tr) openCase(tr.dataset.id); };
+$("fStatus").onchange = renderRows; $("fCat").onchange = renderRows;
+$("checkForm").onsubmit = async e => {
+  e.preventDefault();
+  const url = $("checkUrl").value.trim(), btn = $("checkBtn");
+  btn.disabled = true; btn.textContent = "Tekshirilmoqda…";
+  $("side").innerHTML = `<div class="empty">Uzum sahifasi ochilmoqda va tahlil qilinmoqda — odatda 30–60 soniya</div>`;
+  try {
+    const r = mock ? MOCK_CASE : await api("/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
+    selected = r.case_id;
+    try { renderCase(mock ? r : await api(`/cases/${r.case_id}`)); } catch { renderCase(r); }
+    loadStats(); loadCases();
+  } catch (err) { $("side").innerHTML = `<div class="empty err">Tekshirib boʻlmadi: ${esc(err.message)}</div>`; }
+  finally { btn.disabled = false; btn.textContent = "Linkni tekshirish"; }
+};
+
+loadStats(); loadCases().then(() => { if (cases[0]) openCase(cases[0].case_id); });
+setInterval(() => { loadStats(); }, 60000);
+</script>
+</body>
+</html>

@@ -22,6 +22,18 @@ MOCKS = Path(__file__).resolve().parent.parent / "mocks"
 app = FastAPI(title="FairPrice AI", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
+# Панель инспектора (frontend/index.html, без сборки) — на том же адресе: /panel/
+_FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
+if (_FRONTEND / "index.html").exists():
+    from fastapi.responses import RedirectResponse
+    from fastapi.staticfiles import StaticFiles
+
+    app.mount("/panel", StaticFiles(directory=_FRONTEND, html=True), name="panel")
+
+    @app.get("/", include_in_schema=False)
+    def _root() -> RedirectResponse:
+        return RedirectResponse("/panel/")
+
 
 class CheckIn(BaseModel):
     url: str
