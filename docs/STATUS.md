@@ -23,7 +23,7 @@ Hozir hammasi Temurbek Mac'ida ishlayapti (Cloudflare tunnel) — doimiy server 
 
 | # | Ish | Kim | Nega |
 |---|---|---|---|
-| 1 | Azure'ga doimiy deploy + domen | Muhammadshahzod | Mac oʻchsa demo toʻxtaydi, QR oʻzgaradi |
+| 1 | Azure'ga doimiy deploy + domen — **server ishga tushdi 2 dek 13:36** (db, api, collector, caddy; `/health` ok). Qoldi: DNS nomi + HTTPS tekshiruvi, Temurbek bazasini koʻchirish (`pg_dump`), botni bitta joyga olish, kollektor jurnali | Muhammadshahzod | Mac oʻchsa demo toʻxtaydi, QR oʻzgaradi |
 | 2 | D qatlam (narxni koʻtar-tushir) va A qatlam FAKT'i real tarixda; ablyatsiya jadvali | Umarxoʻja | FAKT hozir 0; “Texnika va AI” = 30 ball |
 | 3 | C qatlam: sotuvchi tahlili, `/sellers/{id}` | Codex | “AI qayerda?” savoliga kuchli javob |
 | 4 | “Halol chegirmalar indeksi” `/index` | Codex | Innovatsiya, rahbariyat uchun bitta raqam |
