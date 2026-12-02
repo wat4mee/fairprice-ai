@@ -235,6 +235,7 @@ function render(c) {
   el.innerHTML = `
     <div class="rhead"><div><div class="vst"><i></i>${LABEL[st] || st}</div><h2>${HERO[st] || ""}</h2><div class="sub">${esc(c.product?.title)}</div></div>
       <div class="rprice num"><b>${som(p.current)}</b>${p.old ? `<s>${fmt(p.old)}</s>` : ""}${d ? `<span class="d">−${Math.round(d)}%</span>` : ""}</div></div>
+    ${c.cache_note ? `<div style="padding:10px 28px;background:#FFF4E0;color:#8A4B00;font-size:13px;font-weight:600">⚠ ${esc(c.cache_note)}</div>` : ""}
     <div class="rbody">
       <div><h3>Rasmiy doʻkonlarda narx · arzondan qimmatga</h3>${ladder(c)}</div>
       <div><h3>Nima topildi</h3>${reasons.length ? reasons.map(r => `<div class="reason ${cls(r.severity)}"><div class="L">${esc(r.layer)}</div>

@@ -306,3 +306,32 @@ def test_http_check_timeout_returns_504(monkeypatch):
     sys.modules["collector.browser"].collect_product = slow
     resp = TestClient(app_main.app).post("/check", json={"url": fixture["request_url"]})
     assert resp.status_code == 504
+
+
+def test_http_check_blocked_returns_cached_case(monkeypatch):
+    # Uzum блокирует сервер, но товар уже есть в базе — отдаём последний анализ с пометкой source=cache
+    from collector.parsers import UzumBlocked
+    cached = {"case_id": "c_9", "status": "SIGNAL", "source": "cache", "cache_note": "bazadagi oxirgi tahlil"}
+    monkeypatch.setattr(app_main, "_cached_case", lambda pid, sku: cached)
+    resp = _check_with_failure(monkeypatch, UzumBlocked("HTTP 403"))
+    assert resp.status_code == 200 and resp.json()["source"] == "cache"
+
+
+def test_cached_case_lookup(monkeypatch):
+    import types
+
+    class _Res:
+        def __init__(self, row): self.row = row
+        def fetchone(self): return self.row
+
+    class _Conn:
+        def execute(self, sql, params=()):
+            assert params[0] == "uzum:777" and params[1] == "123"
+            return _Res({"result_json": {"case_id": "c_5", "status": "SIGNAL"}, "last_ts": "2026-12-02 10:00:00"})
+        def close(self): pass
+
+    fake = types.ModuleType("collector.store"); fake.connect = lambda: _Conn()
+    monkeypatch.setitem(sys.modules, "collector.store", fake)
+    res = app_main._cached_case("123", "777")
+    assert res["case_id"] == "c_5" and res["source"] == "cache" and "2026-12-02 10:00" in res["cache_note"]
+    assert app_main._cached_case(None, None) is None

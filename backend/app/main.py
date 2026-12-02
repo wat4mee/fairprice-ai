@@ -79,6 +79,33 @@ def health() -> dict:
     return {"ok": True, "mock": MOCK_MODE, "time": datetime.utcnow().isoformat() + "Z"}
 
 
+def _cached_case(product_id: str | None, sku_id: str | None) -> dict | None:
+    """Последний сохранённый анализ этого товара (когда Uzum недоступен с сервера).
+    Сначала точный SKU, затем любой SKU того же товара. Помечаем, что это данные из базы, а не живой снимок."""
+    if not product_id:
+        return None
+    try:
+        from collector.store import connect
+        conn = connect()
+        row = conn.execute(
+            """SELECT c.result_json, (SELECT max(s.ts) FROM snapshots s WHERE s.product_id = p.id) AS last_ts
+                 FROM cases c JOIN products p ON p.id = c.product_id
+                WHERE p.store = 'uzum' AND (p.id = %s OR p.product_id = %s)
+                ORDER BY (p.id = %s) DESC, c.created_at DESC LIMIT 1""",
+            (f"uzum:{sku_id}", product_id, f"uzum:{sku_id}")).fetchone()
+        conn.close()
+    except Exception:  # noqa: BLE001 — fallback не должен ломать основной ответ
+        return None
+    if not row:
+        return None
+    res = dict(row["result_json"])
+    ts = row.get("last_ts")
+    res["source"] = "cache"
+    res["cache_note"] = ("Uzum hozir serverdan ochilmayapti — bazadagi oxirgi tahlil koʻrsatilmoqda"
+                         + (f" ({str(ts)[:16]} UTC)" if ts else ""))
+    return res
+
+
 @app.post("/check")
 async def check(body: CheckIn) -> dict:
     if MOCK_MODE:
@@ -96,8 +123,14 @@ async def check(body: CheckIn) -> dict:
     try:  # сервер в датацентре: Uzum может блокировать IP — отвечаем быстро и понятно, а не висим
         page = await asyncio.wait_for(collect_product(body.url), CHECK_TIMEOUT_S)
     except UzumBlocked:
+        cached = _cached_case(product_id, sku_id)  # товар уже есть в базе — отдаём последний анализ
+        if cached:
+            return cached
         raise HTTPException(503, "Uzum hozir bu serverdan ochilmayapti. Bazadagi tovarlardan birini tanlang.")
     except asyncio.TimeoutError:
+        cached = _cached_case(product_id, sku_id)
+        if cached:
+            return cached
         raise HTTPException(504, "Uzum sahifasi o'z vaqtida ochilmadi. Birozdan keyin urinib ko'ring.")
     if not page.get("price"):
         raise HTTPException(502, "Sahifadan narx o'qilmadi")

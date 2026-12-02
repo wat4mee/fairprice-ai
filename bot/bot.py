@@ -85,6 +85,8 @@ async def check(m: Message) -> None:
         if diff > 0:
             lines.append(f"Uzum'dagi narx eng arzonidan {diff:,} so'm qimmat".replace(",", " "))
         lines.append("Manba: taqqoz.uz")
+    if d.get("cache_note"):  # Uzum недоступен с сервера — показан последний анализ из базы
+        lines += ["", f"⚠️ {html.escape(d['cache_note'])}"]
     lines += ["", f"Kuzatildi: {cov['days_observed']} kun / {cov['days_required']}",
               f"Bayonnoma (PDF): {PUBLIC_URL.rstrip('/')}{d['protocol_url']}"]
     await wait.edit_text(

@@ -321,6 +321,7 @@ function renderCase(c) {
       <h2>${esc(c.product?.title)}</h2>
       <div class="meta"><span>${esc((c.product?.store || "").toUpperCase())}</span>${s ? `<span>Sotuvchi: ${esc(s.name || s.id)}</span>` : ""}
         <span>Holat ${esc(c.case_id)}</span><a href="${esc(c.product?.url)}" target="_blank" rel="noopener">Kartochkani ochish ↗</a></div>
+      ${c.cache_note ? `<div class="meta" style="margin-top:6px;color:#8A4B00;font-weight:600">⚠ ${esc(c.cache_note)}</div>` : ""}
     </div>
     <div class="body">
       <div class="sec"><div class="prices num">
@@ -387,7 +388,7 @@ $("checkForm").onsubmit = async e => {
   try {
     const r = mock ? MOCK_CASE : await api("/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
     selected = r.case_id;
-    try { renderCase(mock ? r : await api(`/cases/${r.case_id}`)); } catch { renderCase(r); }
+    try { renderCase(mock ? r : { ...(await api(`/cases/${r.case_id}`)), cache_note: r.cache_note }); } catch { renderCase(r); }
     loadStats(); loadCases();
   } catch (err) { $("side").innerHTML = `<div class="empty err">Tekshirib boʻlmadi: ${esc(err.message)}</div>`; }
   finally { btn.disabled = false; btn.textContent = "Tekshirish"; }
