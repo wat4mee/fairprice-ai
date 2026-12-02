@@ -1,0 +1,73 @@
+import type { Key } from './uz'
+
+export const ru: Record<Key, string> = {
+  'app.title': 'FairPrice — сравнивайте цены',
+  'demo.banner': 'ДЕМО-ДАННЫЕ — синтетические',
+  'currency': 'сум',
+  'nav.compare': 'Сравнение',
+  'nav.demo': 'Демо: шоколад →',
+
+  'home.title': 'Где дешевле? Скидка настоящая?',
+  'home.sub': 'Введите название товара — цены в магазинах рядом.',
+  'home.placeholder': 'Например: молоко, шоколад, смартфон',
+  'home.search': 'Найти',
+  'home.tour.title': '🍫 Демо: шоколад «Yashil Vodiy»',
+  'home.tour.sub': 'Самая низкая цена, настоящая акция, фейковая акция и завышенная цена — в одном месте',
+  'home.categories': 'Категории',
+  'home.deals': 'Настоящие акции сегодня',
+  'cat.stats': '{n} товаров · {m} предложений',
+
+  'search.placeholder': 'Название товара',
+  'search.all': 'Все',
+  'search.results': 'Товаров: {n}',
+  'search.from': 'Минимальная цена за {pack}',
+  'search.stores': 'В магазинах: {n} · дешевле всего: {store}',
+  'search.saving': 'Экономия {pct}%',
+  'search.real': 'Есть настоящая акция',
+
+  'product.back': '← На главную',
+  'product.quality': 'качество: {q}/100',
+  'product.pack': 'Фасовка',
+  'product.cheapest': 'Самое выгодное предложение',
+  'product.compare': '⚖️ Добавить к сравнению',
+  'product.stores': 'Магазины ({n})',
+  'product.history': 'История цены (30 дней)',
+  'product.history.hint': 'Выберите магазин — график изменится.',
+
+  'badge.cheapest': '💰 Дешевле всего',
+  'badge.best_quality': '⭐ Лучшее качество',
+  'badge.best_value': '👍 Выгодно за цену',
+  'tag.pricey': 'Дороже рынка',
+  'tag.discount': 'Скидка −{pct}%',
+
+  'verdict.real': 'Настоящая скидка: проверено',
+  'verdict.suspicious': 'Проверьте скидку самостоятельно',
+  'verdict.fake': 'Подозрительная скидка: цену сначала подняли',
+  'deal.checked': '−{pct}% проверено',
+
+  'flag.FAKE_DISCOUNT': 'Зачёркнутая цена выше минимальной цены за 30 дней до скидки ({min}).',
+  'flag.NO_NOTICE_INCREASE': 'Цена выросла на {pct}% ({old} → {new}), подходящего уведомления нет.',
+  'flag.NOTICE_TOO_LATE': 'Цена выросла на {pct}%, уведомление подано за {lead} ч (предложенный срок — 48 ч).',
+  'flag.SYNC_INCREASE': 'Магазинов, поднявших цену на {pmin}–{pmax}% за 24 часа: {n}.',
+  'flag.PRICE_ANOMALY': 'Цена отличается от медианы других магазинов ({median}) на {dev}%.',
+  'flag.PRICE_GOUGING': 'Цена на {dev}% выше медианы других магазинов ({median}) и самая высокая.',
+
+  'chart.min30': 'Минимум за 30 дней',
+  'chart.promo': 'Акция',
+  'chart.price': 'Цена',
+  'chart.old': 'Зачёркнутая цена',
+  'chart.date': 'Дата: {d}',
+  'chart.legend': 'Синяя линия — реальная цена. Красный пунктир — «старая» цена от магазина. Жёлтая зона — период акции.',
+
+  'compare.title': 'Сравнение',
+  'compare.hint': 'Выберите 2–3 товара.',
+  'compare.stores': '{store} · магазинов: {n}',
+
+  'state.loading': 'Загрузка…',
+  'state.empty': 'Ничего не найдено. Попробуйте другое слово.',
+  'state.notfound': 'Товар не найден.',
+  'state.error': 'Ошибка: {e}. Сервер работает?',
+  'state.retry': 'Повторить',
+  'page.notfound': 'Страница не найдена.',
+  'page.home': 'На главную',
+}

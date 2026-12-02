@@ -20,7 +20,8 @@ OUT = Path(__file__).resolve().parent.parent / "mocks" / "synthetic"
 def main() -> None:
     files = {
         "consumer_categories.json": consumer.categories(),
-        "consumer_search.json": consumer.search(q="sut", limit=10),
+        "consumer_search.json": consumer.search(q="", limit=40),
+        "consumer_family.json": consumer.family(HERO_ID),
         "consumer_product_offers.json": consumer.product_offers(HERO_ID),
         "consumer_product_history.json": consumer.product_history(HERO_ID),
         "consumer_deals.json": consumer.deals(limit=10),
@@ -29,7 +30,7 @@ def main() -> None:
     for name, obj in files.items():
         (OUT / name).write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         print(f"{name:<34}{(OUT / name).stat().st_size:>8} bayt")
-    print("demo tovar:", HERO_ID, "—", consumer.product_offers(HERO_ID)["product"]["title"])
+    print("demo tovar:", HERO_ID, "—", consumer.product_offers(HERO_ID)["family"]["name"]["uz"])
 
 
 if __name__ == "__main__":
