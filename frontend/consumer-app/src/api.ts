@@ -1,15 +1,34 @@
 import type { Category, DealsResp, FamilyResp, HistoryResp, OffersResp, SearchResp } from './types'
 
-export const API = (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:8000'
+// VITE_API_URL: полный адрес API; пустая строка — тот же сайт (production); не задан — localhost:8000 только в dev
+const ENV_API = import.meta.env.VITE_API_URL as string | undefined
+export const API = ENV_API !== undefined ? ENV_API : import.meta.env.DEV ? 'http://localhost:8000' : ''
 export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === '1'
 
 // Путь к фото из API ("/consumer/img/sut.jpg") -> полный адрес
 export const imgUrl = (path: string) => (path.startsWith('/') ? API + path : path)
 
-async function get<T>(path: string): Promise<T> {
-  const r = await fetch(API + path)
-  if (!r.ok) throw new Error(`API ${r.status}`)
-  return r.json()
+export class ApiError extends Error {
+  constructor(public status: number, message: string) { super(message) }
+}
+
+const TIMEOUT_MS = 12000
+
+// GET с таймаутом и одной повторной попыткой при сетевой ошибке (ответы 4xx/5xx не повторяем)
+async function get<T>(path: string, retries = 1): Promise<T> {
+  const ctl = new AbortController()
+  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS)
+  try {
+    const r = await fetch(API + path, { signal: ctl.signal })
+    if (!r.ok) throw new ApiError(r.status, `API ${r.status}`)
+    return (await r.json()) as T
+  } catch (e) {
+    if (e instanceof ApiError) throw e
+    if (retries > 0) return get(path, retries - 1)
+    throw new ApiError(0, 'network')
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 // Моки: файлы из backend/mocks/synthetic (формат тот же, что у API)
@@ -39,7 +58,7 @@ export async function search(q: string, category: string, limit = 30): Promise<S
 export async function getFamily(id: string): Promise<FamilyResp> {
   if (USE_MOCKS) {
     const d = await mock<FamilyResp>('consumer_family')
-    if (id !== d.family.id && !d.variants.some((v) => v.id === id)) throw new Error('API 404')
+    if (id !== d.family.id && !d.variants.some((v) => v.id === id)) throw new ApiError(404, 'API 404')
     return { ...d, selected: d.variants.some((v) => v.id === id) ? id : d.selected }
   }
   return get(`/consumer/families/${encodeURIComponent(id)}`)
@@ -48,19 +67,19 @@ export async function getFamily(id: string): Promise<FamilyResp> {
 export async function getOffers(id: string): Promise<OffersResp> {
   if (USE_MOCKS) {
     const d = await mock<OffersResp>('consumer_product_offers')
-    if (d.product.id !== id) throw new Error('API 404')
+    if (d.product.id !== id) throw new ApiError(404, 'API 404')
     return d
   }
-  return get(`/consumer/products/${id}/offers`)
+  return get(`/consumer/products/${encodeURIComponent(id)}/offers`)
 }
 
 export async function getHistory(id: string): Promise<HistoryResp> {
   if (USE_MOCKS) {
     const d = await mock<HistoryResp>('consumer_product_history')
-    if (d.product.id !== id) throw new Error('API 404')
+    if (d.product.id !== id) throw new ApiError(404, 'API 404')
     return d
   }
-  return get(`/consumer/products/${id}/history`)
+  return get(`/consumer/products/${encodeURIComponent(id)}/history`)
 }
 
 export async function getDeals(category = '', limit = 8): Promise<DealsResp> {
