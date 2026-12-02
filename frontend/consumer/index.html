@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FairPrice · Xaridor</title>
+<style>
+:root{--bg:#f4f3ee;--card:#fff;--line:#e3e1d8;--t:#1f1f1d;--s:#6b6a64;--accent:#185fa5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 -apple-system,Helvetica,Arial,sans-serif}
+.top{background:#fff;border-bottom:1px solid var(--line);padding:12px 28px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:5}
+.logo{font-weight:700;font-size:20px;color:var(--accent)}.top input{flex:1;border:1px solid var(--line);background:#f1efe8;border-radius:10px;padding:10px 14px;font-size:14px}
+.top a{color:#444;text-decoration:none;font-size:14px}
+.hero{padding:24px 28px 6px}.hero h1{margin:0 0 4px;font-size:26px;font-weight:600}.hero p{margin:0;color:var(--s)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:14px 28px 4px}.chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:5px 12px;font-size:13px;color:#444}
+.note{margin:10px 28px;background:#ebe9e0;border-radius:10px;padding:10px 14px;font-size:13px;color:#555}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;padding:0 28px 30px}
+.cat{display:flex;justify-content:space-between;margin:18px 0 8px}.cat b{font-size:19px;font-weight:600}.cat span{font-size:12px;color:var(--s)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column}
+.img{height:110px;border-radius:8px;background:#ebe9e0;margin-bottom:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#aaa;font-size:30px}
+.img img{width:100%;height:100%;object-fit:cover}
+.pill{font-size:11px;background:#eeece4;border-radius:12px;padding:2px 9px;color:#555;align-self:flex-start}
+.nm{font-weight:600;margin:6px 0 0;cursor:pointer}.nm:hover{color:var(--accent)}.unit{font-size:12px;color:var(--s)}
+.pr{margin:8px 0 6px}.pr b{font-size:20px;font-weight:600;display:block;white-space:nowrap}
+.tag{font-size:11.5px;padding:2px 8px;border-radius:8px;font-weight:600;white-space:nowrap;display:inline-block;margin:0 4px 4px 0}
+.g{background:#eaf3de;color:#27500a}.r{background:#fcebeb;color:#791f1f}.a{background:#faeeda;color:#633806}
+.btn{margin-top:auto;border:1px solid #b5d4f4;color:#0c447c;background:#e6f1fb;border-radius:8px;padding:7px;font-size:13px;cursor:pointer;text-align:center}
+.btn.on{background:#eaf3de;border-color:#c0dd97;color:#27500a}
+.side{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;height:max-content;margin-top:18px;position:sticky;top:76px}
+.side h3{margin:0 0 8px;font-size:16px;font-weight:600}.li{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-top:1px solid #eee}
+.tot{background:#eaf3de;border-radius:8px;padding:10px;margin-top:10px;font-size:13px;color:#27500a}.tot b{font-size:19px;display:block}
+.empty{color:var(--s);font-size:13px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;z-index:20}
+.modal.open{display:flex}.sheet{background:#fff;border-radius:14px;max-width:760px;width:100%;padding:18px 20px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px;gap:8px}
+.x{float:right;cursor:pointer;color:var(--s);font-size:20px;border:none;background:none}
+footer{padding:18px 28px 30px;color:var(--s);font-size:12px}
+</style></head><body>
+<div class="top"><span class="logo">FairPrice</span><input id="q" placeholder="Mahsulotlar ichidan qidirish" autocomplete="off"><a href="/regulator/">Qo'mita platformasi ↗</a></div>
+<div class="hero"><h1>Kundalik mahsulotlar eng arzon qayerda?</h1><p>Bir necha do'konda narx, 30 kunlik tarix va chegirma halolligi bir joyda.</p></div>
+<div class="chips" id="stores"></div>
+<div class="note">Narxlar do'konlarning shu qiymatda sotuvini ko'rsatadi. Birlik narxi (so'm/kg, so'm/L) bo'yicha saralangan.</div>
+<div class="main"><div id="cats"></div>
+<aside class="side"><h3>Xaridlar ro'yxati <span id="cnt"></span></h3><div id="basket" class="empty">Mahsulotlarni ro'yxatga qo'shing, eng arzon do'konni hisoblaymiz.</div></aside></div>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<footer>Namoyish ma'lumotlari: sintetik, do'konlar to'qima. Haqiqiy do'konlar va narxlar emas.</footer>
+<script>
+const API=location.origin, BADGE={FAKE_DISCOUNT:["Soxta chegirma","r"],HONEST_DISCOUNT:["Halol chegirma","g"],NO_NOTICE_INCREASE:["Narx xabarsiz oshgan","a"],NOTICE_TOO_LATE:["Xabar kech berilgan","a"],SYNC_INCREASE:["Narx sinxron oshgan","a"],PRICE_ANOMALY:["G'ayrioddiy narx","a"]};
+const fmt=n=>Math.round(n).toLocaleString("ru-RU").replace(/ /g," "), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let products=[], list=[];
+const tag=b=>BADGE[b]?`<span class="tag ${BADGE[b][1]}">${BADGE[b][0]}</span>`:"";
+async function init(){
+  const [m,p]=await Promise.all([fetch(API+"/demo/meta").then(r=>r.json()),fetch(API+"/demo/products").then(r=>r.json())]);
+  products=p; document.getElementById("stores").innerHTML=m.stores.map(s=>`<span class="chip">${esc(s.name)}</span>`).join(""); render();
+}
+function render(){
+  const q=document.getElementById("q").value.trim().toLowerCase(), cats={};
+  products.filter(p=>!q||p.name.toLowerCase().includes(q)||p.category.toLowerCase().includes(q)).forEach(p=>(cats[p.category]??=[]).push(p));
+  const keys=Object.keys(cats);
+  document.getElementById("cats").innerHTML=keys.length?keys.map(c=>`<div class="cat"><b>${esc(c)}</b><span>Birlik narxi bo'yicha</span></div><div class="grid">${cats[c].map(card).join("")}</div>`).join(""):'<p class="empty">Hech narsa topilmadi.</p>';
+}
+function card(p){
+  const c=p.cheapest, bad={}; p.offers.forEach(o=>{if(BADGE[o.badge]&&o.badge!=="HONEST_DISCOUNT")bad[o.badge]=(bad[o.badge]||0)+1});
+  const on=list.includes(p.id);
+  return `<div class="card"><div class="img"><img src="${esc(p.image)}" alt="" onerror="this.remove()"></div><span class="pill">${esc(p.pack)}</span>
+  <div class="nm" onclick="openP('${p.id}')">${esc(p.name)}</div><div class="unit">${fmt(c.unit_price)} so'm/${esc(p.unit)} dan · ${p.offers.length} ta do'kon</div>
+  <div class="pr"><b>${fmt(c.price)}</b><span class="tag g">${esc(c.store_name)} · eng arzon</span></div>
+  <div>${Object.keys(bad).map(k=>tag(k)).join("")}</div>
+  <div class="btn ${on?"on":""}" onclick="toggle('${p.id}')">${on?"Ro'yxatda":"Ro'yxatga qo'shish"}</div></div>`;
+}
+function toggle(id){list=list.includes(id)?list.filter(x=>x!==id):[...list,id];render();basket()}
+async function basket(){
+  const el=document.getElementById("basket"); document.getElementById("cnt").textContent=list.length?`· ${list.length} tovar`:"";
+  if(!list.length){el.className="empty";el.textContent="Mahsulotlarni ro'yxatga qo'shing, eng arzon do'konni hisoblaymiz.";return}
+  const b=await fetch(API+"/demo/basket?items="+list.join(",")).then(r=>r.json()); el.className="";
+  if(!b.cheapest){el.innerHTML='<div class="empty">Bu tovarlarning hammasi bitta do\'konda yo\'q.</div>';return}
+  el.innerHTML=list.map(id=>{const p=products.find(x=>x.id===id);const l=b.cheapest.lines.find(x=>x.product_id===id);return `<div class="li"><span>${esc(p.name)} ${esc(p.pack)}</span><span>${fmt(l.price)}</span></div>`}).join("")
+   +`<div class="tot">Eng arzon savat: ${esc(b.cheapest.store_name)}<b>${fmt(b.cheapest.total)} so'm</b>${b.saving_vs_next?`Keyingi do'kondan ${fmt(b.saving_vs_next)} so'm arzon`:""}</div>`
+   +b.stores.slice(1).map(s=>`<div class="li"><span>${esc(s.store_name)}</span><span>${fmt(s.total)}</span></div>`).join("");
+}
+async function openP(id){
+  const p=await fetch(API+"/demo/products/"+id).then(r=>r.json()), colors=["#378add","#1d9e75","#ba7517","#7f77dd","#d4537e","#888780"];
+  const all=p.offers.flatMap(o=>o.history.map(h=>h.price)), lo=Math.min(...all)*0.97, hi=Math.max(...all)*1.03, W=700,H=170;
+  const line=(o,i)=>{const bad=o.badge==="FAKE_DISCOUNT",pts=o.history.map((h,k)=>`${(k/(o.history.length-1))*W},${H-((h.price-lo)/(hi-lo))*H}`).join(" ");
+    return `<polyline fill="none" stroke="${bad?"#e24b4a":colors[i%6]}" stroke-width="${bad?3:1.6}" stroke-opacity="${bad?1:.8}" points="${pts}"/>`};
+  const first=p.offers[0].history[0].ts.slice(0,10),last=p.offers[0].history.at(-1).ts.slice(0,10);
+  document.getElementById("sheet").innerHTML=`<button class="x" onclick="closeP()">×</button><h2 style="margin:0">${esc(p.name)}, ${esc(p.pack)}</h2><div class="unit">So'nggi 30 kun narxi · ${first} → ${last}</div>
+  <svg viewBox="0 0 ${W} ${H}" width="100%" style="margin:12px 0 4px">${p.offers.map(line).join("")}</svg>
+  <div class="unit" style="display:flex;gap:10px;flex-wrap:wrap">${p.offers.map((o,i)=>`<span><span style="color:${o.badge==="FAKE_DISCOUNT"?"#e24b4a":colors[i%6]}">●</span> ${esc(o.store_name)}</span>`).join("")}</div>
+  ${p.offers.map(o=>`<div class="row"><span>${esc(o.store_name)} ${tag(o.badge)}${o.old_price?` <span class="unit">eski narx ${fmt(o.old_price)}</span>`:""}</span><span><b>${fmt(o.price)}</b> <span class="unit">${fmt(o.unit_price)}/${esc(o.unit)}</span></span></div>
+  ${o.badge==="FAKE_DISCOUNT"?`<div class="unit" style="padding:0 0 8px">${esc(o.verdict.reasons.find(r=>r.severity==="FACT")?.text||"")}</div>`:""}`).join("")}`;
+  document.getElementById("modal").classList.add("open");
+}
+function closeP(){document.getElementById("modal").classList.remove("open")}
+document.getElementById("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeP()});
+document.getElementById("q").addEventListener("input",render);
+init();
+</script></body></html>
