@@ -61,7 +61,7 @@ Har javobda `"note": "DEMO MA'LUMOT — sintetik"` bor, UI'da doim ko'rsatilsin.
 | GET | `/consumer/categories` | `[{code, name_uz, products, offers}]` — `food`, `electronics`, `medicine` |
 | GET | `/consumer/search?q=&category=&limit=` | `{total, items:[{id,title,category,category_uz,subcategory,brand,unit,quality_score, offers_count,min_price,max_price,savings_pct,cheapest_store,has_real_deal}]}`, limit ≤ 100 |
 | GET | `/consumer/products/{id}/offers` | `{product, offers:[offer]}`, narx bo'yicha o'sish tartibida |
-| GET | `/consumer/products/{id}/history` | `{product, series:[{offer_id, store, min_30d, points:[{date,price,old_price}]}]}` (60 kun) |
+| GET | `/consumer/products/{id}/history` | `{product, series:[{offer_id, store, min_30d, points:[{date,price,old_price}]}]}` (30 kun, sutkasiga bitta nuqta; `old_price` faqat oxirgi nuqtada) |
 | GET | `/consumer/deals?category=&limit=` | faqat `promo_verdict = real` aksiyalar, chegirma bo'yicha kamayish tartibida |
 
 `offer`: `offer_id, store{id,name,type,city,rating}, price, old_price, shown_discount_pct, promo_label, promo_verdict, rating, stock_left, installment{monthly,months,total,overpay_pct}|null, price_vs_median, flags[{code,layer,severity,text}], badges[]`.
@@ -70,7 +70,9 @@ Har javobda `"note": "DEMO MA'LUMOT — sintetik"` bor, UI'da doim ko'rsatilsin.
 - `badges`: `cheapest`, `best_quality` (eng yuqori reyting), `best_value` (reyting / nisbiy narx).
 - `price_vs_median` — narx / shu tovarning do'konlardagi medianasi (≥ 1.25 bo'lsa «bozordan qimmat» belgisi mumkin).
 - `flags[].text` — o'zbekcha tushuntirish, UI'da to'g'ridan-to'g'ri ko'rsatish mumkin.
-- Hozircha `flags` bazaviy qoidalardan (A/B/E/F) keladi; Umarxo'ja detektorlari tayyor bo'lgach manba almashadi, **format o'zgarmaydi**.
+- Manba: yagona demo bazasi (`demodata/generate.py`, 420 tovar × 15 do'kon) — Xaridor, Qo'mita paneli va PDF bir xil narx va buzilishlarni ko'rsatadi. `flags` = shu bazadagi buzilishlar (`/demo/violations`), `offer_id` = `"<tovar>|<do'kon>"`.
+- `stock_left` va `installment` hozir har doim `null` (demo bazasida bunday ma'lumot yo'q); `product.image` — rasm yo'li (fayl bo'lmasa `placeholder.svg`).
+- Demo tovar `p0035`: haqiqiy aksiya, soxta aksiya va yuqori narx bitta tovarda.
 
 ## PDF-протокол — поля
 

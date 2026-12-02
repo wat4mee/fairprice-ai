@@ -10,4 +10,4 @@ npm run build
 ```
 
 - `VITE_USE_MOCKS=1` — `backend/mocks/synthetic/consumer_*.json` bilan (tovar sahifasi faqat p0035).
-- Demo: bosh sahifadagi sariq karta → p0035 (8 do'kon, 2 soxta aksiya, grafik).
+- Demo: bosh sahifadagi sariq karta → p0035 (5 do'kon: haqiqiy aksiya, soxta aksiya, yuqori narx, grafik).

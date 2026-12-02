@@ -65,7 +65,7 @@ export default function ProductPage() {
       <div className="grid">
         {list.map((o) => <OfferCard key={o.offer_id} o={o} sel={o.offer_id === (selId ?? best?.offer_id)} onSel={() => setSelId(o.offer_id)} />)}
       </div>
-      <h2>Narx tarixi (60 kun)</h2>
+      <h2>Narx tarixi (30 kun)</h2>
       <p className="muted">Do'konni tanlang — grafik o'zgaradi.</p>
       <State loading={hist.loading} error={hist.error} />
       {series && <><p><b>{series.store.name}</b></p><Suspense fallback={<State loading error={null} />}><PriceChart s={series} /></Suspense></>}

@@ -28,6 +28,7 @@ T0 = DEMO_NOW - HISTORY_STEPS * STEP    # ровно 30 суток до «сей
 # сколько предложений в каждом сценарии
 N_FAKE, N_HONEST, N_NOTICE_OK, N_TOO_LATE, N_NO_NOTICE, N_SYNC, N_OUTLIER, N_PENDING = 24, 40, 30, 15, 20, 8, 20, 4
 N_GOUGING = 25
+HERO_ID = "p0035"   # демо-товар сайта покупателя (frontend/consumer-app: карточка «демо» и моки)
 
 _PACK = re.compile(r"^(\d+(?:[.,]\d+)?)\s*(kg|g|l|ml|dona)$")
 # Фото товара: frontend/consumer/img/<slug названия товара>.jpg (kungaboqar-yogi.jpg). Старые файлы названы коротко —
@@ -119,21 +120,28 @@ def _match_notice(change: dict, notices: list[dict], *, commission: bool = False
     return matched
 
 
-def _catalog() -> tuple[list[tuple], dict[str, str], dict[str, list[str]], list[dict]]:
-    """Товары (кортежи как раньше), фото, у кого что продаётся, магазины."""
+def _catalog() -> tuple[list[tuple], dict[str, str], dict[str, list[str]], list[dict], dict[str, dict]]:
+    """Товары (кортежи как раньше), фото, у кого что продаётся, магазины, метаданные товаров."""
     raw = build_products(random.Random(f"{SEED}:catalog"))
     rng = random.Random(f"{SEED}:listing")
-    products, images, listing = [], {}, {}
+    products, images, listing, meta = [], {}, {}, {}
     for p in raw:
+        meta[p["id"]] = {"category": p["category"], "brand": p["brand"], "quality_score": p["quality_score"]}
         name, _, pack = p["title"].rpartition(", ")
         unit, qty = _unit_qty(pack) if p["category"] == "food" else ("dona", 1)   # цена за кг/л — только для еды
         products.append((p["id"], name, pack, unit, qty, p["ref_price"], p["subcategory"]))
         images[p["id"]] = image_slug(p["base"])
         eligible = [s["id"] for s in _STORES if p["category"] in s["sells"]]
         listing[p["id"]] = sorted(rng.sample(eligible, rng.randint(3, min(10, len(eligible)))))
-    stores = [{"id": s["id"], "name": s["name"], "factor": s["price_level"], "type": s["type"], "city": s["city"]}
-              for s in _STORES]
-    return products, images, listing, stores
+    stores = [{"id": s["id"], "name": s["name"], "factor": s["price_level"], "type": s["type"], "city": s["city"],
+               "rating": s["rating"]} for s in _STORES]
+    return products, images, listing, stores, meta
+
+
+def _rating(pid: str, sid: str, quality: int, store_rating: float) -> float:
+    """Оценка предложения 1–5: качество товара + репутация магазина + небольшой шум (отдельный генератор случайных чисел)."""
+    rng = random.Random(f"{SEED}:rating:{pid}:{sid}")
+    return round(min(5.0, max(1.0, 2.8 + quality / 100 * 2 + rng.gauss(0, 0.15) + (store_rating - 4.2) * 0.3)), 1)
 
 
 def _plan(listing: dict[str, list[str]]) -> tuple[dict, dict]:
@@ -162,6 +170,17 @@ def _plan(listing: dict[str, list[str]]) -> tuple[dict, dict]:
     def one(pid):
         return rng.choice(listing[pid])
 
+    # Демо-товар сайта покупателя (p0035): в одном товаре три сценария в разных магазинах — фейковая и честная
+    # скидка, завышенная цена. Один рост цены (фейк) — не картель (нужно 3 магазина), поэтому сигналы не смешиваются.
+    if HERO_ID in listing and len(listing[HERO_ID]) >= 5:
+        used.add(HERO_ID)
+        s_fake, s_honest, s_gouge = listing[HERO_ID][1], listing[HERO_ID][2], listing[HERO_ID][3]
+        plan[(HERO_ID, s_fake)] = {"fake": True, "steps": [(50, rng.uniform(1.25, 1.40))]}
+        meta["fake"].append((HERO_ID, s_fake))
+        plan[(HERO_ID, s_honest)] = {"honest": True}
+        meta["honest"].append((HERO_ID, s_honest))
+        plan[(HERO_ID, s_gouge)] = {"const": rng.uniform(1.32, 1.36) / level[s_gouge]}
+        meta["gouging"].append((HERO_ID, s_gouge))
     for pid in pick(N_FAKE):
         sid = one(pid)
         plan[(pid, sid)] = {"fake": True, "steps": [(50, rng.uniform(1.25, 1.40))]}
@@ -199,7 +218,7 @@ def _plan(listing: dict[str, list[str]]) -> tuple[dict, dict]:
 
 
 def build() -> dict:
-    products_list, images, listing, store_list = _catalog()
+    products_list, images, listing, store_list, product_meta = _catalog()
     stores = {s["id"]: s for s in store_list}
     products = {p[0]: p for p in products_list}
     plan, meta = _plan(listing)
@@ -208,7 +227,8 @@ def build() -> dict:
     for pid, name, pack, unit, qty, base, cat in products_list:
         for sid in listing[pid]:
             o = _offer(pid, sid, base, stores[sid]["factor"], plan.get((pid, sid), {}))
-            o.update(product_id=pid, store_id=sid)
+            o.update(product_id=pid, store_id=sid,
+                     rating=_rating(pid, sid, product_meta[pid]["quality_score"], stores[sid]["rating"]))
             offers[f"{pid}|{sid}"] = o
 
     notices: list[dict] = []
@@ -343,7 +363,8 @@ def build() -> dict:
     ground_truth.append({"product_id": None, "store_id": m2["id"], "scenario": "commission_no_notice",
                          "kinds": ["NO_NOTICE_COMMISSION"]})
     return {"source": "demo", "now": _iso(DEMO_NOW), "history_days": 30, "stores": store_list,
-            "marketplaces": marketplaces, "products": products_list, "images": images, "offers": offers,
+            "marketplaces": marketplaces, "products": products_list, "images": images,
+            "product_meta": product_meta, "offers": offers,
             "notices": notices, "violations": violations, "commission_history": commission_history,
             "index": index, "ground_truth": ground_truth}
 
