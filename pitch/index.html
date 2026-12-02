@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FairPrice AI — JSON jamoasi</title>
 <!-- Управление: ← → / пробел / клик, F — полный экран, ?final=1 — 7-минутная версия (+2 слайда).
-     Реальные цифры — только из /stats и /metrics (слайд «Real ham ishlaydi»); демо-цифры помечены «namoyish ma'lumoti». -->
+     Все цифры демо-базы — из вывода `python -m demodata.generate` (синтетические, вымышленные магазины). -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -205,16 +205,38 @@
     </div>
   </section>
 
-  <!-- 7. Реальные данные: /stats, /metrics -->
+  <!-- 7. Синтетическая база и результаты проверки (python -m demodata.generate) -->
   <section class="slide">
-    <div class="kicker">Real ma'lumot bilan ham ishlaydi · Uzum</div>
-    <h2>Zaxira javob: jonli panel, bot, PDF</h2>
-    <div class="row anim">
-      <div class="card"><div class="big num" style="color:var(--accent)">2 242</div><p class="muted" style="margin-top:1.5vh">real tovar kuzatuvda · 4 706 narx snapshoti</p></div>
-      <div class="card"><div class="big num" style="color:var(--sig)">74</div><p class="muted" style="margin-top:1.5vh">SIGNAL (FAKT: 0, tarix hali kam) · iPhone kartochkasi ham shu yerda</p></div>
-      <div class="card"><div class="big num" style="color:var(--ok)">91%</div><p class="muted" style="margin-top:1.5vh">precision: AI belgilagan 100 ta real kartochkadan baholangan 59 tasi bo'yicha. Inson tekshiruvi davom etmoqda.</p></div>
+    <div class="kicker">Sintetik baza · namoyish ma'lumoti</div>
+    <h2 style="margin-bottom:2.8vh">420 tovar × 15 uydirma do'kon · 31 kun tarix</h2>
+    <div class="row anim" style="margin-bottom:2vh">
+      <div class="card" style="padding:2.2vh 1.5vw">
+        <div class="big num" style="font-size:3.8vw;color:var(--accent)">2 219</div>
+        <p class="muted" style="margin-top:.8vh;font-size:1.15vw">sintetik taklif (15 uydirma do'kon, 4 marketplace, 31 kunlik tarix)</p>
+      </div>
+      <div class="card" style="padding:2.2vh 1.5vw">
+        <div class="big num" style="font-size:3.8vw;color:var(--fact)">161</div>
+        <p class="muted" style="margin-top:.8vh;font-size:1.15vw">topilgan buzilish: 108 ta FAKT va 53 ta SIGNAL · 52 ta xabarnoma</p>
+      </div>
+      <div class="card" style="padding:2.2vh 1.5vw">
+        <div class="big num" style="font-size:3.8vw;color:var(--ok)">94,2%</div>
+        <p class="muted" style="margin-top:.8vh;font-size:1.15vw">Halol takliflar indeksi (<code>index.score</code> · sintetik, uydirma do'konlar)</p>
+      </div>
     </div>
-    <div class="flow anim" style="margin-top:4vh"><span class="box">/panel/</span><span class="box">Telegram-bot @fairprice_ai_bot</span><span class="box">PDF-bayonnoma (SHA-256)</span><span class="muted" style="font-size:1.2vw">Manba: /stats va /metrics. Namoyish ma'lumotiga bog'liq emas.</span></div>
+    <div class="flow anim" style="gap:.7vw;margin-bottom:2vh;font-size:1.08vw">
+      <span class="chip c-fact"><i></i>Xabarnomasiz oshirish: 68</span>
+      <span class="chip c-fact"><i></i>Soxta chegirma: 24</span>
+      <span class="chip c-fact"><i></i>Kech xabarnoma: 15</span>
+      <span class="chip c-fact"><i></i>Komissiya xabarnomasiz: 1</span>
+      <span class="chip c-sig"><i></i>Yuqori narx (PRICE_GOUGING): 25</span>
+      <span class="chip c-sig"><i></i>Narx anomaliyasi: 20</span>
+      <span class="chip c-sig"><i></i>Kartel signali: 8</span>
+    </div>
+    <div class="card anim" style="flex:0;padding:1.8vh 1.6vw;border-left:4px solid var(--ok)">
+      <p style="font-size:1.25vw;font-weight:600">Sintetik bazada ataylab joylangan buzilishlarning hammasi topildi, halol takliflar ayblanmadi.</p>
+      <p class="muted" style="font-size:1.05vw;margin-top:.4vh">Avtomatik test tasdiqlaydi: <code>tests/test_demo.py::test_detection_matches_ground_truth_exactly</code>. Real ma'lumotda sinab ko'rish — keyingi bosqich.</p>
+    </div>
+    <div class="foot">Manba: <code>python -m demodata.generate</code> (SEED=42). Sintetik, uydirma do'konlar — namoyish bazasi.</div>
   </section>
 
   <!-- 8. Дорожная карта -->
@@ -243,7 +265,7 @@
     <div class="kicker">Jamoa JSON</div>
     <h2>3 kishi · 3 blok</h2>
     <div class="row anim">
-      <div class="card"><h3>Muhammadshahzod</h3><p class="muted">Kapitan: backend, yig'uvchi, bot, deploy</p></div>
+      <div class="card"><h3>Muhammadshahzod</h3><p class="muted">Kapitan: backend, API, PDF, deploy</p></div>
       <div class="card"><h3>Umarxo'ja</h3><p class="muted">ML: aniqlash qatlamlari, xabarnoma tahlili</p></div>
       <div class="card"><h3>Temurbek</h3><p class="muted">Dizayn, pitch, ma'lumot yig'ish</p></div>
     </div>
@@ -255,7 +277,7 @@
     <p class="quote" style="margin-top:4vh">Narx oshgach emas, oshishidan oldin: 48 soat va komissiya xabarnomasi.</p>
     <p class="quote" style="margin-top:3vh;color:#8DB3FF">Bu bizning taklif. Platforma esa tayyor.</p>
     <div class="qr anim" style="margin-top:4vh;width:fit-content"><img src="qr.svg" alt="FairPrice AI sayti QR-kodi" style="width:13vw;height:13vw">
-      <div><b>FairPrice AI: sinab ko'ring</b><span>/consumer/ · Telegram: @fairprice_ai_bot</span></div></div>
+      <div><b>FairPrice AI: sinab ko'ring</b><span>/consumer/ · /regulator/ · namoyish ma'lumoti</span></div></div>
   </section>
 </div>
 <div class="hud"><div class="brand"><span></span>FairPrice AI</div><div class="num" id="num"></div></div>
