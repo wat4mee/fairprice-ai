@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -186,9 +186,33 @@ def stats() -> dict:
 
 
 @app.get("/cases/{case_id}/protocol.pdf")
-def protocol(case_id: str):
-    # TODO(Muhammadshahzod): HTML-шаблон от Temurbek -> WeasyPrint; поля — docs/api-contract.md, раздел «PDF».
-    raise HTTPException(501, "PDF protocol: not implemented yet")
+def protocol(case_id: str) -> Response:
+    """PDF-протокол кейса (шаблон Temurbek, WeasyPrint). SHA-256 — хеш последнего снимка товара."""
+    from collector.parsers import sha256_of
+    from .protocol import render_protocol
+
+    if MOCK_MODE:
+        case, history = _mock("check_example.json"), _mock("history_example.json")
+        digest = sha256_of(case)  # в моках настоящего снимка нет; в PDF стоит водяной знак NAMUNA
+    else:
+        from collector.store import connect
+        conn = connect()
+        row = conn.execute("SELECT product_id, result_json FROM cases WHERE id = %s", (case_id,)).fetchone()
+        if not row:
+            conn.close()
+            raise HTTPException(404, "Case not found")
+        history = conn.execute("SELECT ts, price, old_price FROM snapshots WHERE product_id = %s ORDER BY ts",
+                               (row["product_id"],)).fetchall()
+        last = conn.execute("SELECT sha256 FROM snapshots WHERE product_id = %s ORDER BY ts DESC LIMIT 1",
+                            (row["product_id"],)).fetchone()
+        conn.close()
+        case, digest = row["result_json"], (last or {}).get("sha256") or ""
+    try:
+        pdf = render_protocol(case, history, digest)
+    except OSError as e:  # нет pango в системе — см. Dockerfile
+        raise HTTPException(500, f"PDF render failed: {e}") from e
+    return Response(pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="protocol_{case_id}.pdf"'})
 
 
 @app.get("/sellers/{seller_id}")

@@ -53,3 +53,18 @@ def test_pdf_bytes():
     case = copy.deepcopy(CASE)
     case["seller"], case["market"] = None, None
     assert render_protocol(case, [], SHA).startswith(b"%PDF")
+
+
+@pytest.mark.skipif(not _weasyprint_ok(), reason="нет pango/weasyprint в системе")
+def test_protocol_endpoint_mock_mode(monkeypatch):
+    monkeypatch.setenv("MOCK_MODE", "1")
+    import importlib
+
+    import backend.app.main as main
+    importlib.reload(main)
+    from fastapi.testclient import TestClient
+
+    r = TestClient(main.app).get("/cases/c_1/protocol.pdf")
+    assert r.status_code == 200
+    assert r.headers["content-type"] == "application/pdf"
+    assert r.content.startswith(b"%PDF")
