@@ -9,6 +9,9 @@ Qolgan, aniq ajratilgan qismlar Antigravity'ga beriladi. Har bir vazifa — aloh
 | 2 | PDF-protokol (HTML shablon + WeasyPrint) | Temurbek + Muhammadshahzod | `backend/app/protocol.py`, `backend/app/templates/`, `tests/test_protocol.py` | 1.5 soat |
 | 3 | «Shikoyat yuborish» — murojaat matni + bot tugmasi | Muhammadshahzod | `bot/complaint.py`, `bot/bot.py`, `tests/test_complaint.py` | 1 soat |
 | 4 | Pitch-prezentatsiya (HTML, animatsiyali) | Temurbek | `pitch/` | 2–3 soat |
+| 5 | Demo buzilish PDF-bayonnomasi (`/demo/violations/{id}/protocol.pdf`) | Muhammadshahzod | `backend/app/demo_protocol.py`, `backend/app/templates/demo_protocol.html`, `tests/test_demo_protocol.py` | 1.5 soat |
+| 6 | Xaridor va Qo'mita sahifalarini sayqallash (mobil, holatlar, chop etish) | Muhammadshahzod | `frontend/consumer/index.html`, `frontend/regulator/index.html` | 2 soat |
+| 7 | Do'kon prays-listini import qilish (tekshiruv) `/demo/import/validate` | Muhammadshahzod | `backend/app/demo_import.py`, `tests/test_demo_import.py` | 1.5 soat |
 
 **Claude Code'da qoladi** (Antigravity'ga bermang): `ml/analyze.py` (A–F qatlamlar, D va C), `collector/` (Uzum, sotuvchi ma'lumoti), `backend/app/main.py` ulanishlari, tovarlarni moslashtirish, Gemini xulosasi, Azure deploy.
 

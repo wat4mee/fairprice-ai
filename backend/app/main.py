@@ -33,6 +33,15 @@ from backend.app.demo import router as _demo_router  # noqa: E402 — демо-�
 
 app.include_router(_demo_router)
 
+import importlib  # noqa: E402
+
+for _mod in ("demo_protocol", "demo_import"):  # необязательные демо-роутеры (отдельные файлы Antigravity): есть файл — подключаем
+    try:
+        app.include_router(importlib.import_module(f"backend.app.{_mod}").router)
+    except ModuleNotFoundError as _e:
+        if _e.name != f"backend.app.{_mod}":
+            raise
+
 # Панель инспектора (frontend/index.html, без сборки) — на том же адресе: /panel/
 _FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
 if (_FRONTEND / "index.html").exists():
