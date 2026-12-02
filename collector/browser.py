@@ -21,9 +21,11 @@ UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, li
 PAUSE_S = 2.0
 
 
-async def collect_search(query: str, loads: int = 3, headless: bool = True) -> list[dict]:
+async def collect_search(query: str, loads: int = 3, headless: bool | None = None) -> list[dict]:
     """Открывает поиск Uzum, жмёт «Yana ko'rsatish» `loads` раз, собирает карточки из GraphQL-ответов."""
     cards: dict[str, dict] = {}
+    if headless is None:
+        headless = os.getenv("COLLECTOR_HEADLESS", "1") == "1"
 
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=headless)
@@ -42,7 +44,15 @@ async def collect_search(query: str, loads: int = 3, headless: bool = True) -> l
                 log.warning("response parse failed: %s", e)
 
         page.on("response", on_response)
-        await page.goto(f"https://uzum.uz/uz/search?query={quote(query)}", wait_until="networkidle")
+        # Холодный старт SPA: если GraphQL-ответа нет — повторный переход в той же вкладке
+        for attempt in range(3):
+            await page.goto(f"https://uzum.uz/uz/search?query={quote(query)}", wait_until="domcontentloaded", timeout=60000)
+            for _ in range(20 + 10 * attempt):
+                if cards:
+                    break
+                await asyncio.sleep(1)
+            if cards:
+                break
         await asyncio.sleep(PAUSE_S)
         for _ in range(loads):
             btn = page.get_by_role("button", name="Yana koʻrsatish").first
@@ -52,7 +62,10 @@ async def collect_search(query: str, loads: int = 3, headless: bool = True) -> l
                 break
             await btn.scroll_into_view_if_needed()
             await btn.click()
-            await page.wait_for_load_state("networkidle")
+            try:
+                await page.wait_for_load_state("networkidle", timeout=20000)
+            except Exception:  # noqa: BLE001 — на медленной сети networkidle может не наступить
+                pass
             await asyncio.sleep(PAUSE_S)
         await browser.close()
 
