@@ -23,6 +23,12 @@ function OfferRow({ o, sel, onSel }: { o: Offer; sel: boolean; onSel: () => void
           {o.unit_price && <small>{money(o.unit_price.value)} / {unit(o.unit_price.unit)}</small>}
         </span>
       </button>
+      {(o.installment || (o.stock_left != null && o.stock_left <= 10 && !o.flags.some((f) => f.code === 'FAKE_SCARCITY'))) && (
+        <div className="o-meta">
+          {o.installment && <small>{t('offer.installment', { months: o.installment.months, monthly: money(o.installment.monthly), total: money(o.installment.total) })}</small>}
+          {o.stock_left != null && o.stock_left <= 10 && !o.flags.some((f) => f.code === 'FAKE_SCARCITY') && <small>{t('offer.lowStock', { n: o.stock_left })}</small>}
+        </div>
+      )}
       <div className="o-tags">
         {o.badges.map((b) => <span key={b} className="badge b-info">{t(`badge.${b}` as const)}</span>)}
         {o.price_vs_median >= 1.25 && <span className="badge b-warn">{t('tag.pricey')}</span>}

@@ -114,6 +114,7 @@ a.card:hover{border-color:var(--line2)}
 .o-price{display:flex;flex-direction:column;align-items:flex-end;font-variant-numeric:tabular-nums}
 .o-price b{font-size:17px}
 .o-tags{display:flex;flex-wrap:wrap;gap:6px}
+.o-meta{display:flex;flex-direction:column;gap:2px;margin:0 0 8px}
 .o-flags{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
 .o-flags li{border-left:2px solid var(--line2);padding:1px 0 1px 10px;font-size:13px;color:#475467}
 .orow.v-fake .o-flags li{border-left-color:var(--bad)}.orow.v-suspicious .o-flags li{border-left-color:var(--warn)}

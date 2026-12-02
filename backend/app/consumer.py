@@ -25,7 +25,8 @@ SYNTHETIC_NOTE = "DEMO MA'LUMOT — sintetik"
 MAX_LIMIT = 100
 _LAYER = {"FAKE_DISCOUNT": "A", "PRICE_GOUGING": "B", "PRICE_ANOMALY": "B"}   # остальное — правило уведомлений («N»)
 _PARAM_KEYS = ("increase_pct", "old_price", "new_price", "lead_hours", "deviation_pct", "median", "price",
-               "pre_discount_min", "pct_min", "pct_max", "old", "new")
+               "pre_discount_min", "pct_min", "pct_max", "old", "new", "overpay_pct", "months", "monthly", "total",
+               "stock", "carts", "hours")
 
 
 def _limit(n: int) -> int:
@@ -136,10 +137,17 @@ def _offer_view(pid: str, sid: str, median_price: float) -> dict[str, Any]:
     o = D()["offers"][f"{pid}|{sid}"]
     p = _ix()["products"][pid]
     price = o["prices"][-1]
+    inst = o.get("installment")
+    installment = None
+    if inst:
+        total = inst["monthly"] * inst["months"]
+        installment = {"monthly": inst["monthly"], "months": inst["months"], "total": total,
+                       "overpay_pct": round((total - price) / price * 100, 1)}
     return {
         "offer_id": f"{pid}|{sid}", "store": _store(sid), "price": price, "old_price": o["old_price"],
         "shown_discount_pct": o["verdict"].get("shown_discount_pct") if o["old_price"] else None,
         "promo_verdict": _verdict(pid, sid), "rating": o["rating"], "unit_price": _unit_price(price, p[3], p[4]),
+        "installment": installment, "stock_left": o.get("stock_left"),
         "price_vs_median": round(price / median_price, 2), "flags": _flags(pid, sid), "badges": [],
     }
 

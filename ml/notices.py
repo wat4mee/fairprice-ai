@@ -21,6 +21,10 @@ OUTLIER_MIN_DEV_PCT = 50.0
 OUTLIER_MAD_K = 5.0
 OVERPRICED_MIN_DEV_PCT = 25.0   # «высокая цена»: от +25% к медиане остальных, но ниже порога выброса (+50%)
 OVERPRICED_ABOVE_ALL_PCT = 10.0  # и выше самой дорогой из остальных не менее чем на 10%
+INSTALLMENT_TOLERANCE = 0.01     # платёж × месяцы может превышать цену на 1% (округление), больше — наценка
+FROZEN_MIN_POINTS = 10           # «замёрзший» счётчик: не менее 10 замеров ...
+FROZEN_MIN_HOURS = 24            # ... за 24 часа и дольше
+FROZEN_URGENT_STOCK = 10         # ... и только если остаток «давит» на покупателя («осталось ≤ 10»)
 
 
 def _utc(value: datetime | str) -> datetime:
@@ -204,6 +208,38 @@ def detect_overpriced(prices: dict[str, int]) -> list[dict]:
     return out
 
 
+def detect_installment_markup(price: float, monthly: float, months: int) -> dict | None:
+    """Рассрочка «без процентов»: если платёж × месяцы заметно больше цены — скрытая наценка (слой E).
+
+    Это сигнал: наценка законна, если указана явно (ПП-294), поэтому инспектор проверяет, раскрыта ли она.
+    """
+    if (not _valid_number(price) or not _valid_number(monthly) or type(months) is not int or months <= 0):
+        return None
+    total = monthly * months
+    if total <= price * (1 + INSTALLMENT_TOLERANCE):
+        return None
+    over = total - price
+    return {"price": price, "monthly": monthly, "months": months, "total": total,
+            "overpay": over, "overpay_pct": round(over / price * 100, 1)}
+
+
+def detect_frozen_counters(stock: list, carts: list | None, step_hours: float,
+                           urgent_stock: int = FROZEN_URGENT_STOCK) -> dict | None:
+    """Фейковый дефицит (слой F): «осталось N» (и «N в корзинах») не меняется сутки и дольше.
+
+    Сигналим, только если остаток «давит» (≤ urgent_stock): неизменный большой остаток — обычный склад, не давление.
+    """
+    pts = [s for s in stock if _valid_number(s, allow_zero=True)]
+    if len(pts) < FROZEN_MIN_POINTS or len(pts) != len(stock):
+        return None
+    hours = (len(pts) - 1) * step_hours
+    if hours < FROZEN_MIN_HOURS or len(set(pts)) != 1 or pts[0] > urgent_stock:
+        return None
+    carts_frozen = bool(carts) and len(set(carts)) == 1
+    return {"stock": pts[0], "carts": carts[0] if carts_frozen else None, "hours": round(hours),
+            "points": len(pts), "carts_frozen": carts_frozen}
+
+
 def recommend(kind: str, detail: dict | None = None) -> dict[str, str]:
     """Рекомендация инспектору по правилам (не решение): approve / review / reject."""
     d = detail or {}
@@ -220,6 +256,10 @@ def recommend(kind: str, detail: dict | None = None) -> dict[str, str]:
         return {"action": "review", "text": "Bir necha do'konda narx 24 soat ichida oshgan. Bu kelishuv isboti emas; umumiy xarajatlar kabi sabablarni tekshiring."}
     if kind == "OUTLIER":
         return {"action": "review", "text": "Narx boshqa do'konlar medianidan keskin farq qiladi. Sabab so'rash tavsiya etiladi."}
+    if kind == "INSTALLMENT":
+        return {"action": "review", "text": "Muddatli to'lov jami narxdan yuqori. Ustama xaridorga aniq va oldindan ko'rsatilganini tekshiring (\"foizsiz\" deb reklama qilinmaganmi)."}
+    if kind == "SCARCITY":
+        return {"action": "review", "text": "\"Oz qoldi\" yozuvi bir necha kun o'zgarmagan: sun'iy tanqislik bo'lishi mumkin. Ombor ma'lumotini so'rash tavsiya etiladi."}
     if kind == "GOUGING":
         return {"action": "review", "text": "Narx boshqa do'konlardagi medianadan sezilarli baland va eng qimmat taklif. Narx asosini (xarajat, komissiya, yetkazib berish) so'rash tavsiya etiladi."}
     if kind == "FAKE_DISCOUNT":

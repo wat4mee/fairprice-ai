@@ -139,6 +139,27 @@ def test_overpriced_flags_one_clearly_highest_store():
     assert N.detect_overpriced({"a": 100, "b": 101, "c": 99, "d": 102, "e": -5}) == []
 
 
+def test_installment_markup():
+    out = N.detect_installment_markup(12_399_000, 4_628_960, 3)          # реальный кейс iPhone 15 Pro: +12%
+    assert out["total"] == 13_886_880 and out["overpay"] == 1_487_880 and out["overpay_pct"] == 12.0
+    assert N.detect_installment_markup(1000, 334, 3) is None              # округление до 1% — не наценка
+    assert N.detect_installment_markup(1000, 400, 3)["overpay_pct"] == 20.0
+    for bad in ((0, 100, 3), (1000, 0, 3), (1000, 100, 0), (1000, 100, 2.5), (float("nan"), 100, 3), (1000, -5, 3)):
+        assert N.detect_installment_markup(*bad) is None
+
+
+def test_frozen_counters():
+    flat = [5] * 19                                                       # 18 интервалов × 4 ч = 72 ч
+    out = N.detect_frozen_counters(flat, [40] * 19, 4)
+    assert out == {"stock": 5, "carts": 40, "hours": 72, "points": 19, "carts_frozen": True}
+    assert N.detect_frozen_counters(flat, [40 + i for i in range(19)], 4)["carts_frozen"] is False
+    assert N.detect_frozen_counters([5, 5, 4] + [4] * 16, None, 4) is None    # остаток менялся
+    assert N.detect_frozen_counters([120] * 19, None, 4) is None               # большой неизменный остаток — не давление
+    assert N.detect_frozen_counters([5] * 8, None, 4) is None                  # мало замеров
+    assert N.detect_frozen_counters([5] * 12, None, 1) is None                 # меньше суток
+    assert N.detect_frozen_counters([5] * 18 + [None], None, 4) is None        # пропуски — не обвиняем
+
+
 def test_gouging_recommendation_is_review_only():
     r = N.recommend("GOUGING")
     assert r["action"] == "review" and r["text"]

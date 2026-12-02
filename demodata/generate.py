@@ -28,6 +28,9 @@ T0 = DEMO_NOW - HISTORY_STEPS * STEP    # ровно 30 суток до «сей
 # сколько предложений в каждом сценарии
 N_FAKE, N_HONEST, N_NOTICE_OK, N_TOO_LATE, N_NO_NOTICE, N_SYNC, N_OUTLIER, N_PENDING = 24, 40, 30, 15, 20, 8, 20, 4
 N_GOUGING = 25
+# рассрочка (слой E) и остаток/«в корзинах» (слой F): сколько предложений в каждом сценарии
+N_INSTALL_BAD, N_INSTALL_OK, N_SCARCITY, N_STOCK_OK = 18, 30, 22, 12
+COUNTER_POINTS, COUNTER_STEP_H = 19, 4        # последние 72 часа, замер раз в 4 часа
 HERO_ID = "p0035"   # демо-товар сайта покупателя (frontend/consumer-app: карточка «демо» и моки)
 
 _PACK = re.compile(r"^(\d+(?:[.,]\d+)?)\s*(kg|g|l|ml|dona)$")
@@ -218,6 +221,59 @@ def _plan(listing: dict[str, list[str]]) -> tuple[dict, dict]:
     return plan, meta
 
 
+def _walk(rng: random.Random, store_type: str) -> tuple[list[int], list[int] | None]:
+    """Обычная динамика остатка и «в корзинах» за 72 ч: остаток убывает и пополняется, корзины колеблются."""
+    stock = rng.randint(5, 60) if store_type in ("marketplace", "electronics") else (
+        rng.randint(30, 400) if store_type == "supermarket" else rng.randint(20, 300))
+    carts = rng.randint(5, 90) if store_type in ("marketplace", "electronics") else None
+    s_out, c_out = [], []
+    for _ in range(COUNTER_POINTS):
+        s_out.append(stock)
+        stock = max(1, stock - rng.randint(0, 3))
+        if stock <= 3 and rng.random() < 0.5:
+            stock += rng.randint(20, 60)
+        if carts is not None:
+            c_out.append(carts)
+            carts = max(0, carts + rng.randint(-6, 6))
+    return s_out, (c_out if carts is not None else None)
+
+
+def _commerce(offers: dict, stores: dict, product_meta: dict) -> dict[str, list]:
+    """Рассрочка и счётчики «осталось N» / «в корзинах» у каждого предложения + сценарии слоёв E и F.
+
+    Честные предложения: рассрочка без наценки; неизменный, но БОЛЬШОЙ остаток (обычный склад — не давление).
+    """
+    rng = random.Random(f"{SEED}:commerce")
+    for o in offers.values():                                    # базовая динамика для всех
+        s, c = _walk(rng, stores[o["store_id"]]["type"])
+        o.update(installment=None, stock_left=s[-1], in_carts=c[-1] if c else None,
+                 counters={"stock": s, "carts": c, "step_hours": COUNTER_STEP_H})
+    keys = sorted(offers)
+    rng.shuffle(keys)
+    sell_online = lambda k: stores[offers[k]["store_id"]]["type"] in ("marketplace", "electronics")  # noqa: E731
+    inst_pool = [k for k in keys if sell_online(k) and product_meta[offers[k]["product_id"]]["category"] == "electronics"
+                 and offers[k]["prices"][-1] >= 300_000]
+    meta: dict[str, list] = {"installment_bad": [], "installment_ok": [], "scarcity": [], "stock_ok": []}
+    for i, k in enumerate(inst_pool[:N_INSTALL_BAD + N_INSTALL_OK]):
+        o, months = offers[k], rng.choice([3, 6, 12])
+        price = o["prices"][-1]
+        bad = i < N_INSTALL_BAD
+        total = price * (rng.uniform(1.08, 1.25) if bad else 1.0)
+        o["installment"] = {"monthly": int(round(total / months)) if bad else -(-price // months), "months": months}
+        meta["installment_bad" if bad else "installment_ok"].append(tuple(k.split("|")))
+    used = set(inst_pool[:N_INSTALL_BAD + N_INSTALL_OK])
+    scar_pool = [k for k in keys if sell_online(k) and k not in used]
+    for i, k in enumerate(scar_pool[:N_SCARCITY + N_STOCK_OK]):
+        o, urgent = offers[k], i < N_SCARCITY
+        stock = rng.randint(2, 9) if urgent else rng.randint(60, 200)
+        carts = rng.randint(20, 120)
+        o.update(stock_left=stock, in_carts=carts,
+                 counters={"stock": [stock] * COUNTER_POINTS, "carts": [carts] * COUNTER_POINTS,
+                           "step_hours": COUNTER_STEP_H})
+        meta["scarcity" if urgent else "stock_ok"].append(tuple(k.split("|")))
+    return meta
+
+
 def build() -> dict:
     products_list, images, listing, store_list, product_meta = _catalog()
     stores = {s["id"]: s for s in store_list}
@@ -231,6 +287,7 @@ def build() -> dict:
             o.update(product_id=pid, store_id=sid,
                      rating=_rating(pid, sid, product_meta[pid]["quality_score"], stores[sid]["rating"]))
             offers[f"{pid}|{sid}"] = o
+    meta.update(_commerce(offers, stores, product_meta))
 
     notices: list[dict] = []
 
@@ -326,6 +383,20 @@ def build() -> dict:
             viol("PRICE_GOUGING", "SIGNAL", out["store"], pid,
                  f"{stores[out['store']]['name']}: {products[pid][1]} narxi boshqa do'konlar medianasidan "
                  f"{out['deviation_pct']}% baland va hammadan qimmat.", out, "GOUGING")
+    for key, o in offers.items():                       # слои E и F: рассрочка и «замёрзший» остаток
+        pid, sid = key.split("|")
+        if o["installment"]:
+            ev = N.detect_installment_markup(o["prices"][-1], o["installment"]["monthly"], o["installment"]["months"])
+            if ev:
+                viol("INSTALLMENT_MARKUP", "SIGNAL", sid, pid,
+                     f"{stores[sid]['name']}: {products[pid][1]} uchun {ev['months']} oy × {int(ev['monthly']):,} "
+                     f"so'm — narxdan {ev['overpay_pct']}% qimmat.".replace(",", " "), ev, "INSTALLMENT")
+        c = o["counters"]
+        ev = N.detect_frozen_counters(c["stock"], c["carts"], c["step_hours"])
+        if ev:
+            viol("FAKE_SCARCITY", "SIGNAL", sid, pid,
+                 f"{stores[sid]['name']}: {products[pid][1]} uchun «{ev['stock']} dona qoldi» yozuvi "
+                 f"{ev['hours']} soat o'zgarmagan.", ev, "SCARCITY")
     for sid, hist in commission_history.items():
         for a, b in zip(hist, hist[1:]):
             if b["rate"] <= a["rate"]:
@@ -359,6 +430,8 @@ def build() -> dict:
     truth_kind = {"fake": ["FAKE_DISCOUNT", "NO_NOTICE_INCREASE"], "no_notice": ["NO_NOTICE_INCREASE"],
                   "too_late": ["NOTICE_TOO_LATE"], "sync": ["NO_NOTICE_INCREASE", "SYNC_INCREASE"],
                   "outlier": ["PRICE_ANOMALY"], "gouging": ["PRICE_GOUGING"],
+                  "installment_bad": ["INSTALLMENT_MARKUP"], "scarcity": ["FAKE_SCARCITY"],
+                  "installment_ok": [], "stock_ok": [],     # честная рассрочка и неизменный большой остаток — не нарушения
                   "honest": [], "notice_ok": [], "pending": []}
     ground_truth = [{"product_id": pid, "store_id": sid, "scenario": sc, "kinds": kinds}
                     for sc, kinds in truth_kind.items() for pid, sid in meta[sc]]

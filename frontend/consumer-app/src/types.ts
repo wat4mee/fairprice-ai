@@ -20,9 +20,11 @@ export interface FamilyResp { note: string; family: Family; variants: Variant[];
 
 export interface Store { id: string; name: string; type: string; city: I18n; rating: number }
 export interface Flag { code: string; layer: string; severity: string; text: string; params: Record<string, number | string> }
+export interface Installment { monthly: number; months: number; total: number; overpay_pct: number }
 export interface Offer {
   offer_id: string; store: Store; price: number; old_price: number | null; shown_discount_pct: number | null
   promo_verdict: Verdict; rating: number; unit_price: UnitPrice | null; price_vs_median: number
+  installment: Installment | null; stock_left: number | null
   flags: Flag[]; badges: Badge[]
 }
 export interface ProductRef { id: string; pack: I18n; unit: string; qty: number }

@@ -30,6 +30,8 @@ KIND_UZ: dict[str, str] = {
     "SYNC_INCREASE": "Kartel signali",
     "PRICE_ANOMALY": "Anomaliya",
     "PRICE_GOUGING": "Yuqori narx",
+    "INSTALLMENT_MARKUP": "Muddatli to'lov ustamasi",
+    "FAKE_SCARCITY": "Sun'iy tanqislik",
 }
 
 REC_ACTION_UZ: dict[str, str] = {
@@ -116,6 +118,26 @@ def _build_evidence_rows(violation: dict[str, Any]) -> list[tuple[str, str]]:
             rows.append(("Oraliq boshi", _fmt_ts_full(ev["from"])))
         if ev.get("to"):
             rows.append(("Oraliq oxiri", _fmt_ts_full(ev["to"])))
+    elif kind == "INSTALLMENT_MARKUP":
+        if ev.get("price") is not None:
+            rows.append(("Naqd narx", _fmt_som(ev["price"])))
+        if ev.get("monthly") is not None and ev.get("months") is not None:
+            rows.append(("Oylik to'lov", f"{_fmt_som(ev['monthly'])} × {ev['months']} oy"))
+        if ev.get("total") is not None:
+            rows.append(("Jami to'lov", _fmt_som(ev["total"])))
+        if ev.get("overpay") is not None:
+            rows.append(("Ortiqcha to'lov", _fmt_som(ev["overpay"])))
+        if ev.get("overpay_pct") is not None:
+            rows.append(("Ustama", f"+{_fmt_pct(ev['overpay_pct'])}"))
+    elif kind == "FAKE_SCARCITY":
+        if ev.get("stock") is not None:
+            rows.append(("«Dona qoldi» yozuvi", str(ev["stock"])))
+        if ev.get("carts") is not None:
+            rows.append(("«Savatda» yozuvi", str(ev["carts"])))
+        if ev.get("hours") is not None:
+            rows.append(("O'zgarmagan vaqt", f"{ev['hours']} soat"))
+        if ev.get("points") is not None:
+            rows.append(("Kuzatuvlar soni", f"{ev['points']} ta"))
     elif kind in ("PRICE_ANOMALY", "PRICE_GOUGING"):
         if ev.get("store"):
             rows.append(("Doʻkon", _resolve_store_name(ev["store"])))
