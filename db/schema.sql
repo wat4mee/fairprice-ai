@@ -64,3 +64,12 @@ CREATE TABLE IF NOT EXISTS reviews (
     comment   TEXT,
     ts        TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS labels (
+    case_id    TEXT NOT NULL REFERENCES cases(id),
+    labeler    TEXT NOT NULL DEFAULT 'team',
+    decision   TEXT NOT NULL,                 -- soxta | halol | skip (ручная разметка, backend/app/labels.py)
+    comment    TEXT,
+    ts         TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (case_id, labeler)
+);
