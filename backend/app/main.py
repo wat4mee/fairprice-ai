@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -16,11 +16,14 @@ from pydantic import BaseModel
 
 from ml.analyze import analyze
 
+from .consumer import router as consumer_router
+
 MOCK_MODE = os.getenv("MOCK_MODE", "0") == "1"
 MOCKS = Path(__file__).resolve().parent.parent / "mocks"
 
 app = FastAPI(title="FairPrice AI", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app.include_router(consumer_router)   # /consumer/* — sintetik baza, xotirada, DB shart emas
 
 
 class CheckIn(BaseModel):
@@ -55,7 +58,7 @@ def _mock(name: str) -> Any:
 
 @app.get("/health")
 def health() -> dict:
-    return {"ok": True, "mock": MOCK_MODE, "time": datetime.utcnow().isoformat() + "Z"}
+    return {"ok": True, "mock": MOCK_MODE, "time": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")}
 
 
 @app.post("/check")

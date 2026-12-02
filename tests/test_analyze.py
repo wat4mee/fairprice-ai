@@ -34,6 +34,16 @@ def test_discount_started_above_pre_min():
     assert r["reasons"][0]["code"] == "OLD_ABOVE_PRE_DISCOUNT_MIN"
 
 
+def test_old_lower_price_outside_30_days_is_not_a_violation():
+    # 40 дней назад было дешевле, но правило смотрит только последние 30 дней до скидки
+    snaps = [snap(-40 * 24, 3_000_000), snap(-20 * 24, 4_000_000), snap(0, 4_000_000), snap(2, 3_900_000, 4_000_000)]
+    r = analyze(snaps)
+    assert "OLD_ABOVE_PRE_DISCOUNT_MIN" not in [x["code"] for x in r["reasons"]]
+    # а внутри 30 дней — нарушение
+    snaps = [snap(-10 * 24, 3_000_000), snap(-5 * 24, 4_000_000), snap(0, 4_000_000), snap(2, 3_900_000, 4_000_000)]
+    assert "OLD_ABOVE_PRE_DISCOUNT_MIN" in [x["code"] for x in analyze(snaps)["reasons"]]
+
+
 def test_market_signal():
     r = analyze([snap(0, 3_990_000, 6_500_000)], market_prices=[3_900_000, 4_100_000, 4_200_000])
     assert r["status"] == "SIGNAL"
@@ -46,6 +56,10 @@ def test_frozen_counters():
     r = analyze(snaps, market_prices=[100, 110])
     codes = [x["code"] for x in r["reasons"]]
     assert "STOCK_FROZEN" in codes and "CARTS_FROZEN" in codes
+    # часы считаются по снимкам со счётчиком, а не по всей истории товара
+    long = [snap(-24 * 50, 100, 150)] + snaps
+    frozen = next(x for x in analyze(long, market_prices=[100, 110])["reasons"] if x["code"] == "STOCK_FROZEN")
+    assert frozen["evidence"]["hours"] == 27
 
 
 def test_insufficient_and_normal():

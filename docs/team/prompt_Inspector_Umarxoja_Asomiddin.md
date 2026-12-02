@@ -45,6 +45,12 @@ Inspektor 30 soniyada javob olsin: «Qaysi do'kon, qaysi tovar, nima buzilgan, q
 Hamma sahifa va grafiklar, filtrlar, dizayn tizimi (ranglar: FACT — qizil, SIGNAL — sariq, NORMAL — yashil, INSUFFICIENT_DATA — kulrang), demo rejimi (sahnada Asomiddin boshqaradi, shuning uchun «demo tour» tugmasi: 3 ta tayyor holatga bir bosishda o'tish). Temurbek Figma'da dizayn beradi — dizaynga mos bo'l, kelishmovchilik bo'lsa Temurbek bilan hal qil.
 
 ### Umarxo'ja — AI va inspektor API (`ml/`, `backend/app/inspector.py`, `tests/`)
+0. **Boshlang'ich nuqta TAYYOR** (bu 1-bosqichdan oldin o'qi):
+   - `from data_gen.generate import build; db = build(42)` — butun baza Python'da (Postgres kerak emas).
+   - `ml/synth_adapter.py` — bazani `ml/analyze.py` snapshot'lariga aylantiradi va A/B/E/F qoidalarini yurgizadi. Iste'molchi API hozir shundan «soxta aksiya» belgisini oladi.
+   - `python -m ml.eval_synth` — `ground_truth` bilan precision/recall. Bazaviy natija (seed 42): FAKE_DISCOUNT 1.0/1.0, PCT_MISMATCH 1.0/1.0, INSTALLMENT_MARKUP 1.0/1.0, FAKE_SCARCITY precision 0.65 (17 ta «qiyin» halol misol xato topiladi) / recall 1.0, **PRICE_GOUGING — detektor yo'q (recall 0)**.
+   - Eslatma: sintetik buzilishlar qoidalarga mos yozilgan, shuning uchun bu raqamlar **optimistik**. Qiyinroq holatlar (aralash buzilishlar, shovqin) qo'shish va PRICE_GOUGING, D (ruptures), komissiya detektorlarini yozish — sening ishing.
+   - Format: `flags`/`reasons` shakli (`layer, code, severity, text, evidence`) o'zgarmasin — iste'molchi sayti shunga tayanadi.
 1. `ml/analyze.py` ni yangi bazaga moslashtir: bitta taklif uchun 60 kunlik `price_history` bo'yicha A (30 kunlik qoida, % mos kelmasligi), B (kategoriya mediana/MAD), D (`ruptures` bilan narx sakrashi), E (to'lov × oy), F (qotib qolgan «N dona qoldi»). Yangi qoida — yangi test.
 2. **Komissiya tahlili:** `commission_rates` ni `category_norms` bilan solishtir.
 3. Hammasini `findings` jadvaliga yoz (`type`, `severity`, `score`, `evidence_json`, `rule_ref`). Faqat FACT'ni ishonchli joyga qo'y: **precision muhimroq**, halol do'konni ayblama.

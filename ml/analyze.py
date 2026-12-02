@@ -85,9 +85,13 @@ def layer_a(snapshots: list[dict], shown_discount_pct: float | None) -> list[Rea
         if prev_no_discount and cur_old and cur_old > snapshots[i]["price"]:
             start = i
     if start is not None:
-        pre_min = min(s["price"] for s in snapshots[:start])
+        # Правило: «цена до скидки» = минимум за 30 дней ДО скидки; более старые цены не считаем.
+        t0 = _ts(snapshots[start])
+        window = [s["price"] for s in snapshots[:start]
+                  if (t0 - _ts(s)).total_seconds() <= DAYS_REQUIRED * 86400]
+        pre_min = min(window) if window else None
         claimed = snapshots[start]["old_price"]
-        if claimed > pre_min:
+        if pre_min is not None and claimed > pre_min:
             reasons.append(Reason("A", "OLD_ABOVE_PRE_DISCOUNT_MIN", "FACT",
                 f"Chegirmadan oldin tovar {fmt(pre_min)} so'mga sotilgan, lekin chizilgan narx {fmt(claimed)} so'm.",
                 {"pre_discount_min": pre_min, "claimed_old_price": claimed,
@@ -150,29 +154,31 @@ def layer_e(snapshots: list[dict]) -> list[Reason]:
 
 
 # ---------------------------------------------------------------- слой F
-def _frozen(snapshots: list[dict], key: str) -> int | None:
-    vals = [s.get(key) for s in snapshots if s.get(key) is not None]
-    if len(vals) < FROZEN_MIN_SNAPSHOTS:
+def _frozen(snapshots: list[dict], key: str) -> tuple[int, int, int] | None:
+    """(значение, часов, число снимков), если счётчик не менялся. Часы — только по снимкам, где он есть."""
+    rows = [(s[key], _ts(s)) for s in snapshots if s.get(key) is not None]
+    if len(rows) < FROZEN_MIN_SNAPSHOTS:
         return None
-    hours = (_ts(snapshots[-1]) - _ts(snapshots[0])).total_seconds() / 3600
-    if hours >= FROZEN_MIN_HOURS and len(set(vals)) == 1:
-        return vals[0]
+    hours = (rows[-1][1] - rows[0][1]).total_seconds() / 3600
+    if hours >= FROZEN_MIN_HOURS and len({v for v, _ in rows}) == 1:
+        return rows[0][0], round(hours), len(rows)
     return None
 
 
 def layer_f(snapshots: list[dict]) -> list[Reason]:
-    hours = round((_ts(snapshots[-1]) - _ts(snapshots[0])).total_seconds() / 3600) if len(snapshots) > 1 else 0
     reasons: list[Reason] = []
     stock = _frozen(snapshots, "stock_left")
     if stock is not None:
+        value, hours, n = stock
         reasons.append(Reason("F", "STOCK_FROZEN", "SIGNAL",
-            f"\"{stock} dona xarid qilish mumkin\" yozuvi {hours} soat davomida o'zgarmagan.",
-            {"value": stock, "hours": hours, "snapshots": len(snapshots)}))
+            f"\"{value} dona xarid qilish mumkin\" yozuvi {hours} soat davomida o'zgarmagan.",
+            {"value": value, "hours": hours, "snapshots": n}))
     carts = _frozen(snapshots, "in_carts")
     if carts is not None:
+        value, hours, n = carts
         reasons.append(Reason("F", "CARTS_FROZEN", "SIGNAL",
-            f"\"{carts} kishining savatida\" yozuvi {hours} soat davomida o'zgarmagan.",
-            {"value": carts, "hours": hours, "snapshots": len(snapshots)}))
+            f"\"{value} kishining savatida\" yozuvi {hours} soat davomida o'zgarmagan.",
+            {"value": value, "hours": hours, "snapshots": n}))
     return reasons
 
 
