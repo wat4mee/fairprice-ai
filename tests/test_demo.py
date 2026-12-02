@@ -92,7 +92,7 @@ def test_product_names_and_image_slugs():
     from demodata.generate import IMAGE_ALIASES, image_slug
 
     assert image_slug("Kungaboqar yog'i") == "kungaboqar-yogi" and image_slug("Wi-Fi router") == "wi-fi-router"
-    assert image_slug("Paratsetamol 500 mg") == "paratsetamol-500-mg"
+    assert image_slug("Paratsetamol") == "paratsetamol"
     names = [p[1] for p in D()["products"]]
     assert all("«" in n and "»" in n for n in names)                      # «Nom «Brend»»
     assert not any(n.split("«")[0].strip() == "" for n in names)

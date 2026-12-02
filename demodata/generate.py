@@ -36,7 +36,11 @@ HERO_ID = "p0035"   # демо-товар сайта покупателя (front
 _PACK = re.compile(r"^(\d+(?:[.,]\d+)?)\s*(kg|g|l|ml|dona)$")
 # Фото товара: frontend/consumer/img/<slug названия товара>.jpg (kungaboqar-yogi.jpg). Старые файлы названы коротко —
 # для них псевдонимы. Нет файла — заглушка (см. backend/app/demo.py::_image).
-IMAGE_ALIASES = {"kungaboqar-yogi": "yog", "qora-choy": "choy"}
+IMAGE_ALIASES = {"kungaboqar-yogi": "yog", "qora-choy": "choy", "telefon": "smartfon", "telefon-pro": "smartfon-pro",
+                 "quloqchin": "simsiz-quloqchin", "kir-mashinasi": "kir-yuvish-mashinasi", "paratsetamol": "paratsetamol-500-mg",
+                 "ibuprofen": "ibuprofen-200-mg", "drotaverin": "drotaverin-40-mg", "loratadin": "loratadin-10-mg",
+                 "setirizin": "setirizin-10-mg", "omeprazol": "omeprazol-20-mg", "termometr": "elektron-termometr",
+                 "tonometr": "qon-bosimi-olchagich", "burun-spreyi": "burun-spreyi-dengiz-suvi", "yotal-siropi": "yotal-siropi-osimlik"}
 
 
 def _ts(i: int) -> datetime:
