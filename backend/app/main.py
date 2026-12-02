@@ -90,10 +90,17 @@ class SPAStaticFiles(StaticFiles):
 
 # Страницы платформ: frontend/consumer (старая статика + фото), frontend/regulator; Vite-приложение — /app/
 _FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
+_DIST = _FRONTEND / "consumer-app" / "dist"
+if (_DIST / "index.html").exists():
+    # Старая страница покупателя → новое приложение (фото /consumer/img/* и API остаются)
+    @app.get("/consumer", include_in_schema=False)
+    @app.get("/consumer/", include_in_schema=False)
+    def _consumer_to_app():
+        return RedirectResponse("/app/", status_code=307)
+
 for _name in ("consumer", "regulator"):
     if (_FRONTEND / _name).is_dir():
         app.mount(f"/{_name}", StaticFiles(directory=_FRONTEND / _name, html=True), name=_name)
-_DIST = _FRONTEND / "consumer-app" / "dist"
 if (_DIST / "index.html").exists():
     app.mount("/app", SPAStaticFiles(directory=_DIST, html=True), name="app")
 
