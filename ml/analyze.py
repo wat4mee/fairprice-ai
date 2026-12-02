@@ -5,7 +5,7 @@
   A — факты по правилу 30 дней: арифметика и история строго до начала скидки -> FACT
   B — сравнение с рынком (тот же товар у других)                           -> SIGNAL
   C — поведение продавца                                                   -> SIGNAL
-  D — скачки цены во времени (TODO Umarxo'ja: ruptures)                    -> FACT/SIGNAL
+  D — устойчивый скачок обычной цены вокруг начала скидки (PELT)          -> SIGNAL
   E — сумма известных платежей рассрочки и разница с обычной ценой (не полная стоимость при неполных условиях) -> INFO
   F — фейковый дефицит (счётчики не меняются)                              -> SIGNAL
 """
@@ -415,6 +415,92 @@ def layer_f(snapshots: list[dict]) -> list[Reason]:
     return reasons
 
 
+# ---------------------------------------------------------------- слой D
+D_MIN_SNAPSHOTS = 12
+D_MIN_HOURS = 48
+D_MAX_GAP_HOURS = 12
+D_MIN_SEGMENT = 3
+D_MIN_RISE_PCT = 10
+
+
+def layer_d(snapshots: list[dict], *, discount_started_at: datetime | str | None = None,
+            discount_start_confirmed: bool | None = None) -> tuple[list[Reason], dict]:
+    """PELT по сопоставимым обычным ценам; короткая история не даёт сигнала."""
+    coverage = {"status": "INSUFFICIENT_DATA", "reason": "NO_ACTIVE_DISCOUNT",
+                "snapshots": 0, "hours_observed": 0.0,
+                "required_snapshots": D_MIN_SNAPSHOTS, "required_hours": D_MIN_HOURS}
+    if not snapshots:
+        return [], coverage
+    current = _sort_snapshots(snapshots)[-1]
+    if not current.get("price") or (current.get("old_price") or 0) <= current["price"]:
+        return [], coverage
+    key = _comparability_key(current)
+    if key is None:
+        return [], {**coverage, "reason": "UNKNOWN_OFFER"}
+    confirmed = (discount_start_confirmed if discount_start_confirmed is not None
+                 else current.get("discount_start_confirmed"))
+    start = discount_started_at if discount_started_at is not None else current.get("discount_started_at")
+    if confirmed is not True or start is None:
+        return [], {**coverage, "reason": "UNCONFIRMED_START"}
+    start = _to_comparable_ts(_parse_ts(start), True)
+    if start > _to_comparable_ts(_ts(current), True):
+        return [], {**coverage, "reason": "UNCONFIRMED_START"}
+
+    # Только обычные цены того же предложения; дубликаты не увеличивают покрытие.
+    points = {}
+    for row in snapshots:
+        if _comparability_key(row) != key or not row.get("price") or row["price"] <= 0:
+            continue
+        ts = _to_comparable_ts(_ts(row), True)
+        if not start - timedelta(days=7) <= ts <= start + timedelta(hours=24):
+            continue
+        if ts in points and points[ts]["price"] != row["price"]:
+            return [], {**coverage, "reason": "CONFLICTING_OBSERVATIONS"}
+        points[ts] = row
+
+    times = sorted(points)
+    hours = (times[-1] - times[0]).total_seconds() / 3600 if len(times) > 1 else 0
+    coverage.update(snapshots=len(times), hours_observed=round(hours, 1))
+    if len(times) < D_MIN_SNAPSHOTS:
+        return [], {**coverage, "reason": "TOO_FEW_OBSERVATIONS"}
+    if hours < D_MIN_HOURS:
+        return [], {**coverage, "reason": "SHORT_HISTORY"}
+    if any(b - a > timedelta(hours=D_MAX_GAP_HOURS) for a, b in zip(times, times[1:])):
+        return [], {**coverage, "reason": "GAP_IN_HISTORY"}
+
+    # Нормируем по медиане, чтобы штраф PELT не зависел от масштаба цен.
+    import numpy as np
+    import ruptures as rpt
+
+    prices = [points[t]["price"] for t in times]
+    ends = rpt.Pelt(model="l2", min_size=D_MIN_SEGMENT, jump=1).fit(
+        np.asarray(prices, dtype=float) / median(prices)
+    ).predict(pen=0.005)
+    coverage.update(status="EVALUATED", reason=None)
+    left = [0, *ends[:-1]]
+    for i in range(len(ends) - 2):
+        rise, fall = left[i + 1:i + 3]
+        if times[rise] >= start or abs(times[fall] - start) > timedelta(hours=D_MAX_GAP_HOURS):
+            continue
+        base, peak, after = (median(prices[left[j]:ends[j]]) for j in range(i, i + 3))
+        increase = (peak - base) / base * 100
+        if increase < D_MIN_RISE_PCT or abs(after - base) > (peak - base) * 0.2:
+            continue
+        text = (f"Oddiy narx {fmt(base)} so'mdan {fmt(peak)} so'mga ko'tarilib, "
+                f"chegirma boshlangan vaqt atrofida {fmt(after)} so'mga tushgan. Bu tekshiruv uchun signal.")
+        return [Reason("D", "PRICE_SPIKE_BEFORE_DISCOUNT", "SIGNAL", text, {
+            "baseline_price": base, "peak_price": peak, "after_price": after,
+            "increase_pct": round(increase, 1),
+            "rise_observed_at": times[rise].isoformat(), "fall_observed_at": times[fall].isoformat(),
+            "discount_observed_at": start.isoformat(),
+            "rise_snapshot_id": _snapshot_id(points[times[rise]]),
+            "fall_snapshot_id": _snapshot_id(points[times[fall]]),
+            "seller_id": key[0], "sku_id": key[1], "terms": key[2],
+            "hours_observed": coverage["hours_observed"], "snapshots": len(times),
+        })], coverage
+    return [], coverage
+
+
 # ---------------------------------------------------------------- итог
 def analyze(snapshots: list[dict], *, shown_discount_pct: float | None = None,
             market_prices: list[int] | None = None, seller_stats: dict | None = None,
@@ -435,10 +521,13 @@ def analyze(snapshots: list[dict], *, shown_discount_pct: float | None = None,
         discount_start_confirmed=discount_start_confirmed,
         history_complete_confirmed=history_complete_confirmed,
     )
+    d_reasons, d_coverage = layer_d(snapshots, discount_started_at=discount_started_at,
+                                    discount_start_confirmed=discount_start_confirmed)
     reasons = (arith_reasons
                + hist_reasons
                + layer_b(snapshots, market_prices)
                + layer_c(seller_stats)
+               + d_reasons
                + layer_e(snapshots)
                + layer_f(snapshots))
 
@@ -458,7 +547,8 @@ def analyze(snapshots: list[dict], *, shown_discount_pct: float | None = None,
     old = last.get("old_price")
     return {
         "status": status,
-        "coverage": {"days_observed": cov, "days_required": DAYS_REQUIRED, "snapshots": len(snapshots)},
+        "coverage": {"days_observed": cov, "days_required": DAYS_REQUIRED, "snapshots": len(snapshots),
+                     "D": d_coverage},
         "reasons": [r.as_dict() for r in sorted(reasons, key=lambda r: SEVERITY_ORDER.get(r.severity, 99))],
         "market": {
             "min": min(market_prices) if market_prices else None,
