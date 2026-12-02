@@ -70,13 +70,13 @@ def test_valid_csv_import_detects_no_notice_increase():
     assert inc["notice"] == "NO_NOTICE"
 
 
-def test_increase_with_notice_ok_and_too_late():
+def test_increase_with_notice_ok_and_too_late(monkeypatch):
     d = D()
     # В демо-наборе есть уведомление n_3: demo_bozor + yog (подано 2026-12-01T19:00:00Z, на +8%).
     n3 = next(n for n in d["notices"] if n["store_id"] == "demo_bozor" and n["product_id"] == "yog")
     target_price = int(n3["new"])
 
-    # Дата 2026-12-04T00:00:00Z — спустя 53 часа после подачи (>= 48 ч) -> OK.
+    # К 4 декабря заявленное повышение уже вступило в силу: уведомление подано ровно за 48 ч.
     r_ok = client.post(
         "/demo/import/validate",
         json={
@@ -90,7 +90,7 @@ def test_increase_with_notice_ok_and_too_late():
     assert inc_ok[0]["product_id"] == "yog"
     assert inc_ok[0]["notice"] == "OK"
 
-    # Дата 2026-12-03T00:00:00Z — спустя 29 часов после подачи (< 48 ч) -> TOO_LATE.
+    # Новая цена замечена до заявленного начала: это уведомление её ещё не покрывает.
     r_late = client.post(
         "/demo/import/validate",
         json={
@@ -101,7 +101,21 @@ def test_increase_with_notice_ok_and_too_late():
     assert r_late.status_code == 200
     inc_late = r_late.json()["increases"]
     assert len(inc_late) == 1
-    assert inc_late[0]["notice"] == "TOO_LATE"
+    assert inc_late[0]["notice"] == "NO_NOTICE"
+
+    from copy import deepcopy
+    from backend.app import demo_import
+
+    late_data = deepcopy(d)
+    late_notice = next(n for n in late_data["notices"] if n["id"] == n3["id"])
+    late_notice["submitted_at"] = "2026-12-02T19:00:00Z"  # За 24 ч до заявленного начала.
+    monkeypatch.setattr(demo_import, "D", lambda: late_data)
+    resp = client.post("/demo/import/validate", json={
+        "store_id": "demo_bozor",
+        "rows": [{"product_id": "yog", "price": target_price, "date": "2026-12-04"}],
+    })
+    assert resp.status_code == 200
+    assert resp.json()["increases"][0]["notice"] == "TOO_LATE"
 
 
 def test_invalid_rows_collected_in_errors_not_400():
