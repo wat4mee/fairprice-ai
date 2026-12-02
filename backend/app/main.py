@@ -255,7 +255,106 @@ def protocol(case_id: str) -> Response:
                     headers={"Content-Disposition": f'inline; filename="protocol_{case_id}.pdf"'})
 
 
+INDEX_FORMULA = (
+    "100 * NORMAL / (NORMAL + SIGNAL + FACT) — faqat chizilgan narxi bor Uzum kartochkalari "
+    "(INSUFFICIENT_DATA hisobga olinmaydi)"
+)
+
+
+def compute_fair_index(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Считает «Индекс честных скидок» (0..100) по строкам cases + products."""
+    total_normal = 0
+    total_cases = 0
+    cats: dict[str, list[int]] = {}  # category -> [normal, total]
+    for r in rows:
+        st = r.get("status")
+        if st not in ("NORMAL", "SIGNAL", "FACT"):
+            continue
+        prices = r.get("prices") or {}
+        old = prices.get("old")
+        if old is None or old <= 0:
+            continue
+        cat = r.get("category") or "boshqa"
+        bucket = cats.setdefault(cat, [0, 0])
+        bucket[1] += 1
+        total_cases += 1
+        if st == "NORMAL":
+            bucket[0] += 1
+            total_normal += 1
+    score = round(100 * total_normal / total_cases, 1) if total_cases else 0.0
+    by_category = [
+        {"category": cat, "score": round(100 * n / c, 1), "cases": c}
+        for cat, (n, c) in sorted(cats.items(), key=lambda kv: (-kv[1][1], kv[0]))
+    ]
+    return {"score": score, "by_category": by_category, "formula": INDEX_FORMULA}
+
+
+@app.get("/index")
+def fair_index() -> dict[str, Any]:
+    """Halol chegirmalar indeksi (0..100) va kategoriyalar kesimi."""
+    if MOCK_MODE:
+        return {
+            "score": 0.0,
+            "by_category": [{"category": "smartphones", "score": 0.0, "cases": 1}],
+            "formula": INDEX_FORMULA,
+            "_note": "MOCK",
+        }
+    from collector.store import connect
+
+    conn = connect()
+    try:
+        rows = conn.execute(
+            """SELECT p.category, c.status, c.result_json->'prices' AS prices
+                 FROM cases c
+                 JOIN products p ON p.id = c.product_id
+                WHERE p.store = 'uzum'
+                  AND c.status IN ('NORMAL', 'SIGNAL', 'FACT')"""
+        ).fetchall()
+        return compute_fair_index(rows)
+    finally:
+        conn.close()
+
+
 @app.get("/sellers/{seller_id}")
-def seller(seller_id: str) -> dict:
-    # TODO(Muhammadshahzod + Umarxo'ja): статистика каталога продавца для слоя C.
-    raise HTTPException(501, "Seller page: not implemented yet")
+def seller(seller_id: str) -> dict[str, Any]:
+    """Страница и статистика каталога продавца для слоя C."""
+    if MOCK_MODE:
+        ex = _mock("check_example.json")
+        return {
+            "seller": ex.get("seller") or {"id": seller_id, "store": "uzum", "name": seller_id, "on_platform_since": None},
+            "stats": {
+                "products": 1,
+                "discounted_share": 1.0,
+                "same_ratio_share": 0.0,
+                "median_discount_pct": 33.0,
+                "on_platform_since": "2024-05-05",
+            },
+            "cases": [{"case_id": ex["case_id"], "status": ex["status"], "title": ex["product"]["title"], "prices": ex["prices"]}],
+            "_note": "MOCK",
+        }
+    from collector.store import connect
+    from ml.sellers import seller_stats
+
+    conn = connect()
+    try:
+        s = conn.execute(
+            "SELECT id, store, name, on_platform_since FROM sellers WHERE id = %s",
+            (seller_id,),
+        ).fetchone()
+        if not s:
+            raise HTTPException(404, "Seller not found")
+        seller_obj = dict(s)
+        if seller_obj.get("on_platform_since") is not None:
+            seller_obj["on_platform_since"] = str(seller_obj["on_platform_since"])
+        stats_obj = seller_stats(conn, seller_id)
+        cases_rows = conn.execute(
+            """SELECT c.id AS case_id, c.status, p.title, c.result_json->'prices' AS prices
+                 FROM cases c
+                 JOIN products p ON p.id = c.product_id
+                WHERE p.seller_id = %s
+                ORDER BY CASE c.status WHEN 'FACT' THEN 0 WHEN 'SIGNAL' THEN 1 ELSE 2 END, c.created_at DESC""",
+            (seller_id,),
+        ).fetchall()
+        return {"seller": seller_obj, "stats": stats_obj, "cases": [dict(r) for r in cases_rows]}
+    finally:
+        conn.close()

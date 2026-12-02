@@ -42,7 +42,7 @@
   .checker input { flex: 1; border: 0; outline: 0; font: inherit; font-size: 16px; padding: 0 14px; min-width: 0; color: var(--ink); }
   .hint { color: #9FB3D6; font-size: 13px; margin-top: 12px; }
   .hint a { color: #CFE0FF; text-decoration: underline; text-underline-offset: 3px; }
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 48px; max-width: 900px; }
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-top: 48px; max-width: 980px; }
   .stat { border-left: 2px solid rgba(255,255,255,.16); padding-left: 16px; }
   .stat b { display: block; font-size: 30px; letter-spacing: -.03em; font-weight: 800; }
   .stat span { color: #9FB3D6; font-size: 13px; }
@@ -202,9 +202,16 @@ const som = n => n == null ? "—" : fmt(n) + " soʻm";
 
 async function stats() {
   try {
-    const s = await (await fetch(API + "/stats")).json();
-    $("stats").innerHTML = [[s.products, "tovar kuzatuvda"], [s.snapshots, "narx yozuvi"], [s.cases, "tahlil qilingan kartochka"], [s.SIGNAL, "shubhali chegirma"]]
-      .map(([v, l]) => `<div class="stat"><b class="num">${fmt(v)}</b><span>${l}</span></div>`).join("");
+    const [sr, ir] = await Promise.allSettled([fetch(API + "/stats"), fetch(API + "/index")]);
+    if (sr.status !== "fulfilled" || !sr.value.ok) throw new Error("stats");
+    const s = await sr.value.json();
+    const cards = [[s.products, "tovar kuzatuvda"], [s.snapshots, "narx yozuvi"], [s.cases, "tahlil qilingan kartochka"], [s.SIGNAL, "shubhali chegirma"]];
+    if (ir.status === "fulfilled" && ir.value.ok) {
+      const idx = await ir.value.json();
+      if (idx && idx.score != null) cards.push([`${Math.round(idx.score)}/100`, "halol chegirmalar indeksi"]);
+    }
+    $("stats").innerHTML = cards
+      .map(([v, l]) => `<div class="stat"><b class="num">${typeof v === "number" ? fmt(v) : esc(v)}</b><span>${l}</span></div>`).join("");
   } catch { $("stats").innerHTML = ""; }
 }
 

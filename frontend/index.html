@@ -59,7 +59,7 @@
 
   .content { padding: 14px 28px 28px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
-  .kpis { display: grid; grid-template-columns: repeat(5, 1fr) 1.25fr; gap: 12px; }
+  .kpis { display: grid; grid-template-columns: repeat(6, 1fr) 1.25fr; gap: 12px; }
   .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; box-shadow: var(--shadow); }
   .kpi .l { font-size: 12px; color: var(--muted); font-weight: 500; display: flex; align-items: center; gap: 6px; }
   .kpi .v { font-size: 28px; font-weight: 700; letter-spacing: -.8px; margin-top: 4px; }
@@ -221,7 +221,16 @@ async function loadStats() {
     ["FAKT", s.FACT, "raqam bilan isbot", "fact"], ["SIGNAL", s.SIGNAL, "tekshirish kerak", "sig"]];
   $("kpis").innerHTML = k.map(([l, v, sub, c]) => `<div class="kpi ${c}"><div class="l">${c ? `<span class="dot" style="background:var(--${c})"></span>` : ""}${l}</div>
       <div class="v num">${fmt(v ?? 0)}</div><div class="s">${sub}</div></div>`).join("")
+    + `<div class="kpi" id="fairIdx"><div class="l">Halol chegirmalar indeksi</div><div class="v num">—</div><div class="s">Uzum boʻyicha</div></div>`
     + `<div class="kpi idx" id="mkpi"><div class="l">Aniqlik (belgilangan kartochkalar)</div><div class="v">belgilash kutilmoqda</div><div class="s"><a href="label.html" style="color:#CFE0FF">Belgilash sahifasi →</a></div></div>`;
+  try {  // Halol chegirmalar indeksi (/index)
+    const idx = await api("/index");
+    if (idx && idx.score != null) {
+      $("fairIdx").innerHTML = `<div class="l">Halol chegirmalar indeksi</div>
+        <div class="v num">${Math.round(idx.score)}<span style="font-size:15px;color:var(--muted)">/100</span></div>
+        <div class="s">${idx.by_category?.length ? esc(idx.by_category[0].category) + ": " + Math.round(idx.by_category[0].score) + "%" : "Uzum boʻyicha"}</div>`;
+    }
+  } catch {}
   try {  // precision/recall по ручной разметке (/metrics)
     const m = await api("/metrics");
     if (m.labeled) $("mkpi").innerHTML = `<div class="l">Aniqlik · ${m.labeled} ta belgilangan kartochka</div>
@@ -331,7 +340,7 @@ function renderCase(c) {
       <div class="sec"><h3>Bozor va sotuvchi</h3><div class="kv num">
         <div>Bozor narxi</div><div>${m.matches ? `${som(m.min)} – ${som(m.max)} · median ${som(m.median)}` : "maʼlumot yoʻq"}</div>
         <div>Solishtirildi</div><div>${m.matches ? `${m.matches} ta taklif${m.stores ? " · " + esc(m.stores.join(", ")) : ""}` : "—"}</div>
-        <div>Sotuvchi</div><div>${s ? esc(s.name || s.id) + (s.on_platform_since ? ` · ${esc(s.on_platform_since)} dan beri` : "") : "aniqlanmadi"}</div>
+        <div>Sotuvchi</div><div id="sellerCell">${s ? esc(s.name || s.id) + (s.on_platform_since ? ` · ${esc(s.on_platform_since)} dan beri` : "") : "aniqlanmadi"}</div>
       </div></div>
     </div>
     <div class="actions">
@@ -340,6 +349,15 @@ function renderCase(c) {
       <button class="btn" data-review="reject">Rad etish</button>
       <button class="btn primary" id="pdfBtn">PDF bayonnoma</button>
     </div>`;
+  if (s && s.id && !mock) {
+    api(`/sellers/${encodeURIComponent(s.id)}`).then(d => {
+      const cell = $("sellerCell");
+      const st = d && d.stats;
+      if (!cell || !st || !st.products || selected !== c.case_id) return;
+      const pctStr = Math.round((st.discounted_share || 0) * 100);
+      cell.textContent += ` · katalogning ${pctStr}% doim chegirmada · ${st.products} ta tovar`;
+    }).catch(() => {});
+  }
   $("pdfBtn").onclick = () => mock ? toast("Demo rejimda PDF API orqali ochiladi") : window.open(API + c.protocol_url, "_blank");
   document.querySelectorAll("[data-review]").forEach(b => b.onclick = async () => {
     if (mock) return toast("Demo rejim: qaror saqlanmaydi");
