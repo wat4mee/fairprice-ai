@@ -82,21 +82,23 @@ def parse_offers(page: str) -> list[dict]:
 
 def offers_for(title: str, memory: int | None = None) -> dict | None:
     """Предложения официальных магазинов для товара по названию. None — модель не найдена на taqqoz."""
-    from ml.match import attrs
-    a = attrs(title)
+    from ml.match import model_attrs
+    a = model_attrs(title)
     if not a:
         return None
-    memory = memory or a["memory"]
+    memory = memory or a["memory"]  # None — в названии нет памяти: показываем все объёмы с пометкой
     known = slugs()
     slug = next((s for s in slug_candidates(a) if s in known), None)
     if not slug:
         return None
     all_offers = _cached(f"offers:{slug}", _OFFERS_TTL, lambda: parse_offers(_get(f"{BASE}/uz/detail/{slug}")))
-    offers = [o for o in all_offers if o["stock"] == "in_stock" and (o["storage_gb"] in (None, memory))]
-    best: dict[str, dict] = {}
-    for o in offers:  # по одному (самому дешёвому) предложению на магазин
-        if o["store"] not in best or o["price"] < best[o["store"]]["price"]:
-            best[o["store"]] = o
+    offers = [o for o in all_offers if o["stock"] == "in_stock"
+              and (memory is None or o["storage_gb"] in (None, memory))]
+    best: dict[tuple, dict] = {}
+    for o in offers:  # самое дешёвое предложение магазина (при неизвестной памяти — на каждый объём)
+        k = (o["store"], None if memory else o["storage_gb"])
+        if k not in best or o["price"] < best[k]["price"]:
+            best[k] = o
     ranked = sorted(best.values(), key=lambda o: o["price"])
     return {"source": f"{BASE}/uz/detail/{slug}", "model": slug, "memory_gb": memory, "offers": ranked}
 

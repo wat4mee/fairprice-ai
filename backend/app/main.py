@@ -124,7 +124,7 @@ async def check(body: CheckIn) -> dict:
         official = offers_for(page["title"])
     except Exception:  # noqa: BLE001 — taqqoz недоступен: проверка идёт без него
         official = None
-    if official and official["offers"]:
+    if official and official["offers"] and official["memory_gb"]:  # без памяти — только справочно
         market_prices = robust_market([r["price"] for r in market_rows] + [o["price"] for o in official["offers"]])
 
     # АДАПТЕР (не полная интеграция): постоянное хранение seller_id, sku_id, terms и

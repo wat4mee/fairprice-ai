@@ -72,7 +72,7 @@ def build(conn=None) -> dict[str, int]:
                 official = offers_for(p["title"])
             except Exception as e:  # noqa: BLE001
                 log.warning("taqqoz failed for %s: %s", p["id"], e)
-        if official and official["offers"]:
+        if official and official["offers"] and official["memory_gb"]:  # без памяти — только справочно
             market = market + [o["price"] for o in official["offers"]]
         result = analyze(snaps, shown_discount_pct=_shown_pct(snaps[-1]), market_prices=robust_market(market))
         row = conn.execute("SELECT id FROM cases WHERE product_id = %s ORDER BY created_at DESC LIMIT 1",

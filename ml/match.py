@@ -48,6 +48,18 @@ def storage_gb(title: str) -> int | None:
     return min(vals) if vals else None
 
 
+def model_attrs(title: str) -> dict | None:
+    """Бренд и модель без требования памяти (для справочных цен taqqoz; память может быть None)."""
+    if _ACCESSORY.search(title):
+        return None
+    for brand, rx in _MODELS:
+        m = rx.search(title)
+        if m:
+            model = _norm(" ".join(g for g in m.groups() if g)).replace(" ", "").replace("proplus", "pro+")
+            return {"brand": brand, "model": model, "memory": storage_gb(title)}
+    return None
+
+
 def attrs(title: str) -> dict | None:
     """(бренд, модель, память) или None, если это не телефон / не хватает атрибутов."""
     if _ACCESSORY.search(title):

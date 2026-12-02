@@ -78,7 +78,8 @@ async def check(m: Message) -> None:
     off = (d.get("official_offers") or {}).get("offers") or []
     if off:  # цены официальных магазинов (taqqoz.uz), от дешёвого к дорогому
         lines += ["", f"<b>Rasmiy do'konlarda narx ({len(off)} ta, arzondan qimmatga):</b>"]
-        lines += [f"{i}. {html.escape(o['store'])} — {o['price']:,} so'm".replace(",", " ")
+        lines += [(f"{i}. {html.escape(o['store'])} — {o['price']:,} so'm".replace(",", " ")
+                   + (f" ({o['storage_gb']} GB)" if o.get("storage_gb") else ""))
                   for i, o in enumerate(off[:7], 1)]
         diff = d["prices"]["current"] - off[0]["price"]
         if diff > 0:
