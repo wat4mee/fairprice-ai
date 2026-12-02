@@ -1,0 +1,92 @@
+"""Пакетная проверка: по всем товарам со снимками считает analyze() и обновляет таблицу cases.
+
+Один кейс на товар (id не меняется между прогонами), результат в формате ответа POST /check.
+Запуск:  python -m ml.build_cases      (collector.run вызывает его после каждого раунда)
+"""
+from __future__ import annotations
+
+import logging
+
+from psycopg.types.json import Jsonb
+
+from collector.store import connect, get_snapshots
+from ml.analyze import analyze
+
+log = logging.getLogger("ml.build_cases")
+
+STATUS_UZ = {
+    "FACT": "Qoidabuzarlik raqamlar bilan tasdiqlandi",
+    "SIGNAL": "Shubhali holat, inspektor tekshiruvi kerak",
+    "INSUFFICIENT_DATA": "Xulosa uchun ma'lumot yetarli emas",
+    "NORMAL": "Muammo topilmadi",
+}
+
+
+def _summary(result: dict) -> str:
+    cov = result["coverage"]
+    parts = [f"{STATUS_UZ[result['status']]}. Kuzatildi: {cov['days_observed']} kun / {cov['days_required']}."]
+    return " ".join(parts + [r["text"] for r in result["reasons"][:3]])
+
+
+def _shown_pct(snap: dict) -> float | None:
+    # Процент со страницы товара есть только в снимках product_page; иначе слой A сверяет цены сам.
+    raw = snap.get("raw_json") or {}
+    v = raw.get("shown_discount_pct") if isinstance(raw, dict) else None
+    return float(v) if v is not None else None
+
+
+def build(conn=None) -> dict[str, int]:
+    own = conn is None
+    conn = conn or connect()
+    products = conn.execute(
+        """SELECT p.id, p.title, p.store, p.url, p.category, p.seller_id
+             FROM products p WHERE EXISTS (SELECT 1 FROM snapshots s WHERE s.product_id = p.id)""").fetchall()
+    counts: dict[str, int] = {}
+    for p in products:
+        snaps = get_snapshots(conn, p["id"])
+        market = [r["price"] for r in conn.execute(
+            """SELECT DISTINCT ON (m.other_product_id) s.price
+                 FROM matches m JOIN snapshots s ON s.product_id = m.other_product_id
+                WHERE m.product_id = %s ORDER BY m.other_product_id, s.ts DESC""", (p["id"],)).fetchall()]
+        result = analyze(snaps, shown_discount_pct=_shown_pct(snaps[-1]), market_prices=market)
+        row = conn.execute("SELECT id FROM cases WHERE product_id = %s ORDER BY created_at DESC LIMIT 1",
+                           (p["id"],)).fetchone()
+        if row:
+            case_id = row["id"]
+        else:
+            n = conn.execute(
+                "SELECT COALESCE(MAX(NULLIF(regexp_replace(id, '\\D', '', 'g'), '')::int), 0) + 1 AS n FROM cases"
+            ).fetchone()["n"]
+            case_id = f"c_{n}"
+        seller = None
+        if p["seller_id"]:
+            s = conn.execute("SELECT id, name, on_platform_since FROM sellers WHERE id = %s",
+                             (p["seller_id"],)).fetchone()
+            seller = dict(s) if s else None
+            if seller and seller.get("on_platform_since"):
+                seller["on_platform_since"] = str(seller["on_platform_since"])
+        response = {
+            "case_id": case_id,
+            "product": {k: p[k] for k in ("title", "store", "url", "category")},
+            "seller": seller,
+            **result,
+            "protocol_url": f"/cases/{case_id}/protocol.pdf",
+        }
+        response["summary_uz"] = _summary(response)
+        conn.execute(
+            """INSERT INTO cases (id, product_id, status, reasons_json, coverage_days, result_json)
+               VALUES (%s, %s, %s, %s, %s, %s)
+               ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, reasons_json = EXCLUDED.reasons_json,
+                   coverage_days = EXCLUDED.coverage_days, result_json = EXCLUDED.result_json""",
+            (case_id, p["id"], result["status"], Jsonb(result["reasons"]),
+             result["coverage"]["days_observed"], Jsonb(response)))
+        counts[result["status"]] = counts.get(result["status"], 0) + 1
+    if own:
+        conn.close()
+    log.info("cases: %s", counts)
+    return counts
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    print(build())

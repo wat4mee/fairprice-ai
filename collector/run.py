@@ -51,6 +51,11 @@ def main() -> None:
         started = time.time()
         n = asyncio.run(one_round(args.loads))
         log.info("round done: %d snapshots in %.0fs", n, time.time() - started)
+        try:  # после каждого раунда пересчитываем кейсы для панели и бота
+            from ml.build_cases import build
+            log.info("cases rebuilt: %s", build())
+        except Exception as e:  # noqa: BLE001
+            log.error("build_cases failed: %s", e)
         if args.every <= 0:
             break
         time.sleep(max(0, args.every * 60 - (time.time() - started)))
