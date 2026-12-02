@@ -14,6 +14,8 @@ export const ru: Record<Key, string> = {
   'home.tour.title': 'Демо: шоколад «Yashil Vodiy»',
   'home.tour.sub': 'Самая низкая цена, настоящая акция, фейковая акция и завышенная цена — в одном месте',
   'home.categories': 'Категории',
+  'home.popular': 'Популярные товары',
+  'home.seeAll': 'Смотреть все',
   'home.deals': 'Настоящие акции сегодня',
   'cat.stats': '{n} товаров · {m} предложений',
 

@@ -1,17 +1,25 @@
 import { FormEvent, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { getCategories, getDeals } from '../api'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { getCategories, getDeals, search } from '../api'
 import { useI18n } from '../i18n'
 import { DEMO_ID } from '../format'
+import FamilyCard from '../components/FamilyCard'
 import { State, Thumb, useAsync } from '../components/ui'
+
+// Три типа товаров платформы: еда, электроника, лекарства
+const TYPES = ['food', 'electronics', 'medicine'] as const
+type TypeCode = (typeof TYPES)[number]
 
 export default function Home() {
   const { t, tr, money } = useI18n()
   const nav = useNavigate()
+  const [sp, setSp] = useSearchParams()
+  const type: TypeCode = (TYPES as readonly string[]).includes(sp.get('type') ?? '') ? (sp.get('type') as TypeCode) : 'food'
   const [q, setQ] = useState('')
   const cats = useAsync(getCategories, [])
-  const deals = useAsync(() => getDeals('', 8), [])
-  const go = (e: FormEvent) => { e.preventDefault(); nav(`/search?q=${encodeURIComponent(q.trim())}`) }
+  const deals = useAsync(() => getDeals(type, 6), [type])
+  const popular = useAsync(() => search('', type, 6), [type])
+  const go = (e: FormEvent) => { e.preventDefault(); nav(`/search?q=${encodeURIComponent(q.trim())}&category=${type}`) }
 
   return (
     <>
@@ -24,20 +32,18 @@ export default function Home() {
         </form>
       </section>
 
-      <Link to={`/product/${DEMO_ID}`} className="strip">
-        <b>{t('home.tour.title')}</b>
-        <span>{t('home.tour.sub')}</span>
-      </Link>
-
-      <h2>{t('home.categories')}</h2>
-      <State loading={cats.loading} error={cats.error} onRetry={cats.reload} />
-      <div className="cats">
-        {cats.data?.map((c) => (
-          <Link key={c.code} to={`/search?q=&category=${c.code}`} className="card cat">
-            <b>{tr(c.name)}</b>
-            <small>{t('cat.stats', { n: c.families, m: c.offers })}</small>
-          </Link>
-        ))}
+      {/* Три типа: переключатель задаёт, какие акции и товары показаны ниже */}
+      <div className="types" role="tablist" aria-label={t('home.categories')}>
+        {TYPES.map((code) => {
+          const c = cats.data?.find((x) => x.code === code)
+          return (
+            <button key={code} role="tab" aria-selected={type === code} className={`type ${type === code ? 'on' : ''}`}
+                    onClick={() => setSp(code === 'food' ? {} : { type: code })}>
+              <b>{c ? tr(c.name) : code}</b>
+              <small>{c ? t('cat.stats', { n: c.families, m: c.offers }) : ' '}</small>
+            </button>
+          )
+        })}
       </div>
 
       <h2>{t('home.deals')}</h2>
@@ -53,6 +59,20 @@ export default function Home() {
           </Link>
         ))}
       </div>
+
+      <div className="sec-head">
+        <h2>{t('home.popular')}</h2>
+        <Link to={`/search?q=&category=${type}`} className="link">{t('home.seeAll')} →</Link>
+      </div>
+      <State loading={popular.loading} error={popular.error} empty={popular.data?.items.length === 0} onRetry={popular.reload} />
+      <div className="grid">
+        {popular.data?.items.map((p) => <FamilyCard key={p.id} p={p} />)}
+      </div>
+
+      <Link to={`/product/${DEMO_ID}`} className="strip">
+        <b>{t('home.tour.title')}</b>
+        <span>{t('home.tour.sub')}</span>
+      </Link>
     </>
   )
 }

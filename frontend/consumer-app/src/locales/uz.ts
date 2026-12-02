@@ -13,6 +13,8 @@ export const uz = {
   'home.tour.title': "Demo: «Yashil Vodiy» shokoladi",
   'home.tour.sub': 'Eng arzon, haqiqiy aksiya, soxta aksiya va qimmat taklif — bir joyda',
   'home.categories': 'Kategoriyalar',
+  'home.popular': 'Mashhur tovarlar',
+  'home.seeAll': "Hammasini ko'rish",
   'home.deals': 'Bugungi haqiqiy aksiyalar',
   'cat.stats': '{n} tovar · {m} taklif',
 
