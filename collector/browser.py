@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 from urllib.parse import quote
 
 from playwright.async_api import async_playwright
@@ -59,14 +60,27 @@ async def collect_search(query: str, loads: int = 3, headless: bool = True) -> l
     return list(cards.values())
 
 
-async def collect_product(url: str, headless: bool = True) -> dict:
+async def collect_product(url: str, headless: bool | None = None) -> dict:
     """Открывает страницу товара и возвращает поля снимка + сырой текст как доказательство."""
+    # Ссылки из /ru/ и /en/ ведём на /uz/ по id: Uzum сам редиректит на узбекский slug.
+    from .parsers import parse_product_url
+    pid, sku = parse_product_url(url)
+    if pid and "/uz/" not in url:
+        url = f"https://uzum.uz/uz/product/p-{pid}" + (f"?skuId={sku}" if sku else "")
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=headless)
         page = await browser.new_page(user_agent=UA, locale="uz-UZ")
-        await page.goto(url, wait_until="networkidle")
-        await page.wait_for_function("document.title.includes(\"so'm\") || document.body.innerText.includes(\"so'm\")",
-                                     timeout=15000)
+        # networkidle на медленной сети не наступает — ждём DOM и цену в заголовке
+        # Холодный старт SPA Uzum часто не рисует товар — тогда повторный переход в той же вкладке.
+        for attempt in range(3):
+            await page.goto(url, wait_until="domcontentloaded", timeout=60000)
+            try:
+                await page.wait_for_function("document.title.includes(\"so'm\")", timeout=20000 + 10000 * attempt)
+                break
+            except Exception:  # noqa: BLE001
+                if attempt == 2:
+                    raise
+                log.warning("product page not rendered, retry %s: %s", attempt + 1, url)
         title = await page.title()
         text = await page.evaluate("document.body.innerText")
         final_url = page.url
@@ -79,8 +93,8 @@ async def collect_product(url: str, headless: bool = True) -> dict:
             # Дата регистрации — только на странице магазина. Одна короткая загрузка, с паузой.
             await asyncio.sleep(PAUSE_S)
             try:
-                await page.goto(f"https://uzum.uz/uz/shop/{seller['slug']}", wait_until="networkidle")
-                await page.wait_for_function("document.body.innerText.includes('Sotuvchi Uzumda')", timeout=10000)
+                await page.goto(f"https://uzum.uz/uz/shop/{seller['slug']}", wait_until="domcontentloaded", timeout=30000)
+                await page.wait_for_function("document.body.innerText.includes('Sotuvchi Uzumda')", timeout=20000)
                 shop_text = await page.evaluate("document.body.innerText")
                 seller.update(parse_shop_text(shop_text))
             except Exception as e:  # noqa: BLE001 — продавец не должен ломать проверку товара
