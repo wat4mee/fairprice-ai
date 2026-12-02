@@ -1,60 +1,42 @@
-# FairPrice AI — holat va top-1 rejasi (2-dekabr kechqurun)
+# FairPrice AI — holat (2-dekabr kechqurun)
 
-## 1. Nima qildik (hammasi `main`da)
+Yangilanadi: har katta merge'dan keyin. Server: https://fairprice.indiasouthcentral.cloudapp.azure.com (Azure, HTTPS, branch `main`).
+
+## 1. Loyiha nima
+Milliy narx monitoringi platformasi (Vengriya Árfigyelő tizimiga o'xshash, AI va oldindan nazorat bilan). Ikki platforma:
+- **Xaridor** `/consumer/`: bir tovar narxi bir necha do'konda, birlik narxi, 30 kunlik tarix, halol/soxta chegirma belgisi, aqlli savat.
+- **Qo'mita** `/regulator/`: narx va komissiya xabarnomalari (48 soat), buzilishlar dalili, kartel, tizim tavsiyasi, tasdiqlash/rad etish, PDF-bayonnoma.
+
+Sahnada ma'lumot **sintetik** (`/demo/*`, to'qima do'konlar, `source: demo`). 48 soat qoidasi va komissiya xabarnomasi — bizning **taklif** (mentor maslahati), amaldagi norma emas. PKM № 75 (30 kunlik minimum) — haqiqiy norma.
+
+## 2. Nima tayyor (hammasi `main` da)
 
 | Qism | Holat | Qayerda |
 |---|---|---|
-| Narx yigʻuvchi | Uzum (har soat) + Asaxiy + taqqoz.uz rasmiy narxlari | `collector/` |
-| Aniqlash | A qoida, B bozor (moslashtirish), E muddatli toʻlov, F tanqislik; C va D tarixni kutmoqda | `ml/` |
-| API | `/check`, `/cases`, `/stats`, `/metrics`, `/label`, PDF | `backend/app/` |
-| Ochiq sayt | havola tekshirish, rasmiy doʻkonlar narxi, jonli statistika | `/` → `frontend/landing.html` |
-| Inspektor paneli | navbat, narx zinapoyasi, Tasdiqlash/Rad etish, PDF | `/panel/` |
-| Belgilash | koʻr-koʻrona baholash, AI belgilarini inson tekshirishi | `/panel/label.html?from=claude` |
-| Telegram-bot | status, sabablar, narxlar, “Shikoyat yuborish” | @fairprice_ai_bot |
-| PDF-bayonnoma | A4, SHA-256, qonun bandi, imzo joyi | `backend/app/templates/protocol.html` |
-| Pitch | 10/12 slayd, real raqamlar, QR | `pitch/index.html` |
-| Zaxira video | 71 s demo | `pitch/record_demo.py` (fayl Temurbek Desktop'ida) |
+| Demo ma'lumot va API | 10 tovar, 6 to'qima do'kon, 31 kunlik tarix, 7 ssenariy; `/demo/products`, `/basket`, `/notices`, `/violations`, `/cartels`, `/commissions`, `/index` | `demodata/`, `backend/app/demo.py`, `ml/notices.py` |
+| Xaridor va Qo'mita sahifalari | ishlayapti, rasmlar bor | `frontend/consumer/`, `frontend/regulator/` |
+| Demo PDF-bayonnoma | `/demo/violations/{id}/protocol.pdf` | `backend/app/demo_protocol.py` |
+| Real Uzum qismi (zaxira) | yig'uvchi (Temurbek Mac'ida), `/panel/`, `/check`, `/sellers/{id}`, `/index`, PDF, bot, qo'lda belgilash | `collector/`, `backend/app/`, `bot/` |
+| Aniqlash qatlamlari | A (30 kunlik qoida), B (bozor), C (sotuvchi statistikasi, qoidaga asoslangan), D (narx sakrashi, tarix kerak: 12+ snapshot, 48+ soat), E (muddatli to'lov, INFO), F (tanqislik) | `ml/` |
+| Trusted maydonlar | seller_id, sku_id, terms, chegirma boshlanishi va to'liqlik bayroqlari snapshotda saqlanadi | `ml/trusted.py`, `collector/store.py` |
+| Pitch | Xaridor + Qo'mita g'oyasi, 5 va 7 daqiqalik nutq | `pitch/index.html`, `docs/PITCH_SCRIPT.md` |
 
-Real raqamlar (2-dek): ~1 900 tovar, ~2 900 snapshot, 84% kartochkada chizilgan narx, **57 SIGNAL**,
-aniqlik **precision 91% / recall 91%** (100 ta kartochka AI yordamida, statusni koʻrmasdan belgilangan).
-Hozir hammasi Temurbek Mac'ida ishlayapti (Cloudflare tunnel) — doimiy server hali yoʻq.
+Real raqamlar manbasi: `/stats` va `/metrics` (2-dek kechqurun: 2 242 tovar, 4 706 snapshot, 74 SIGNAL). Aniqlik (precision 91%, recall ~89%) faqat 59 ta kartochka bo'yicha, ularni AI belgilagan: **qo'lda tasdiqlanmagan**, "tasdiqlangan" deb aytilmaydi.
 
-## 2. Top-1 uchun nima qilish kerak
+## 3. Infratuzilma (muhim)
+- Uzum Azure IP'sini bloklaydi (Cloudflare 403): serverda collector **to'xtatilgan**, narxlarni faqat Temurbek Mac'i yig'adi (`docs/deploy.md`).
+- `/check` serverda: bazadagi tovar uchun keshdan javob (`source: cache`), yangi havola uchun tez 503.
+- Bot (@fairprice_ai_bot) hozir Temurbek Mac'ida ishlaydi.
+- Baza: real bazaga demo ma'lumot aralashmaydi; dump `pg_restore` bilan ko'chirilgan (2 242 tovar).
 
-| # | Ish | Kim | Nega |
-|---|---|---|---|
-| 1 | Azure'ga doimiy deploy + domen — **server ishga tushdi 2 dek 13:36** (db, api, collector, caddy; `/health` ok). Qoldi: DNS nomi + HTTPS tekshiruvi, Temurbek bazasini koʻchirish (`pg_dump`), botni bitta joyga olish, kollektor jurnali | Muhammadshahzod | Mac oʻchsa demo toʻxtaydi, QR oʻzgaradi |
-| 2 | D qatlam (narxni koʻtar-tushir) va A qatlam FAKT'i real tarixda; ablyatsiya jadvali | Umarxoʻja | FAKT hozir 0; “Texnika va AI” = 30 ball |
-| 3 | C qatlam: sotuvchi tahlili, `/sellers/{id}` | Codex | “AI qayerda?” savoliga kuchli javob |
-| 4 | “Halol chegirmalar indeksi” `/index` | Codex | Innovatsiya, rahbariyat uchun bitta raqam |
-| 5 | Demo 3 marta mashq, proyektor/telefonda sayqallash | Asomiddin | Sahnada xato boʻlmasin |
-| 6 | 20+ kartochkani oʻzi belgilash, MENTOR_NOTES, pitch mashqi | Temurbek | Inson tekshiruvi + 10 ball + taqdimot |
-| 7 | Finaldan oldin raqamlarni va QR'ni yangilash | Temurbek + Claude | Tun boʻyi yigʻilgan tarix |
+## 4. Qolgan ishlar (3-dek 12:00 gacha)
+- Antigravity: sahifalarni sayqallash (`ag/demo-polish`), do'kon prays-listini import qilish (`ag/demo-import`): `docs/antigravity/task6`, `task7`.
+- Umarxo'ja: `ml/notices.py` ni kuchaytirish, tavsiya matni, ablyatsiya (`docs/metrics.md`) real belgilangan kartochkalar bilan.
+- Temurbek: mentor ismi va sanalarini to'ldirish, QR yangilash, demo mashq (3 marta), qo'lda belgilash, collector tirik.
+- Kapitan: PR'larni ko'rish va merge, freeze 12:00, kod-freeze 14:00. Sahnada demoni kim boshqarishini hal qilish.
 
-Demo kuni: telefon hotspot zaxirada, zaxira video tayyor, havolalar oldindan ochiq tablarda.
-Hakam savollariga javoblar: `docs/TOP1.md`.
-
-## 3. Qoidalar (hamma uchun)
-- API formatini buzma — faqat yangi maydon/endpoint. DB oʻzgarishi faqat additive.
-- Raqam oʻylab topma: slaydga faqat bazadan yoki `/metrics` dan olingan raqam.
-- `.env`, tokenlarni hech qachon commit qilma. Har ish — alohida branch + PR, `pytest -q` oʻtsin.
-- Izohlar ruscha, foydalanuvchi matni oʻzbekcha (lotin).
-
-## 4. Yakuniy holat (2-dek, kechqurun)
-
-**Ishlaydi:** doimiy sayt https://fairprice.indiasouthcentral.cloudapp.azure.com/ (`/`, `/panel/`, `/panel/label.html`),
-Telegram-bot, PDF, indeks (`/index`), sotuvchi sahifasi (`/sellers/{id}`), D qatlam (48 soat tarixdan keyin), ablyatsiya skripti.
-Testlar: 90 ta, hammasi oʻtadi. Pitch QR — Azure domeniga.
-
-**Muhim cheklov:** Uzum Azure serverni bloklagan. Shuning uchun:
-- narx yigʻish faqat Temurbek Mac'idan ketadi (collector + caffeinate) — Mac'ni oʻchirmang;
-- serverda `/check` Uzum'ni ochа olmasa, bazadagi oxirgi tahlilni koʻrsatadi (sariq ogohlantirish bilan);
-  bazada yoʻq tovar uchun — 503 “Uzum hozir bu serverdan ochilmayapti”.
-- Demoda jonli tekshiruv uchun bazadagi tovarlardan foydalaning (saytdagi “Misol” havolalari bazada bor).
-
-**Finaldan oldin (4-dek ertalab):**
-1. Temurbek: yangi dump → Shaxzod: `pg_restore` + `python -m ml.build_cases` (server bazasi yangilanadi).
-2. Shaxzod: `git pull && docker compose up -d --build` (oxirgi kod: cache fallback, indeks).
-3. Pitch'dagi “Real natijalar” raqamlarini yangilash (Claude).
-4. Inson belgilari (`/panel/label.html?from=claude`) → `python -m ml.ablation` → `docs/metrics.md`.
-5. MENTOR_NOTES, pitch mashqi, zaxira video (`pitch/record_demo.py`).
+## 5. Qoidalar
+- API formatini buzma: faqat yangi maydon/endpoint. DB o'zgarishi faqat additive.
+- Raqam o'ylab topma: faqat bazadan, `/stats`, `/metrics` yoki "namoyish ma'lumoti" deb belgilangan.
+- `.env`, tokenlar, `.pem` kalitlar hech qachon commit qilinmaydi. Hakatondan keyin serverdagi kalitni almashtirish kerak.
+- Har ish alohida branch + PR, `pytest -q` o'tsin. Merge faqat kapitan "ha" deganidan keyin.
