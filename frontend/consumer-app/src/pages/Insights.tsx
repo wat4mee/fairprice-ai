@@ -54,11 +54,11 @@ export default function Insights() {
         {note('price_index')}</section>
       <section><h2>{t('ins.trend')}</h2><Trend data={d.trend} />{note('trend')}</section>
       <section><h2>{t('ins.store_risk')}</h2><Bars items={d.store_risk.slice(0,5).map(r => ({label:r.name,value:r.share_pct}))} suffix="%" />
-        {note('store_risk')}<details><summary>{t('ins.table')}</summary><table><thead><tr>{['rank','store','signals','offers','share'].map(k => <th scope="col" key={k}>{t(`ins.${k}` as Key)}</th>)}</tr></thead>
-          <tbody>{d.store_risk.map(r => <tr key={r.store_id}><td>{r.rank}</td><th scope="row">{r.name}</th><td>{r.signals}</td><td>{r.offers}</td><td>{r.share_pct}%</td></tr>)}</tbody></table></details></section>
+        {note('store_risk')}<details><summary>{t('ins.table')}</summary><div className="table-scroll" tabIndex={0}><table><thead><tr>{['rank','store','signals','offers','share'].map(k => <th scope="col" key={k}>{t(`ins.${k}` as Key)}</th>)}</tr></thead>
+          <tbody>{d.store_risk.map(r => <tr key={r.store_id}><td>{r.rank}</td><th scope="row">{r.name}</th><td>{r.signals}</td><td>{r.offers}</td><td>{r.share_pct}%</td></tr>)}</tbody></table></div></details></section>
       <section><h2>{t('ins.kinds')}</h2><Bars items={d.kinds.map(r => ({label:t(`kind.${r.code}` as Key),value:r.count}))} />{note('kinds')}</section>
-      <section><h2>{t('ins.commissions')}</h2><table><thead><tr><th scope="col">{t('ins.store')}</th><th scope="col">{t('ins.first')}</th><th scope="col">{t('ins.last')}</th></tr></thead>
-        <tbody>{d.commissions.map(r => <tr key={r.name}><th scope="row">{r.name}</th><td>{r.history[0].rate}%</td><td>{r.history[r.history.length-1].rate}%</td></tr>)}</tbody></table>{note('commissions')}</section>
+      <section><h2>{t('ins.commissions')}</h2><div className="table-scroll" tabIndex={0}><table><thead><tr><th scope="col">{t('ins.store')}</th><th scope="col">{t('ins.first')}</th><th scope="col">{t('ins.last')}</th></tr></thead>
+        <tbody>{d.commissions.map(r => <tr key={r.name}><th scope="row">{r.name}</th><td>{r.history[0].rate}%</td><td>{r.history[r.history.length-1].rate}%</td></tr>)}</tbody></table></div>{note('commissions')}</section>
       <section><h2>{t('drivers.title')}</h2><p>{t('drivers.summary', {n:d.drivers_summary.observed})}</p>
         <ul className="driver-links">{d.drivers_summary.examples.map(r => {
           const [pid,sid] = r.offer_id.split('|')
