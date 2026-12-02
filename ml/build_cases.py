@@ -11,6 +11,7 @@ from psycopg.types.json import Jsonb
 
 from collector.store import connect, get_snapshots
 from ml.analyze import analyze
+from ml.sellers import seller_stats
 from ml.trusted import trusted_confirmation
 
 log = logging.getLogger("ml.build_cases")
@@ -58,6 +59,7 @@ def build(conn=None) -> dict[str, int]:
               AND EXISTS (SELECT 1 FROM snapshots s WHERE s.product_id = p.id)""").fetchall()
     conn.execute("DELETE FROM cases WHERE product_id IN (SELECT id FROM products WHERE store <> 'uzum')")
     counts: dict[str, int] = {}
+    seller_cache: dict[str, dict] = {}
     for p in products:
         snaps = get_snapshots(conn, p["id"])
         mrows = conn.execute(
@@ -76,7 +78,12 @@ def build(conn=None) -> dict[str, int]:
         if official and official["offers"] and official["memory_gb"]:  # без памяти — только справочно
             market = market + [o["price"] for o in official["offers"]]
         started, start_ok, hist_ok = trusted_confirmation(snaps)  # из сохранённых полей снимка
+        sid = p.get("seller_id")
+        if sid and sid not in seller_cache:
+            seller_cache[sid] = seller_stats(conn, sid)
+        s_stats = seller_cache.get(sid) if sid else None
         result = analyze(snaps, shown_discount_pct=_shown_pct(snaps[-1]), market_prices=robust_market(market),
+                         seller_stats=s_stats,
                          discount_started_at=started, discount_start_confirmed=start_ok,
                          history_complete_confirmed=hist_ok)
         row = conn.execute("SELECT id FROM cases WHERE product_id = %s ORDER BY created_at DESC LIMIT 1",
