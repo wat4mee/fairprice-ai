@@ -228,7 +228,7 @@ async function loadStats() {
     if (idx && idx.score != null) {
       $("fairIdx").innerHTML = `<div class="l">Halol chegirmalar indeksi</div>
         <div class="v num">${Math.round(idx.score)}<span style="font-size:15px;color:var(--muted)">/100</span></div>
-        <div class="s">${idx.by_category?.length ? esc(idx.by_category[0].category) + ": " + Math.round(idx.by_category[0].score) + "%" : "Uzum boʻyicha"}</div>`;
+        <div class="s">${idx.cases} ta solishtirilgan kartochka</div>`;
     }
   } catch {}
   try {  // precision/recall по ручной разметке (/metrics)

@@ -25,7 +25,7 @@ class _FakeIndexConn:
         if "FROM cases c JOIN products p" in q:
             return _FakeResult([
                 r for r in self._rows
-                if r.get("store", "uzum") == "uzum" and r.get("status") in ("NORMAL", "SIGNAL", "FACT")
+                if r.get("store", "uzum") == "uzum"
             ])
         raise AssertionError(f"Unexpected SQL: {q}")
 
@@ -33,44 +33,45 @@ class _FakeIndexConn:
         return None
 
 
-def test_compute_fair_index_formula_and_filters():
+OFF = {"memory_gb": 128, "offers": [{"price": 100}, {"price": 110}]}
+MKT = {"matches": 5, "max": 120}
+
+
+def test_compute_fair_index_market_based():
     rows = [
-        # smartphones: 1 NORMAL, 1 FACT (с old) -> 50.0%
-        {"category": "smartphones", "status": "NORMAL", "prices": {"current": 100, "old": 120}},
-        {"category": "smartphones", "status": "FACT", "prices": {"current": 100, "old": 150}},
-        # без зачёркнутой цены — не учитывается
-        {"category": "smartphones", "status": "NORMAL", "prices": {"current": 100, "old": None}},
-        {"category": "smartphones", "status": "NORMAL", "prices": {"current": 100, "old": 0}},
-        # INSUFFICIENT_DATA — не учитывается
+        # smartphones: old 115 <= 120*1.05 -> halol; old 200 -> soxta => 50.0
+        {"category": "smartphones", "status": "INSUFFICIENT_DATA", "prices": {"current": 100, "old": 115}, "market": MKT},
+        {"category": "smartphones", "status": "SIGNAL", "prices": {"current": 100, "old": 200}, "market": MKT},
+        # без зачёркнутой цены / без рынка — не учитываются
+        {"category": "smartphones", "status": "NORMAL", "prices": {"current": 100, "old": None}, "market": MKT},
         {"category": "smartphones", "status": "INSUFFICIENT_DATA", "prices": {"current": 100, "old": 130}},
-        # laptops: 2 NORMAL, 1 SIGNAL -> 66.7%
-        {"category": "laptops", "status": "NORMAL", "prices": {"current": 500, "old": 600}},
-        {"category": "laptops", "status": "NORMAL", "prices": {"current": 500, "old": 600}},
-        {"category": "laptops", "status": "SIGNAL", "prices": {"current": 500, "old": 700}},
+        {"category": "smartphones", "status": "INSUFFICIENT_DATA", "prices": {"current": 100, "old": 130},
+         "market": {"matches": 2, "max": 500}},
+        # официальные цены (память известна): 115 <= 110*1.05=115.5 -> halol
+        {"category": "laptops", "status": "INSUFFICIENT_DATA", "prices": {"current": 90, "old": 115}, "official_offers": OFF},
+        # память неизвестна — официальные не учитываются
+        {"category": "laptops", "status": "INSUFFICIENT_DATA", "prices": {"current": 90, "old": 300},
+         "official_offers": {"memory_gb": None, "offers": [{"price": 100}]}},
     ]
     res = compute_fair_index(rows)
-    # Всего учтено: 3 NORMAL из 5 -> 60.0
-    assert res["score"] == 60.0
-    assert "100 * NORMAL / (NORMAL + SIGNAL + FACT)" in res["formula"]
+    assert res["score"] == 66.7 and res["cases"] == 3
     assert res["by_category"] == [
-        {"category": "laptops", "score": 66.7, "cases": 3},
         {"category": "smartphones", "score": 50.0, "cases": 2},
+        {"category": "laptops", "score": 100.0, "cases": 1},
     ]
 
 
 def test_compute_fair_index_empty():
     res = compute_fair_index([])
-    assert res["score"] == 0.0
-    assert res["by_category"] == []
-    assert "INSUFFICIENT_DATA" in res["formula"]
+    assert res["score"] is None and res["cases"] == 0 and res["by_category"] == []
+    assert "Halol" in res["formula"]
 
 
 def test_http_get_index(monkeypatch):
     rows = [
-        {"store": "uzum", "category": "smartphones", "status": "NORMAL", "prices": {"current": 100, "old": 120}},
-        {"store": "uzum", "category": "smartphones", "status": "SIGNAL", "prices": {"current": 100, "old": 150}},
-        {"store": "uzum", "category": "smartphones", "status": "INSUFFICIENT_DATA", "prices": {"current": 100, "old": 150}},
-        {"store": "asaxiy", "category": "smartphones", "status": "NORMAL", "prices": {"current": 100, "old": 120}},
+        {"store": "uzum", "category": "smartphones", "status": "INSUFFICIENT_DATA", "prices": {"current": 100, "old": 110}, "market": MKT},
+        {"store": "uzum", "category": "smartphones", "status": "SIGNAL", "prices": {"current": 100, "old": 150}, "market": MKT},
+        {"store": "asaxiy", "category": "smartphones", "status": "NORMAL", "prices": {"current": 100, "old": 120}, "market": MKT},
     ]
     conn = _FakeIndexConn(rows)
     fake_store = types.ModuleType("collector.store")
@@ -84,4 +85,3 @@ def test_http_get_index(monkeypatch):
     body = resp.json()
     assert body["score"] == 50.0
     assert body["by_category"] == [{"category": "smartphones", "score": 50.0, "cases": 2}]
-    assert "formula" in body

@@ -274,3 +274,35 @@ def test_http_check_same_sku_twice_observes_transition(monkeypatch):
     assert reason["evidence"]["pre_discount_min_snapshot_id"] == "1"
     assert reason["evidence"]["pre_discount_min"] == 1000
     assert result["coverage"]["D"]["status"] == "INSUFFICIENT_DATA"
+
+def _check_with_failure(monkeypatch, exc):
+    fixture = json.loads((FIXTURES / "check_single_snapshot_iphone.json").read_text(encoding="utf-8"))
+    _install_io_stubs(monkeypatch, fixture)
+
+    async def boom(_url: str) -> dict:
+        raise exc
+
+    sys.modules["collector.browser"].collect_product = boom
+    return TestClient(app_main.app).post("/check", json={"url": fixture["request_url"]})
+
+
+def test_http_check_uzum_blocked_returns_fast_503(monkeypatch):
+    from collector.parsers import UzumBlocked
+    resp = _check_with_failure(monkeypatch, UzumBlocked("HTTP 403"))
+    assert resp.status_code == 503
+    assert "Uzum hozir bu serverdan ochilmayapti" in resp.json()["detail"]
+
+
+def test_http_check_timeout_returns_504(monkeypatch):
+    import asyncio
+    monkeypatch.setattr(app_main, "CHECK_TIMEOUT_S", 0.05)
+
+    async def slow(_url: str) -> dict:
+        await asyncio.sleep(1)
+        return {}
+
+    fixture = json.loads((FIXTURES / "check_single_snapshot_iphone.json").read_text(encoding="utf-8"))
+    _install_io_stubs(monkeypatch, fixture)
+    sys.modules["collector.browser"].collect_product = slow
+    resp = TestClient(app_main.app).post("/check", json={"url": fixture["request_url"]})
+    assert resp.status_code == 504
