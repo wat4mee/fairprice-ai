@@ -14,6 +14,8 @@ export const en: Record<Key, string> = {
   'home.tour.title': 'Demo: “Yashil Vodiy” chocolate',
   'home.tour.sub': 'Cheapest offer, a real promo, a fake promo and an overpriced offer — in one place',
   'home.categories': 'Categories',
+  'home.popular': 'Popular products',
+  'home.seeAll': 'See all',
   'home.deals': 'Verified deals today',
   'cat.stats': '{n} products · {m} offers',
 
