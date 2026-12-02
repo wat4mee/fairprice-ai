@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: fairprice
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fairprice}
+      POSTGRES_DB: fairprice
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fairprice"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://fairprice:${POSTGRES_PASSWORD:-fairprice}@db:5432/fairprice
+    ports: ["8000:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  collector:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://fairprice:${POSTGRES_PASSWORD:-fairprice}@db:5432/fairprice
+    command: ["python", "-m", "collector.run", "--every", "90", "--loads", "3"]
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+
+  bot:
+    build: .
+    env_file: .env
+    environment:
+      API_URL: http://api:8000
+    command: ["python", "-m", "bot.bot"]
+    depends_on: [api]
+    restart: unless-stopped
+    profiles: ["bot"]   # запускается командой: docker compose --profile bot up -d
+
+volumes:
+  pgdata:

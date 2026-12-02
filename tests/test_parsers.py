@@ -1,0 +1,60 @@
+from collector.parsers import (clean_title, parse_product_text, parse_product_url,
+                               parse_search_response, sha256_of)
+
+# Реальный текст со страницы товара Uzum (2 декабря 2026), фрагмент document.body.innerText.
+PRODUCT_TEXT = (
+    "📲 SIM: SIM+eSim\n🛡️ Korpus: titan tashqi ramka\n\n\n\n\n"
+    "12 399 000\n so'm\n18 500 000\n \n3 oy\n6 oy\n12 oy\n24 oy\n"
+    "4 628 960 so'm\n× 3 oy\n1 klikda xarid qilish\nSavatga qoʻshish\nIndinga yetkazib beramiz\n"
+    "98 dona xarid qilish mumkin\n95 kishining savatida\nYetkazish\n"
+)
+PRODUCT_TITLE = ("Apple iPhone 15 Pro / 15 Pro Max smartfoni, SIM+eSIM, IMEI ro‘yxatga olingan, "
+                 "faollashtirilmagan 12399000 so'mga 33% chegirma bilan. Uzum Market")
+
+# Структура ответа MakeSearch_ItemsAndFilters (поля как в реальном ответе 2 декабря 2026).
+SEARCH_PAYLOAD = {"data": {"makeSearch": {"total": 232, "items": [
+    {"catalogCard": {
+        "discovery": {"id": 6895052, "productId": 3619599, "title": "Smartfon Apple iPhone 13, 6,1″",
+                      "priceBlock": {"sellPrice": {"amount": 6599990}, "fullPrice": {"amount": 7299990},
+                                     "sellerPrice": {"amount": 6599990}, "finalPrice": None},
+                      "feedback": {"quantity": 0, "rating": 0}, "defaultSkuId": 13936792},
+        "installmentPrice": {"priceBlock": {"text": "467 499 so'mdan"}}}},
+    {"catalogCard": {
+        "discovery": {"id": 1, "productId": 2, "title": "Без скидки",
+                      "priceBlock": {"sellPrice": {"amount": 1000}, "fullPrice": None},
+                      "feedback": {}, "defaultSkuId": 3}}},
+]}}}
+
+
+def test_product_text():
+    r = parse_product_text(PRODUCT_TEXT, PRODUCT_TITLE)
+    assert r["price"] == 12_399_000
+    assert r["old_price"] == 18_500_000
+    assert r["shown_discount_pct"] == 33
+    assert r["installment_monthly"] == 4_628_960
+    assert r["installment_months"] == 3
+    assert r["stock_left"] == 98
+    assert r["in_carts"] == 95
+
+
+def test_clean_title():
+    assert clean_title(PRODUCT_TITLE).endswith("faollashtirilmagan")
+
+
+def test_search_payload():
+    cards = parse_search_response(SEARCH_PAYLOAD)
+    assert len(cards) == 2
+    c = cards[0]
+    assert c["id"] == "uzum:13936792"
+    assert c["price"] == 6_599_990 and c["old_price"] == 7_299_990
+    assert c["installment_monthly_from"] == 467_499
+    assert cards[1]["old_price"] is None
+
+
+def test_product_url():
+    assert parse_product_url("https://uzum.uz/uz/product/apple-iphone-15-3431729?skuId=13365235") == ("3431729", "13365235")
+    assert parse_product_url("https://uzum.uz/uz/product/apple-iphone-15-3431729") == ("3431729", None)
+
+
+def test_sha_stable():
+    assert sha256_of({"a": 1, "b": 2}) == sha256_of({"b": 2, "a": 1})
