@@ -1,0 +1,64 @@
+{
+  "case_id": "c_1",
+  "product": {
+    "title": "Test Smartphone (anonymized single-snapshot fixture)",
+    "store": "uzum",
+    "url": "https://uzum.uz/uz/product/test-smartphone-000001?skuId=100001",
+    "category": null
+  },
+  "seller": {
+    "id": "uzum:max007",
+    "name": "MAXPOWER",
+    "on_platform_since": "2024-05-05",
+    "rating": 4.8,
+    "orders": 8049
+  },
+  "status": "INSUFFICIENT_DATA",
+  "coverage": {
+    "days_observed": 0.0,
+    "days_required": 30,
+    "snapshots": 1
+  },
+  "reasons": [
+    {
+      "layer": "E",
+      "code": "INSTALLMENT_MARKUP",
+      "severity": "INFO",
+      "text": "Muddatli to'lovning ma'lum to'lovlar yig'indisi: 4 628 960 × 3 oy = 13 886 880 so'm, oddiy narxdan +1 487 880 so'm (+12%). Boshlang'ich to'lov, majburiy komissiya, shartnoma shartlari va '0%' da'vosi noma'lum (bu to'liq qiymat emas) — farq o'zi yakuniy holatni o'zgartirmaydi.",
+      "evidence": {
+        "monthly": 4628960,
+        "months": 3,
+        "total": 13886880,
+        "known_payments_sum": 13886880,
+        "is_full_cost": false,
+        "price": 12399000,
+        "base_price_type": "regular",
+        "overpay": 1487880,
+        "overpay_pct": 12.0,
+        "terms_complete": false,
+        "missing_terms": [
+          "down_payment",
+          "fees",
+          "contract_terms",
+          "zero_pct_claimed"
+        ],
+        "affects_status": false
+      }
+    }
+  ],
+  "market": {
+    "min": null,
+    "median": null,
+    "max": null,
+    "matches": 0
+  },
+  "prices": {
+    "current": 12399000,
+    "old": 18500000,
+    "card": null,
+    "shown_discount_pct": 33
+  },
+  "summary_uz": "Xulosa uchun ma'lumot yetarli emas. Kuzatildi: 0.0 kun / 30. Muddatli to'lovning ma'lum to'lovlar yig'indisi: 4 628 960 × 3 oy = 13 886 880 so'm, oddiy narxdan +1 487 880 so'm (+12%). Boshlang'ich to'lov, majburiy komissiya, shartnoma shartlari va '0%' da'vosi noma'lum (bu to'liq qiymat emas) — farq o'zi yakuniy holatni o'zgartirmaydi.",
+  "protocol_url": "/cases/c_1/protocol.pdf",
+  "_note": "MOCK: реальный формат ответа после ML-патча (E = INFO, status = INSUFFICIENT_DATA); данные карточки Uzum от 2 декабря"
+}

@@ -36,7 +36,7 @@
 | B | `OLD_ABOVE_MARKET_MAX`, `OLD_ABOVE_MARKET_MEDIAN` | SIGNAL |
 | C | `SELLER_ALWAYS_DISCOUNT`, `SELLER_SAME_MARKUP` | SIGNAL |
 | D | (TODO Umarxo'ja: скачки цены, ruptures) | FACT / SIGNAL |
-| E | `INSTALLMENT_MARKUP` | FACT |
+| E | `INSTALLMENT_MARKUP` | **INFO** (справочно: `evidence.affects_status=false`, статус не меняет, в жалобу не идёт; при `is_full_cost=false` сумма — это «известные платежи», не полная стоимость) |
 | F | `STOCK_FROZEN`, `CARTS_FROZEN` | SIGNAL |
 
 ## Остальные эндпоинты
@@ -54,3 +54,6 @@
 ## PDF-протокол — поля
 
 Номер кейса, дата и время (UTC), ссылка на товар, продавец, текущая цена, заявленная старая цена, показанный %, рынок (min / median / max), статус, причины, покрытие («kuzatildi: N kun / 30»), график цены, пункт правил, SHA-256 снимка (`snapshots.sha256`), место для подписи инспектора.
+
+
+**Уровни причин:** `FACT`, `SIGNAL`, `INFO`. `INFO` — нейтральный справочный блок (не красный и не оранжевый), не влияет на `status`.
