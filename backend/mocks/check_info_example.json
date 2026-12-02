@@ -17,7 +17,15 @@
   "coverage": {
     "days_observed": 0.0,
     "days_required": 30,
-    "snapshots": 1
+    "snapshots": 1,
+    "D": {
+      "status": "INSUFFICIENT_DATA",
+      "reason": "UNCONFIRMED_START",
+      "snapshots": 0,
+      "hours_observed": 0.0,
+      "required_snapshots": 12,
+      "required_hours": 48
+    }
   },
   "reasons": [
     {

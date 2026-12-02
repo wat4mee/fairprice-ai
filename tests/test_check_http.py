@@ -70,6 +70,7 @@ class _FakeConn:
 def _install_io_stubs(monkeypatch, fixture: dict) -> _FakeConn:
     conn = _FakeConn()
     page = fixture["collected_page"]
+    trusted = fixture.get("derive_trusted", False)
 
     # Инициализируем существующие снимки строго полями db/schema.sql (без неподключённых ML-полей).
     for row in fixture.get("existing_snapshots", []):
@@ -127,6 +128,18 @@ def _install_io_stubs(monkeypatch, fixture: dict) -> _FakeConn:
             "raw_json": raw,
             "sha256": digest,
         })
+        if trusted:
+            from ml.analyze import _parse_ts
+            from ml.trusted import TERMS_CASH, derive_trusted_fields
+            from collector.parsers import parse_product_url
+
+            row = conn.snapshots[-1]
+            seller_id = (s.get("seller") or {}).get("id")
+            sku_id = parse_product_url(s["url"])[1]
+            row.update(seller_id=seller_id, sku_id=sku_id, terms=TERMS_CASH)
+            row.update(derive_trusted_fields(
+                conn.snapshots[:-1], _parse_ts(s["ts"]), s["price"], s.get("old_price"), seller_id, sku_id,
+            ))
         return digest
 
     def get_snapshots(_conn, product_id: str) -> list[dict]:
@@ -175,7 +188,8 @@ def test_http_check_single_snapshot_iphone_returns_insufficient_and_e_info(monke
 
     assert body["case_id"] == "c_1"
     assert body["status"] == "INSUFFICIENT_DATA"
-    assert body["coverage"] == {"days_observed": 0.0, "days_required": 30, "snapshots": 1}
+    assert body["coverage"]["D"]["reason"] == "UNKNOWN_OFFER"
+    assert {k: v for k, v in body["coverage"].items() if k != "D"} == {"days_observed": 0.0, "days_required": 30, "snapshots": 1}
     assert body["market"] == {"min": None, "median": None, "max": None, "matches": 0}
     assert body["prices"] == {
         "current": 12_399_000,
@@ -198,7 +212,7 @@ def test_http_check_single_snapshot_iphone_returns_insufficient_and_e_info(monke
     assert conn.cases[0]["status"] == "INSUFFICIENT_DATA"
 
 
-def test_http_check_current_handler_gap_for_historical_fact(monkeypatch):
+def test_http_check_legacy_history_is_not_evidence(monkeypatch):
     fixture = json.loads((FIXTURES / "check_synthetic_historical_fact.json").read_text(encoding="utf-8"))
     _install_io_stubs(monkeypatch, fixture)
 
@@ -207,10 +221,10 @@ def test_http_check_current_handler_gap_for_historical_fact(monkeypatch):
     assert resp.status_code == 200
     body = resp.json()
 
-    # Ожидаемый разрыв текущего backend/store: seller_id, sku_id, terms, discount_started_at
-    # и discount_start_confirmed пока не сохраняются и не передаются в analyze().
+    # Исторический снимок до PR #7 не содержит доверенных полей; не дополняем его задним числом.
     assert body["status"] == "INSUFFICIENT_DATA"
-    assert body["coverage"] == {"days_observed": 17.0, "days_required": 30, "snapshots": 2}
+    assert body["coverage"]["D"]["reason"] == "UNKNOWN_OFFER"
+    assert {k: v for k, v in body["coverage"].items() if k != "D"} == {"days_observed": 17.0, "days_required": 30, "snapshots": 2}
     assert body["reasons"] == []
 
 
@@ -223,8 +237,9 @@ def test_http_check_mixed_current_handler_no_false_fact_from_e(monkeypatch):
     assert resp.status_code == 200
     body = resp.json()
 
-    assert body["coverage"] == {"days_observed": 17.0, "days_required": 30, "snapshots": 2}
-    # Текущий backend ещё не хранит поля для слоя A, а слой E (INFO) не повышает статус до FACT.
+    assert body["coverage"]["D"]["reason"] == "UNKNOWN_OFFER"
+    assert {k: v for k, v in body["coverage"].items() if k != "D"} == {"days_observed": 17.0, "days_required": 30, "snapshots": 2}
+    # Без подтверждённых полей снимка слой E (INFO) не повышает статус до FACT.
     assert body["status"] == "INSUFFICIENT_DATA"
     assert len(body["reasons"]) == 1
     e_reason = body["reasons"][0]
@@ -234,3 +249,28 @@ def test_http_check_mixed_current_handler_no_false_fact_from_e(monkeypatch):
     assert e_reason["evidence"]["affects_status"] is False
     assert e_reason["evidence"]["known_payments_sum"] == 4_468_800
     assert e_reason["evidence"]["is_full_cost"] is False
+
+
+
+def test_http_check_same_sku_twice_observes_transition(monkeypatch):
+    fixture = json.loads((FIXTURES / "check_single_snapshot_iphone.json").read_text(encoding="utf-8"))
+    fixture["derive_trusted"] = True
+    page = fixture["collected_page"]
+    page.update(ts="2026-12-02T08:30:00Z", seller={"id": "uzum:test", "name": "Test seller"},
+                price=1000, old_price=None, shown_discount_pct=None,
+                installment_monthly=None, installment_months=None)
+    _install_io_stubs(monkeypatch, fixture)
+    client = TestClient(app_main.app)
+    request = {"url": fixture["request_url"], "discount_start_confirmed": True}
+    first = client.post("/check", json=request)
+    assert first.status_code == 200
+    assert not any(r["code"] == "OLD_ABOVE_PRE_DISCOUNT_MIN" for r in first.json()["reasons"])
+    page.update(ts="2026-12-02T09:30:00Z", price=950, old_price=1100)
+    second = client.post("/check", json=request)
+    assert second.status_code == 200
+    result = second.json()
+    reason, = result["reasons"]
+    assert (result["status"], reason["code"]) == ("FACT", "OLD_ABOVE_PRE_DISCOUNT_MIN")
+    assert reason["evidence"]["pre_discount_min_snapshot_id"] == "1"
+    assert reason["evidence"]["pre_discount_min"] == 1000
+    assert result["coverage"]["D"]["status"] == "INSUFFICIENT_DATA"

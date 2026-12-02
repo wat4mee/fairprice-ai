@@ -17,7 +17,7 @@
   "status": "FACT | SIGNAL | INSUFFICIENT_DATA | NORMAL",
   "coverage": {"days_observed": 0.0, "days_required": 30, "snapshots": 1},
   "reasons": [
-    {"layer": "E", "code": "INSTALLMENT_MARKUP", "severity": "FACT",
+    {"layer": "E", "code": "INSTALLMENT_MARKUP", "severity": "INFO",
      "text": "Muddatli to'lov: 4 628 960 × 3 oy = 13 886 880 so'm — narxdan 1 487 880 so'm (12.0%) qimmat...",
      "evidence": {"monthly": 4628960, "months": 3, "total": 13886880, "price": 12399000, "overpay": 1487880, "overpay_pct": 12.0}}
   ],
@@ -35,7 +35,7 @@
 | A | `NO_REAL_DISCOUNT`, `PCT_MISMATCH`, `OLD_ABOVE_PRE_DISCOUNT_MIN` | FACT |
 | B | `OLD_ABOVE_MARKET_MAX`, `OLD_ABOVE_MARKET_MEDIAN` | SIGNAL |
 | C | `SELLER_ALWAYS_DISCOUNT`, `SELLER_SAME_MARKUP` | SIGNAL |
-| D | (TODO Umarxo'ja: скачки цены, ruptures) | FACT / SIGNAL |
+| D | `PRICE_SPIKE_BEFORE_DISCOUNT` | SIGNAL |
 | E | `INSTALLMENT_MARKUP` | **INFO** (справочно: `evidence.affects_status=false`, статус не меняет, в жалобу не идёт; при `is_full_cost=false` сумма — это «известные платежи», не полная стоимость) |
 | F | `STOCK_FROZEN`, `CARTS_FROZEN` | SIGNAL |
 
@@ -57,3 +57,21 @@
 
 
 **Уровни причин:** `FACT`, `SIGNAL`, `INFO`. `INFO` — нейтральный справочный блок (не красный и не оранжевый), не влияет на `status`.
+
+### Покрытие D (скачок обычной цены)
+
+Необязательное поле `coverage.D` для ответов анализатора. Объект содержит:
+`status` (`EVALUATED` или `INSUFFICIENT_DATA`), `reason` (nullable),
+`snapshots`, `hours_observed`, `required_snapshots`, `required_hours`.
+Причины недоступности: `NO_ACTIVE_DISCOUNT`, `UNCONFIRMED_START`,
+`UNKNOWN_OFFER`, `TOO_FEW_OBSERVATIONS`, `SHORT_HISTORY`, `GAP_IN_HISTORY`,
+`CONFLICTING_OBSERVATIONS`. D не подменяет покрытие A и не меняет статус
+на основании одной лишь нехватки данных. Старые ответы могут не содержать D.
+
+`PRICE_SPIKE_BEFORE_DISCOUNT` отражает устойчивое повышение обычной цены
+с последующим возвратом к прежнему уровню около начала скидки. Это сигнал,
+а не доказательство нарушения. Evidence: `baseline_price`, `peak_price`,
+`after_price`, `increase_pct`, `rise_observed_at`, `fall_observed_at`,
+`discount_observed_at`, `rise_snapshot_id`, `fall_snapshot_id`, `seller_id`,
+`sku_id`, `terms`, `hours_observed`, `snapshots`. Указанные даты — даты
+наблюдений, а не точные даты изменения на площадке.
