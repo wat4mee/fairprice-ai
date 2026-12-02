@@ -63,6 +63,8 @@
   <div class="m">
     <label>Belgilovchi <input id="who" placeholder="ismingiz"></label>
     <div>Siz belgilagan<b class="num" id="mine">0</b></div>
+    <div class="srconly">Tekshirishga qoldi<b class="num" id="left">—</b></div>
+    <div class="srconly">AI bilan kelishuv<b class="num" id="ag">—</b></div>
     <div>Jami belgilangan<b class="num" id="mn">—</b></div>
     <div>Precision<b class="num" id="mp">—</b></div>
     <div>Recall<b class="num" id="mr">—</b></div>
@@ -82,6 +84,7 @@
 </main>
 <script>
 const API = location.origin;
+const SRC = new URLSearchParams(location.search).get("from");  // режим проверки чужой разметки
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fmt = n => n == null ? "—" : Math.round(n).toLocaleString("ru-RU").replace(/[  ,]/g, " ");
@@ -92,9 +95,13 @@ $("who").value = localStorage.fpWho || "";
 $("who").onchange = () => { localStorage.fpWho = $("who").value.trim(); next(); };
 const who = () => $("who").value.trim() || "team";
 $("mine").textContent = mine;
+document.querySelectorAll(".srconly").forEach(e => e.style.display = SRC ? "" : "none");
+if (SRC) document.querySelector(".brand").lastChild.textContent = "FairPrice AI · AI belgilarini tekshirish";
 
 async function metrics() {
-  try { const m = await (await fetch(API + "/metrics")).json();
+  if (SRC) try { const a = await (await fetch(API + `/agreement?a=${encodeURIComponent(SRC)}&b=${encodeURIComponent(who())}`)).json();
+    $("ag").textContent = a.agreement == null ? "—" : Math.round(a.agreement * 100) + "% (" + a.common + ")"; } catch {}
+  try { const m = await (await fetch(API + "/metrics" + (who() !== "team" ? "?labeler=" + encodeURIComponent(who()) : ""))).json();
     $("mn").textContent = m.labeled; $("mp").textContent = m.precision == null ? "—" : Math.round(m.precision * 100) + "%";
     $("mr").textContent = m.recall == null ? "—" : Math.round(m.recall * 100) + "%"; } catch {}
 }
@@ -133,10 +140,11 @@ async function next() {
   $("reveal").className = "reveal";
   $("case").innerHTML = `<div class="empty">Yuklanmoqda…</div>`;
   try {
-    const r = await fetch(API + "/label/next?labeler=" + encodeURIComponent(who()));
+    const r = await fetch(API + "/label/next?labeler=" + encodeURIComponent(who()) + (SRC ? "&source=" + encodeURIComponent(SRC) : ""));
     const d = await r.json();
     if (!r.ok) throw new Error(d.detail || r.status);
     cur = d.case; render(cur);
+    if (SRC && d.progress) $("left").textContent = d.progress.left;
   } catch (e) { $("case").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
   metrics();
 }
@@ -153,6 +161,7 @@ async function decide(dec) {
     const el = $("reveal");
     el.className = "reveal show " + (agree === false ? "disagree" : "agree");
     el.innerHTML = `Tizim: <b>${LABEL[sys] || sys}</b>${agree == null ? "" : agree ? " — fikringiz bilan mos ✓" : " — fikringiz bilan mos emas"}`;
+    if (!who() || who() === "team") el.innerHTML += `<br><small>Ismingizni yozing — belgilar alohida hisoblanadi</small>`;
     setTimeout(() => { busy = false; next(); }, 900);
   } catch (e) { busy = false; alert("Saqlanmadi: " + e.message); }
 }

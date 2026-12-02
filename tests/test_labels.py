@@ -11,3 +11,8 @@ def test_metrics_basic():
 def test_metrics_empty():
     m = compute_metrics([])
     assert m["precision"] is None and m["recall"] is None and m["labeled"] == 0
+
+
+def test_metrics_counts_skip_separately():
+    m = compute_metrics([("SIGNAL", "skip"), ("NORMAL", "skip")])
+    assert m["labeled"] == 0
