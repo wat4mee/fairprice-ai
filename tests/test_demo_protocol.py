@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.app import demo_protocol as dp
-from backend.app.demo import D
+from backend.app.demo import D, _store_name
 from backend.app.main import app
 
 DISCLAIMER = (
@@ -18,20 +18,23 @@ DISCLAIMER = (
 
 def _require_weasyprint() -> None:
     """Пропускает PDF-тесты в окружении без WeasyPrint или системной библиотеки pango."""
-    pytest.importorskip("weasyprint")
     try:
-        import weasyprint  # noqa: F401
+        pytest.importorskip("weasyprint")
+        import weasyprint
+        weasyprint.HTML(string="<p>x</p>").write_pdf()   # pango подгружается лениво, проверяем по-настоящему
     except OSError as exc:
         pytest.skip(f"WeasyPrint/pango mavjud emas: {exc}")
 
 
-def test_html_renders_for_all_10_violations():
-    violations = D()["violations"]
-    assert len(violations) == 10
+def _first(kind: str) -> dict:
+    return next(v for v in D()["violations"] if v["kind"] == kind)
 
+
+def test_html_renders_for_all_violations():
+    violations = D()["violations"]
+    assert len(violations) > 100
     for v in violations:
-        raw_html = dp.render_demo_html(v["id"])
-        text = html_lib.unescape(raw_html)
+        text = html_lib.unescape(dp.render_demo_html(v["id"]))
         assert v["id"] in text
         assert dp.KIND_UZ[v["kind"]] in text
         assert v["severity"] in text
@@ -42,24 +45,12 @@ def test_html_renders_for_all_10_violations():
         assert DISCLAIMER in text
 
 
-def test_v2_fake_discount_has_chart_and_clean_uzbek_evidence():
-    raw_html = dp.render_demo_html("v_2")
-    text = html_lib.unescape(raw_html)
-    for needle in [
-        "v_2",
-        "Soxta chegirma",
-        "FACT",
-        "Demo Bozor",
-        "Kungaboqar yog'i",
-        "85 300 soʻm",
-        "67 800 soʻm",
-        "30 kunlik eng past narx",
-        "<svg",
-        "<polyline",
-        DISCLAIMER,
-    ]:
+def test_fake_discount_has_chart_and_clean_uzbek_evidence():
+    v = _first("FAKE_DISCOUNT")
+    text = html_lib.unescape(dp.render_demo_html(v["id"]))
+    for needle in [v["id"], "Soxta chegirma", "FACT", v["store_name"], v["product_name"], "30 kunlik eng past narx",
+                   "<svg", "<polyline", DISCLAIMER]:
         assert needle in text, needle
-
     # Технические поля evidence не должны попадать в таблицу протокола.
     for technical_key in ["pre_discount_min_snapshot_ref", "pre_discount_min_snapshot_id", "price_kind", "sku_id"]:
         assert technical_key not in text
@@ -67,19 +58,20 @@ def test_v2_fake_discount_has_chart_and_clean_uzbek_evidence():
 
 def test_commission_and_cartel_violations_without_single_offer_chart():
     # Нарушение по комиссии: product_id=None — не падает и не рисует график цены товара.
-    v10 = next(v for v in D()["violations"] if v["product_id"] is None)
-    html_comm = dp.render_demo_html(v10["id"])
+    vc = next(v for v in D()["violations"] if v["product_id"] is None)
+    html_comm = html_lib.unescape(dp.render_demo_html(vc["id"]))
     assert "Komissiya xabarnomasiz" in html_comm
-    assert "Demo Mall" in html_comm
+    assert vc["store_name"] in html_comm
     assert "8.0%" in html_comm and "11.0%" in html_comm
     assert "<svg" not in html_comm
     assert DISCLAIMER in html_comm
 
     # Картельный сигнал: store_id=None — список магазинов из evidence, без графика одного магазина.
-    v8 = next(v for v in D()["violations"] if v["kind"] == "SYNC_INCREASE")
-    html_sync = dp.render_demo_html(v8["id"])
+    vs = _first("SYNC_INCREASE")
+    html_sync = html_lib.unescape(dp.render_demo_html(vs["id"]))
     assert "Kartel signali" in html_sync
-    assert "Demo Hyper" in html_sync and "Demo Market" in html_sync and "Demo Online" in html_sync
+    for sid in vs["evidence"]["stores"]:
+        assert _store_name(sid) in html_sync
     assert "<svg" not in html_sync
 
 
@@ -96,10 +88,7 @@ def test_demo_chart_edge_cases():
 
 def test_endpoint_404_and_pdf_headers(monkeypatch):
     client = TestClient(app)
-
-    r_missing = client.get("/demo/violations/v_999/protocol.pdf")
-    assert r_missing.status_code == 404
-
+    assert client.get("/demo/violations/v_99999/protocol.pdf").status_code == 404
     # Проверяем роутинг и заголовки ответа даже без установленного WeasyPrint.
     monkeypatch.setattr(dp, "render_demo_protocol", lambda vid: b"%PDF-1.4\n%%EOF\n")
     r_ok = client.get("/demo/violations/v_2/protocol.pdf")
@@ -109,21 +98,14 @@ def test_endpoint_404_and_pdf_headers(monkeypatch):
     assert r_ok.content.startswith(b"%PDF")
 
 
-def test_real_pdf_for_all_10_violations_including_commission():
+def test_real_pdf_for_each_violation_kind_including_commission():
     _require_weasyprint()
     client = TestClient(app)
-    violations = D()["violations"]
-    assert len(violations) == 10
-    assert any(v["product_id"] is None for v in violations)
-
-    for v in violations:
+    kinds = sorted({v["kind"] for v in D()["violations"]})
+    assert "NO_NOTICE_COMMISSION" in kinds
+    for kind in kinds:
+        v = _first(kind)
         pdf = dp.render_demo_protocol(v["id"])
-        assert pdf.startswith(b"%PDF"), f"PDF не сгенерирован для {v['id']}"
-
-    # Сквозная проверка эндпоинта для v_2 (с графиком) и комиссионного нарушения (product_id=None).
-    v_comm = next(v for v in violations if v["product_id"] is None)
-    for vid in ("v_2", v_comm["id"]):
-        resp = client.get(f"/demo/violations/{vid}/protocol.pdf")
-        assert resp.status_code == 200
-        assert resp.headers["content-type"] == "application/pdf"
-        assert resp.content.startswith(b"%PDF")
+        assert pdf.startswith(b"%PDF"), f"PDF не сгенерирован для {v['id']} ({kind})"
+        resp = client.get(f"/demo/violations/{v['id']}/protocol.pdf")
+        assert resp.status_code == 200 and resp.headers["content-type"] == "application/pdf"
