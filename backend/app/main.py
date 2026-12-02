@@ -14,11 +14,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
+from backend.app.consumer import router as _consumer_router
 from backend.app.demo import router as _demo_router
 
 app = FastAPI(title="FairPrice AI", version="0.2.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 app.include_router(_demo_router)
+app.include_router(_consumer_router)  # /consumer/* — sintetik baza API; mount'dan OLDIN, statik sahifa uni yopib qo'ymasin
 
 for _mod in ("demo_protocol", "demo_import"):  # демо-роутеры в отдельных файлах: есть файл — подключаем
     try:
