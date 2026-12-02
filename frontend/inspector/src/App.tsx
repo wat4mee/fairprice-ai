@@ -1,0 +1,483 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  fetchDemoNotices,
+  loadInspectorBundle,
+  loadOptionalMetrics,
+  loadProductDetail,
+  submitNoticeReview,
+  type InspectorBundle,
+  type MetricsProbeResult,
+} from "./api/client";
+import { buildInspectorCases } from "./api/mappers";
+import type { InspectorCase } from "./api/types";
+import { CaseDossier, CaseQueue } from "./components/CaseDossier";
+import { GlobalSearch } from "./components/GlobalSearch";
+import { HeaderBar } from "./components/HeaderBar";
+import { isNoticeUnread, MessagesTab } from "./components/MessagesTab";
+import { NavBar } from "./components/NavBar";
+import { ProductCatalogView } from "./components/ProductCatalogView";
+import { AiQualityTab, CommissionsTab, OverviewTab, StoresTab } from "./components/SecondaryTabs";
+import { type NavTab } from "./i18n/translations";
+import { useI18n } from "./i18n/useI18n";
+import { parseRoute, pushAppRoute } from "./router";
+import { buildSearchIndex, type SearchResult } from "./search";
+
+type LoadPhase = "loading" | "ready" | "error";
+
+const READ_NOTICES_KEY = "fairprice.inspector.readNotices";
+
+function loadReadSet(): Set<string> {
+  if (typeof window === "undefined") return new Set();
+  try {
+    const raw = window.localStorage.getItem(READ_NOTICES_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed.map(String)) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function saveReadSet(ids: ReadonlySet<string>): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(READ_NOTICES_KEY, JSON.stringify(Array.from(ids)));
+  } catch {
+    // ignore restricted storage
+  }
+}
+
+function resolveInitialRoute() {
+  if (typeof window === "undefined") {
+    return {
+      tab: "cases" as NavTab,
+      caseId: null as string | null,
+      senderId: null as string | null,
+      productId: null as string | null,
+    };
+  }
+  const parsed = parseRoute(window.location.pathname);
+  const queryCase = new URLSearchParams(window.location.search).get("case");
+  return {
+    tab: parsed.tab,
+    caseId: parsed.caseId ?? queryCase,
+    senderId: parsed.senderId,
+    productId: parsed.productId,
+  };
+}
+
+export function App() {
+  const { lang, t, setLang } = useI18n();
+  const initialRoute = useMemo(resolveInitialRoute, []);
+  const [phase, setPhase] = useState<LoadPhase>("loading");
+  const [errorDetail, setErrorDetail] = useState<string>("");
+  const [bundle, setBundle] = useState<InspectorBundle | null>(null);
+  const [activeTab, setActiveTab] = useState<NavTab>(initialRoute.tab);
+  const [selectedId, setSelectedId] = useState<string | null>(initialRoute.caseId);
+  const [selectedSenderId, setSelectedSenderId] = useState<string | null>(initialRoute.senderId);
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(initialRoute.productId);
+  const [highlightedNoticeId, setHighlightedNoticeId] = useState<string | null>(null);
+  const [readNoticeIds, setReadNoticeIds] = useState<Set<string>>(loadReadSet);
+  const [filter, setFilter] = useState<"ALL" | "FACT" | "SIGNAL" | "INSUFFICIENT_DATA">("ALL");
+  const [localDecisions, setLocalDecisions] = useState<Record<string, "confirm" | "reject">>({});
+  const [submittingId, setSubmittingId] = useState<string | null>(null);
+  const [reviewingNoticeId, setReviewingNoticeId] = useState<string | null>(null);
+  const [refreshingNotices, setRefreshingNotices] = useState(false);
+  const [feedbackById, setFeedbackById] = useState<Record<string, string>>({});
+  const [metricsState, setMetricsState] = useState<MetricsProbeResult>({ status: "idle" });
+
+  const fetchAll = useCallback(async () => {
+    setPhase("loading");
+    setErrorDetail("");
+    try {
+      const data = await loadInspectorBundle();
+      setBundle(data);
+      setPhase("ready");
+    } catch (err) {
+      setErrorDetail(err instanceof Error ? err.message : String(err));
+      setPhase("error");
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchAll();
+  }, [fetchAll]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const next = parseRoute(window.location.pathname);
+      setActiveTab(next.tab);
+      setSelectedId(next.caseId);
+      setSelectedSenderId(next.senderId);
+      setSelectedProductId(next.productId);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  useEffect(() => {
+    if (activeTab !== "ai_quality") return;
+    let cancelled = false;
+    setMetricsState({ status: "loading" });
+    void loadOptionalMetrics().then((res) => {
+      if (!cancelled) setMetricsState(res);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab]);
+
+  const markNoticeRead = useCallback((noticeId: string) => {
+    setReadNoticeIds((prev) => {
+      if (prev.has(noticeId)) return prev;
+      const next = new Set(prev);
+      next.add(noticeId);
+      saveReadSet(next);
+      return next;
+    });
+  }, []);
+
+  const handleTabChange = useCallback(
+    (tab: NavTab) => {
+      setActiveTab(tab);
+      setSelectedProductId(null);
+      const param = tab === "cases" ? selectedId : tab === "messages" ? selectedSenderId : null;
+      pushAppRoute(tab, param, null);
+    },
+    [selectedId, selectedSenderId],
+  );
+
+  const handleSelectCase = useCallback((id: string) => {
+    setActiveTab("cases");
+    setSelectedProductId(null);
+    setSelectedId(id);
+    pushAppRoute("cases", id, null);
+  }, []);
+
+  const handleSelectSender = useCallback((senderId: string) => {
+    setActiveTab("messages");
+    setSelectedProductId(null);
+    setSelectedSenderId(senderId);
+    setHighlightedNoticeId(null);
+    pushAppRoute("messages", senderId, null);
+  }, []);
+
+  const handleRefreshNotices = useCallback(async () => {
+    setRefreshingNotices(true);
+    try {
+      const latest = await fetchDemoNotices();
+      setBundle((prev) =>
+        prev
+          ? {
+              ...prev,
+              notices: latest,
+              commissions: {
+                ...prev.commissions,
+                notices: latest.filter((n) => n.kind === "COMMISSION"),
+              },
+            }
+          : prev,
+      );
+    } finally {
+      setRefreshingNotices(false);
+    }
+  }, []);
+
+  const cases: InspectorCase[] = useMemo(() => {
+    if (!bundle) return [];
+    return buildInspectorCases(bundle, lang).map((c) => ({
+      ...c,
+      reviewDecision: localDecisions[c.id] ?? c.reviewDecision,
+    }));
+  }, [bundle, lang, localDecisions]);
+
+  const selectedCase = useMemo(() => {
+    if (cases.length === 0) return null;
+    if (selectedId) {
+      const found = cases.find((c) => c.id === selectedId);
+      if (found) return found;
+    }
+    return cases[0];
+  }, [cases, selectedId]);
+
+  const selectedProduct = useMemo(() => {
+    if (!bundle || !selectedProductId) return null;
+    return (
+      bundle.productDetails[selectedProductId] ??
+      bundle.products.find((p) => p.id === selectedProductId) ??
+      null
+    );
+  }, [bundle, selectedProductId]);
+
+  useEffect(() => {
+    const pid = selectedProductId || selectedCase?.productId;
+    if (!bundle || !pid || bundle.productDetails[pid]) return;
+    let cancelled = false;
+    void loadProductDetail(pid).then((detail) => {
+      if (cancelled) return;
+      setBundle((prev) =>
+        prev
+          ? {
+              ...prev,
+              productDetails: { ...prev.productDetails, [pid]: detail },
+            }
+          : prev,
+      );
+    }).catch(() => {
+      // Keep summary card intact if detail fails temporarily
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [bundle, selectedCase?.productId, selectedProductId]);
+
+  const unreadMessagesCount = useMemo(() => {
+    if (!bundle) return 0;
+    return bundle.notices.filter((n) => isNoticeUnread(n, readNoticeIds)).length;
+  }, [bundle, readNoticeIds]);
+
+  const searchItems = useMemo(() => {
+    if (!bundle) return [];
+    return buildSearchIndex(bundle, cases, t, lang);
+  }, [bundle, cases, t, lang]);
+
+  const handleSelectSearchResult = useCallback(
+    (item: SearchResult) => {
+      if (item.kind === "product" && item.routeProductId) {
+        setActiveTab("cases");
+        setSelectedProductId(item.routeProductId);
+        pushAppRoute("cases", null, item.routeProductId);
+      } else if (item.routeTab === "cases") {
+        setActiveTab("cases");
+        setSelectedProductId(null);
+        setSelectedId(item.routeParamId ?? null);
+        pushAppRoute("cases", item.routeParamId ?? null, null);
+      } else if (item.routeTab === "messages") {
+        setActiveTab("messages");
+        setSelectedProductId(null);
+        setSelectedSenderId(item.routeParamId ?? null);
+        setHighlightedNoticeId(item.highlightNoticeId ?? null);
+        pushAppRoute("messages", item.routeParamId ?? null, null);
+      } else {
+        setActiveTab(item.routeTab);
+        setSelectedProductId(null);
+        pushAppRoute(item.routeTab, null, null);
+      }
+    },
+    [],
+  );
+
+  const handleDecision = useCallback(
+    async (item: InspectorCase, decision: "confirm" | "reject") => {
+      setSubmittingId(item.id);
+      try {
+        if (item.noticeId) {
+          const updatedNotice = await submitNoticeReview(item.noticeId, decision);
+          markNoticeRead(updatedNotice.id);
+          setBundle((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  notices: prev.notices.map((n) => (n.id === updatedNotice.id ? updatedNotice : n)),
+                }
+              : prev,
+          );
+          setFeedbackById((prev) => ({
+            ...prev,
+            [item.id]: decision === "confirm" ? t.actions.confirmedNotice : t.actions.rejectedNotice,
+          }));
+        } else {
+          setFeedbackById((prev) => ({
+            ...prev,
+            [item.id]: decision === "confirm" ? t.actions.confirmedLocal : t.actions.rejectedLocal,
+          }));
+        }
+        setLocalDecisions((prev) => ({ ...prev, [item.id]: decision }));
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        setFeedbackById((prev) => ({
+          ...prev,
+          [item.id]: `${t.actions.actionError}: ${msg}`,
+        }));
+      } finally {
+        setSubmittingId(null);
+      }
+    },
+    [markNoticeRead, t.actions],
+  );
+
+  const handleNoticeReview = useCallback(
+    async (noticeId: string, decision: "confirm" | "reject") => {
+      setReviewingNoticeId(noticeId);
+      try {
+        const updated = await submitNoticeReview(noticeId, decision);
+        markNoticeRead(updated.id);
+        setBundle((prev) =>
+          prev
+            ? {
+                ...prev,
+                notices: prev.notices.map((n) => (n.id === updated.id ? updated : n)),
+                commissions: {
+                  ...prev.commissions,
+                  notices: prev.commissions.notices.map((n) =>
+                    n.id === updated.id ? updated : n,
+                  ),
+                },
+              }
+            : prev,
+        );
+      } finally {
+        setReviewingNoticeId(null);
+      }
+    },
+    [markNoticeRead],
+  );
+
+  return (
+    <div className="fp-shell">
+      <a className="fp-skip-link" href="#main-content">
+        {t.skipToContent}
+      </a>
+
+      <div className="fp-sheet">
+        <div className="fp-sheet-inner">
+          <HeaderBar lang={lang} onLangChange={setLang} t={t} />
+          <NavBar
+            activeTab={activeTab}
+            unreadMessagesCount={unreadMessagesCount}
+            onTabChange={handleTabChange}
+            t={t}
+            rightSlot={
+              <GlobalSearch
+                items={searchItems}
+                onSelectResult={handleSelectSearchResult}
+                t={t}
+              />
+            }
+          />
+
+          <main id="main-content" tabIndex={-1}>
+            {phase === "loading" && (
+              <section className="fp-state-panel" role="status" aria-live="polite">
+                <p className="fp-eyebrow fp-eyebrow--normal">{t.states.loadingEyebrow}</p>
+                <h2>{t.states.loadingTitle}</h2>
+                <p>{t.states.loadingBody}</p>
+              </section>
+            )}
+
+            {phase === "error" && (
+              <section className="fp-state-panel" role="alert">
+                <p className="fp-eyebrow fp-eyebrow--fact">{t.states.errorEyebrow}</p>
+                <h2>{t.states.errorTitle}</h2>
+                <p>
+                  {t.states.errorBody}
+                  {errorDetail ? ` (${errorDetail})` : ""}
+                </p>
+                <button type="button" className="fp-btn fp-btn-primary" onClick={() => void fetchAll()}>
+                  {t.states.retry}
+                </button>
+              </section>
+            )}
+
+            {phase === "ready" && bundle && activeTab === "cases" && !selectedProduct && !selectedCase && (
+              <section className="fp-state-panel" role="status">
+                <p className="fp-eyebrow fp-eyebrow--normal">{t.states.emptyEyebrow}</p>
+                <h2>{t.states.emptyTitle}</h2>
+                <p>{t.states.emptyBody}</p>
+              </section>
+            )}
+
+            {phase === "ready" && bundle && activeTab === "cases" && selectedProduct && (
+              <ProductCatalogView
+                product={selectedProduct}
+                meta={bundle.meta}
+                linkedCases={cases.filter((c) => c.productId === selectedProduct.id)}
+                loadingDetail={!bundle.productDetails[selectedProduct.id]}
+                onSelectCase={handleSelectCase}
+                onBackToCases={() => {
+                  setSelectedProductId(null);
+                  pushAppRoute("cases", selectedId, null);
+                }}
+                lang={lang}
+                t={t}
+              />
+            )}
+
+            {phase === "ready" && bundle && activeTab === "cases" && !selectedProduct && selectedCase && (
+              <CaseDossier
+                selectedCase={selectedCase}
+                onDecision={(item, dec) => void handleDecision(item, dec)}
+                submittingId={submittingId}
+                feedbackMsg={feedbackById[selectedCase.id] ?? null}
+                lang={lang}
+                t={t}
+              />
+            )}
+
+            {phase === "ready" && bundle && activeTab === "messages" && (
+              <MessagesTab
+                meta={bundle.meta}
+                notices={bundle.notices}
+                cases={cases}
+                selectedSenderId={selectedSenderId}
+                highlightedNoticeId={highlightedNoticeId}
+                readNoticeIds={readNoticeIds}
+                onSelectSender={handleSelectSender}
+                onMarkRead={markNoticeRead}
+                onRefresh={handleRefreshNotices}
+                refreshing={refreshingNotices}
+                onReviewNotice={handleNoticeReview}
+                reviewingNoticeId={reviewingNoticeId}
+                onJumpToCase={handleSelectCase}
+                onJumpToTab={(tab) => handleTabChange(tab)}
+                lang={lang}
+                t={t}
+              />
+            )}
+
+            {phase === "ready" && bundle && activeTab === "overview" && (
+              <OverviewTab bundle={bundle} lang={lang} t={t} />
+            )}
+
+            {phase === "ready" && bundle && activeTab === "commissions" && (
+              <CommissionsTab
+                bundle={bundle}
+                lang={lang}
+                t={t}
+                onReviewNotice={handleNoticeReview}
+                reviewingNoticeId={reviewingNoticeId}
+              />
+            )}
+
+            {phase === "ready" && bundle && activeTab === "stores" && (
+              <StoresTab bundle={bundle} lang={lang} t={t} />
+            )}
+
+            {phase === "ready" && bundle && activeTab === "ai_quality" && (
+              <AiQualityTab bundle={bundle} lang={lang} t={t} metricsState={metricsState} />
+            )}
+
+            {phase === "ready" && (activeTab !== "cases" || selectedCase != null) && (
+              <footer className="fp-footer">
+                <span className="fp-section-tag">{t.footer.sourceLabel}</span>
+                <p className="fp-footer-note">{t.footer.demoNote}</p>
+              </footer>
+            )}
+          </main>
+        </div>
+      </div>
+
+      {phase === "ready" && bundle && activeTab === "cases" && !selectedProduct && selectedCase && (
+        <CaseQueue
+          cases={cases}
+          selectedCaseId={selectedCase.id}
+          filter={filter}
+          onFilterChange={setFilter}
+          onSelectCase={handleSelectCase}
+          t={t}
+        />
+      )}
+    </div>
+  );
+}
+export default App;

@@ -68,27 +68,25 @@ footer{color:var(--s);font-size:.85em;margin-top:10px}
 const $=id=>document.getElementById(id),f=n=>n==null?'–':Math.round(n).toLocaleString('ru-RU').replace(/ /g,' ');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const J=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()});
-Promise.all([J('/demo/meta'),J('/demo/products'),J('/demo/index'),J('/demo/violations')]).then(([meta,prods,idx,viol])=>{
-  const stores=meta.stores;
-  $('kpi').innerHTML=[[stores.length+meta.marketplaces.length,'do\'kon va marketplace'],[prods.length,'tovar'],[idx.offers,'taklif'],[viol.length,'buzilish va signal'],[idx.score+'%','halol takliflar indeksi']]
+Promise.all([J('/demo/meta'),J('/demo/products'),J('/demo/public-summary')]).then(([meta,prods,pub])=>{
+  const stores=meta.stores,idx=pub.index,bad=pub.offer_severities||{},vc=pub.store_violation_counts||{},recent=pub.recent_signals||[];
+  $('kpi').innerHTML=[[stores.length+meta.marketplaces.length,'do\'kon va marketplace'],[prods.length,'tovar'],[idx.offers,'taklif'],[pub.violations_total,'buzilish va signal'],[idx.score+'%','halol takliflar indeksi']]
     .map(([a,b])=>`<div><b>${a}</b><small>${b}</small></div>`).join('');
-  const bad={};viol.forEach(v=>{if(v.product_id)(bad[v.product_id+'|'+v.store_id]=bad[v.product_id+'|'+v.store_id]||[]).push(v)});
   let h='<thead><tr><th>Tovar</th>'+stores.map(s=>`<th>${esc(s.name)}</th>`).join('')+'</tr></thead><tbody>';
   prods.forEach(p=>{
     const by={};p.offers.forEach(o=>by[o.store_id]=o);
     h+=`<tr><td><div class="prod"><img src="${esc(p.image)}" alt=""><div>${esc(p.name)}<small>${esc(p.pack)}</small></div></div></td>`;
     stores.forEach(s=>{const o=by[s.id];if(!o){h+='<td>–</td>';return}
-      const v=bad[p.id+'|'+s.id]||[],cls=v.some(x=>x.severity==='FACT')?'bad':v.length?'warn':o.store_id===p.cheapest.store_id?'best':'';
+      const sev=bad[p.id+'|'+s.id],cls=sev==='FACT'?'bad':sev?'warn':o.store_id===p.cheapest.store_id?'best':'';
       h+=`<td class="${cls}">${f(o.price)}</td>`});
     h+='</tr>';
   });
   $('mx').innerHTML=h+'</tbody>';
-  const cnt={},vc={};
+  const cnt={};
   prods.forEach(p=>p.offers.forEach(o=>cnt[o.store_id]=(cnt[o.store_id]||0)+1));
-  viol.forEach(v=>vc[v.store_id]=(vc[v.store_id]||0)+1);
   $('st').innerHTML='<thead><tr><th>Do\'kon</th><th>Tovar</th><th>Buzilish</th></tr></thead><tbody>'+
     [...stores,...meta.marketplaces].map(s=>`<tr><td>${esc(s.name)}</td><td>${cnt[s.id]||'–'}</td><td>${vc[s.id]||0}</td></tr>`).join('')+'</tbody>';
-  $('vl').innerHTML=viol.slice(0,6).map(v=>`<li><span class="pill ${v.severity==='FACT'?'p-fact':'p-sig'}">${esc(v.severity)}</span> ${esc(v.summary_uz||v.kind)}</li>`).join('');
+  $('vl').innerHTML=recent.slice(0,6).map(v=>`<li><span class="pill ${v.severity==='FACT'?'p-fact':'p-sig'}">${esc(v.severity)}</span> ${esc(v.summary_uz||v.kind)}</li>`).join('');
 }).catch(()=>{$('mx').innerHTML='<tbody><tr><td>Ma\'lumotni yuklab bo\'lmadi. Sahifani yangilang.</td></tr></tbody>'});
 </script>
 </body>

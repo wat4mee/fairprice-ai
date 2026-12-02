@@ -14,7 +14,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from starlette.exceptions import HTTPException   # именно starlette: StaticFiles бросает его, а не fastapi.HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -24,6 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from backend.app.assistant import router as _assistant_router
 from backend.app.consumer import router as _consumer_router
 from backend.app.demo import D, router as _demo_router
+from backend.app.inspector_auth import require_inspector_auth
 
 log = logging.getLogger("fairprice")
 _STARTED = time.time()
@@ -53,7 +54,12 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="FairPrice AI", version="0.3.0", lifespan=lifespan)
 app.add_middleware(GZipMiddleware, minimum_size=1000)           # /demo/products ~640 КБ -> ~70 КБ
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["GET", "POST", "HEAD", "OPTIONS"],
+    allow_headers=["*"],
+)
 app.include_router(_demo_router)
 app.include_router(_assistant_router)
 app.include_router(_consumer_router)  # /consumer/* — sintetik baza API; mount'dan OLDIN, statik sahifa uni yopib qo'ymasin
@@ -88,9 +94,34 @@ class SPAStaticFiles(StaticFiles):
         return resp
 
 
-# Страницы платформ: frontend/consumer (старая статика + фото), frontend/regulator; Vite-приложение — /app/
+# Страницы платформ: frontend/consumer (фото + редирект на /app/), frontend/inspector/dist (/regulator/), Vite-приложение — /app/
 _FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
 _DIST = _FRONTEND / "consumer-app" / "dist"
+_INSPECTOR_DIST = _FRONTEND / "inspector" / "dist"
+_REGULATOR_LEGACY = _FRONTEND / "regulator"
+_STATIC_EXTS = {
+    ".js", ".mjs", ".css", ".map", ".png", ".jpg", ".jpeg", ".gif",
+    ".webp", ".svg", ".ico", ".woff", ".woff2", ".ttf", ".json", ".html", ".txt",
+}
+
+
+def _resolve_safe(root: Path, rel: str) -> Path | None:
+    if not rel:
+        return None
+    try:
+        root_resolved = root.resolve()
+        candidate = (root_resolved / rel).resolve()
+        if candidate.is_relative_to(root_resolved) and candidate.is_file():
+            return candidate
+    except OSError:
+        return None
+    return None
+
+
+def _private_file(path: Path) -> FileResponse:
+    return FileResponse(path, headers={"Cache-Control": "private, no-store"})
+
+
 if (_DIST / "index.html").exists():
     # Старая страница покупателя → новое приложение (фото /consumer/img/* и API остаются)
     @app.get("/consumer", include_in_schema=False)
@@ -98,9 +129,35 @@ if (_DIST / "index.html").exists():
     def _consumer_to_app():
         return RedirectResponse("/app/", status_code=307)
 
-for _name in ("consumer", "regulator"):
-    if (_FRONTEND / _name).is_dir():
-        app.mount(f"/{_name}", StaticFiles(directory=_FRONTEND / _name, html=True), name=_name)
+if (_FRONTEND / "consumer").is_dir():
+    app.mount("/consumer", StaticFiles(directory=_FRONTEND / "consumer", html=True), name="consumer")
+
+
+@app.get("/regulator", include_in_schema=False, dependencies=[Depends(require_inspector_auth)])
+@app.get("/regulator/{subpath:path}", include_in_schema=False, dependencies=[Depends(require_inspector_auth)])
+def _serve_regulator(subpath: str = ""):
+    rel = subpath.lstrip("/")
+    dist_index = _INSPECTOR_DIST / "index.html"
+    if dist_index.is_file():
+        if not rel:
+            return _private_file(dist_index)
+        dist_file = _resolve_safe(_INSPECTOR_DIST, rel)
+        if dist_file is not None:
+            return _private_file(dist_file)
+        if rel != "index.html":
+            legacy_file = _resolve_safe(_REGULATOR_LEGACY, rel)
+            if legacy_file is not None:
+                return _private_file(legacy_file)
+        if rel.startswith("assets/") or Path(rel).suffix.lower() in _STATIC_EXTS:
+            raise HTTPException(status_code=404, detail="Not Found")
+        return _private_file(dist_index)
+
+    if not rel and (_REGULATOR_LEGACY / "index.html").is_file():
+        return _private_file(_REGULATOR_LEGACY / "index.html")
+    legacy_file = _resolve_safe(_REGULATOR_LEGACY, rel)
+    if legacy_file is not None:
+        return _private_file(legacy_file)
+    raise HTTPException(status_code=404, detail="Not Found")
 if (_DIST / "index.html").exists():
     app.mount("/app", SPAStaticFiles(directory=_DIST, html=True), name="app")
 

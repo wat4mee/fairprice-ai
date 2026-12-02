@@ -1,13 +1,27 @@
 """Демо-платформа: сценарии генератора (420 товаров × 15 магазинов) и /demo/* API."""
+import base64
 from datetime import datetime, timedelta
 
+import pytest
 from fastapi.testclient import TestClient
 
 from backend.app import main as app_main
 from backend.app.demo import D
+from backend.app.inspector_auth import MIN_PBKDF2_ITERATIONS, hash_password
 from demodata.generate import build
 
-client = TestClient(app_main.app)
+_AUTH_HEADER = {"Authorization": "Basic " + base64.b64encode(b"inspector:test-pass").decode("ascii")}
+client = TestClient(app_main.app, headers=_AUTH_HEADER)
+
+
+@pytest.fixture(autouse=True)
+def _inspector_auth(monkeypatch):
+    monkeypatch.setenv("INSPECTOR_AUTH_USER", "inspector")
+    monkeypatch.setenv(
+        "INSPECTOR_AUTH_PASSWORD_HASH",
+        hash_password("test-pass", iterations=MIN_PBKDF2_ITERATIONS, salt="testdemosalt01"),
+    )
+    monkeypatch.delenv("INSPECTOR_AUTH_PASSWORD", raising=False)
 
 
 def _scenario(name: str) -> list[tuple]:
