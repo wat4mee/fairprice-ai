@@ -63,7 +63,7 @@ def evaluate(d, api):
 
 
 if __name__ == "__main__":
-    data, api = build(), Gemini()
+    data, api = build(), Gemini(max_wait=65)
     try:
         score = evaluate(data, api)
         insights = read_json(PATH) or generate(data)

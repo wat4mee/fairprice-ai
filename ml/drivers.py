@@ -127,7 +127,7 @@ def calculate(data):
 def describe(row, client=None):
     text, sources = {}, {}
     positive = [f for f in row["factors"] if f["share_pct"]]
-    facts = {k: row[k] for k in ("observed_at", "old_price", "new_price", "change_pct", "factors", "unexplained_pct")}
+    facts = prompt_facts(row)
     for n, lang in enumerate(LANGS):
         default = UNKNOWN[n]
         if positive:
@@ -141,3 +141,7 @@ def describe(row, client=None):
             text[lang], sources[lang], _ = narrative(client, facts, lang, default,
                 "Write two short sentences on possible factors and the unexplained share. Explicitly say causation is unproven.")
     return {**row, "text": text, "sources": sources}
+
+
+def prompt_facts(row):
+    return {k: row[k] for k in ("observed_at", "old_price", "new_price", "change_pct", "factors", "unexplained_pct")}

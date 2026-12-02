@@ -6,7 +6,7 @@ from collections import Counter
 from functools import lru_cache
 
 from demodata.generate import build
-from ml.llm import DATA, LANGS, Gemini, digest, grounded, narrative, read_json, save_json
+from ml.llm import DATA, LANGS, Gemini, digest, grounded, narrative_many, read_json, save_json
 
 CACHE = DATA / "explanations.json"
 VERSION = 1
@@ -94,25 +94,31 @@ def explanations(v):
 
 def generate(rows, client, path=CACHE, retry_templates=False, progress=False):
     cache, counts = read_json(path), Counter(generated=0, rejected=0, error=0, unavailable=0, skipped=0)
-    keep = {}
-    for n, v in enumerate(rows, 1):
-        fingerprint = input_hash(v)
+    keep, pending = {}, []
+    for v in rows:
         for lang in LANGS:
             key = v["id"] + "|" + lang
             item = cache.get(key)
-            if valid(item, v, fingerprint) and not (retry_templates and item["source"] == "template"):
+            if valid(item, v) and not (retry_templates and item["source"] == "template"):
                 counts["skipped"] += 1
+                keep[key] = item
             else:
-                text, source, result = narrative(client, prompt_facts(v), lang, fallback(v, lang),
-                    "Write two or three short sentences. Describe the observation and what to check. "
-                    "Use numbers only from evidence. Do not quote technical identifiers.", permitted(v))
-                counts[result] += 1
-                item = {"hash": fingerprint, "evidence_hash": digest(v["evidence"]), "text": text, "source": source}
-            keep[key] = item
-        if progress and n % 25 == 0:
-            save_json(path, {**cache, **keep})
-            print(f"{n}/{len(rows)}", dict(counts), flush=True)
-    if keep != cache:
+                pending.append((key, v, lang))
+    for offset in range(0, len(pending), 12):
+        batch = pending[offset:offset + 12]
+        requests = [{"facts": prompt_facts(v), "lang": lang, "fallback": fallback(v, lang),
+                     "numeric_facts": permitted(v),
+                     "task": "Write two or three short sentences about the observation and what to check. "
+                             "Use numbers only from evidence, not names, recommendations or identifiers."}
+                    for _, v, lang in batch]
+        for (key, v, _), (text, source, status) in zip(batch, narrative_many(client, requests)):
+            counts[status] += 1
+            keep[key] = {"hash": input_hash(v), "evidence_hash": digest(v["evidence"]),
+                         "text": text, "source": source}
+        save_json(path, {**cache, **keep})
+        if progress:
+            print(f"{len(keep)}/{len(rows) * len(LANGS)}", dict(counts), flush=True)
+    if keep != read_json(path):
         save_json(path, keep)
     return counts
 
@@ -121,7 +127,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--retry-templates", action="store_true", help="Повторно запросить записи с шаблонами")
     args = ap.parse_args()
-    client = Gemini()
+    client = Gemini(max_wait=65)
     try:
         print(dict(generate(build()["violations"], client, retry_templates=args.retry_templates, progress=True)))
     finally:

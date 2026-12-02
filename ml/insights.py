@@ -9,7 +9,7 @@ from statistics import mean, median
 
 from demodata.generate import STEP, build
 from ml import drivers
-from ml.llm import DATA, LANGS, Gemini, digest, narrative, read_json, save_json
+from ml.llm import DATA, LANGS, Gemini, digest, grounded, narrative_many, read_json, save_json
 
 PATH = DATA / "insights.json"
 SECTIONS = ("price_index", "store_risk", "kinds", "trend", "commissions")
@@ -83,28 +83,39 @@ def section_text(data, section, lang):
             f"The latest commission rates range from {min(vals)}% to {max(vals)}%.")[n]
 
 
-def generate(d, client=None, path=PATH, retry_templates=False):
+def generate(d, client=None, path=PATH, retry_templates=False, progress=False):
     old = read_json(path)
     data = aggregates(d)
     key = digest([2, data])
-    if old.get("hash") == key and not retry_templates:
-        notes = old["narratives"]
-    else:
-        notes = {}
-        for section in SECTIONS:
-            texts, sources = {}, {}
-            for lang in LANGS:
-                texts[lang], sources[lang], _ = narrative(client, data[section], lang, section_text(data, section, lang),
-                    "Write one brief observation about this chart using only its supplied fields.")
-            notes[section] = {"text": texts, "sources": sources}
-    rows = {}
+    notes, rows, jobs = {}, {}, []
+
+    def prepare(target, previous, facts, task):
+        for lang in LANGS:
+            text = previous.get("text", {}).get(lang)
+            source = previous.get("sources", {}).get(lang)
+            valid = ((source == "gemini" and grounded(text, facts)) or
+                     (source == "template" and text == target["text"][lang]))
+            if valid and not (retry_templates and source == "template"):
+                target["text"][lang], target["sources"][lang] = text, source
+            else:
+                jobs.append((target, lang, {"lang": lang, "facts": facts, "task": task,
+                                           "fallback": target["text"][lang]}))
+
+    for section in SECTIONS:
+        notes[section] = {"text": {lang: section_text(data, section, lang) for lang in LANGS},
+                          "sources": dict.fromkeys(LANGS, "template")}
+        previous = old.get("narratives", {}).get(section, {}) if old.get("hash") == key else {}
+        prepare(notes[section], previous, data[section],
+                "Write one brief observation about this chart using only its supplied fields.")
     for oid, row in drivers.calculate(d).items():
-        previous = old.get("drivers", {}).get(oid, {})
         fingerprint = digest([2, row])
-        if previous.get("hash") == fingerprint and not retry_templates:
-            rows[oid] = previous
-        else:
-            rows[oid] = {**drivers.describe(row, client), "hash": fingerprint}
+        previous = old.get("drivers", {}).get(oid, {})
+        if previous.get("hash") != fingerprint:
+            previous = {}
+        rows[oid] = {**drivers.describe(row), "hash": fingerprint}
+        prepare(rows[oid], previous, drivers.prompt_facts(row),
+                "Write two short sentences on possible factors and the unexplained share. "
+                "Explicitly say causation is unproven.")
     counts = Counter(f["code"] for row in rows.values() for f in row["factors"])
     samples = sorted(rows.values(), key=lambda r: (-r["change_pct"], r["offer_id"]))
     examples = [{k: r[k] for k in ("offer_id", "change_pct", "unexplained_pct")} for r in samples[:3]]
@@ -122,6 +133,17 @@ def generate(d, client=None, path=PATH, retry_templates=False):
         result["matching"] = old["matching"]
     if result != old:
         save_json(path, result)
+    if jobs and client and client.model():
+        totals = Counter()
+        for offset in range(0, len(jobs), 12):
+            batch = jobs[offset:offset + 12]
+            outcomes = narrative_many(client, [request for _, _, request in batch])
+            for (target, lang, _), (text, source, status) in zip(batch, outcomes):
+                target["text"][lang], target["sources"][lang] = text, source
+                totals[status] += 1
+            save_json(path, result)
+            if progress:
+                print(f"{min(offset + len(batch), len(jobs))}/{len(jobs)}", dict(totals), flush=True)
     return result
 
 
@@ -157,9 +179,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--retry-templates", action="store_true")
     args = parser.parse_args()
-    api = Gemini()
+    api = Gemini(max_wait=65)
     try:
-        result = generate(build(), api, retry_templates=args.retry_templates)
+        result = generate(build(), api, retry_templates=args.retry_templates, progress=True)
         print("chart_notes", sum(len(x["text"]) for x in result["narratives"].values()),
               "source", dict(Counter(s for x in result["narratives"].values() for s in x["sources"].values())),
               "offers_with_rises", len(result["drivers"]), "without_rise", result["drivers_summary"]["without_rise"])

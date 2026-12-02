@@ -24,10 +24,11 @@ def test_embeddings_reuse_vector_cache(tmp_path):
             return "models/test-embedding"
         def request(self, method, path, json):
             self.calls += 1
-            term = json["content"]["parts"][0]["text"]
-            return {"embedding": {"values": [1, 0] if term == "milk" else [0, 1]}}
+            assert path.endswith(":batchEmbedContents")
+            terms = [r["content"]["parts"][0]["text"] for r in json["requests"]]
+            return {"embeddings": [{"values": [1, 0] if term == "milk" else [0, 1]} for term in terms]}
     path, api = tmp_path / "emb.json", Api()
     catalog = [("m", "Milk"), ("s", "Salt")]
     assert matching.embedding(["Milk"], catalog, api, path)[0]["family_id"] == "m"
     assert matching.embedding(["Milk"], catalog, None, path)[0]["family_id"] == "m"
-    assert api.calls == 2
+    assert api.calls == 1

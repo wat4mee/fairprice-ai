@@ -51,26 +51,23 @@ def embedding(raw, catalog, client, path=DATA / "matching_embeddings.json"):
     aliases, refs = zip(*catalog)
     texts = list(dict.fromkeys(normalize(s) for s in [*refs, *raw]))
     vectors = cache.get("vectors", {}) if cache.get("model") == model else {}
-    pending = 0
-    try:
-        for text in texts:
-            key = digest([model, "SEMANTIC_SIMILARITY", text])
-            if key in vectors:
-                continue
-            if not client or not client.keys:
+    pending = [text for text in texts if digest([model, "SEMANTIC_SIMILARITY", text]) not in vectors]
+    for offset in range(0, len(pending), 50):
+        if not client or not client.keys:
+            return None
+        batch = pending[offset:offset + 50]
+        requests = [{"model": model, "content": {"parts": [{"text": text}]}, "taskType": "SEMANTIC_SIMILARITY"}
+                    for text in batch]
+        reply = client.request("POST", model + ":batchEmbedContents", json={"requests": requests})
+        embeddings = (reply or {}).get("embeddings", [])
+        if len(embeddings) != len(batch):
+            return None
+        for text, item in zip(batch, embeddings):
+            value = item.get("values") if isinstance(item, dict) else None
+            if not isinstance(value, list) or not value or not all(type(n) in (int, float) and np.isfinite(n) for n in value):
                 return None
-            reply = client.request("POST", model + ":embedContent",
-                json={"model": model, "content": {"parts": [{"text": text}]}, "taskType": "SEMANTIC_SIMILARITY"})
-            v = (reply or {}).get("embedding", {}).get("values")
-            if not isinstance(v, list) or not v or not all(type(n) in (int, float) and np.isfinite(n) for n in v):
-                return None
-            vectors[key] = v
-            pending += 1
-            if pending % 32 == 0:
-                save_json(path, {"model": model, "vectors": vectors})
-    finally:
-        if pending:
-            save_json(path, {"model": model, "vectors": vectors})
+            vectors[digest([model, "SEMANTIC_SIMILARITY", text])] = value
+        save_json(path, {"model": model, "vectors": vectors})
     def matrix(strings):
         arr = np.asarray([vectors[digest([model, "SEMANTIC_SIMILARITY", normalize(s)])] for s in strings], dtype=float)
         norm = np.linalg.norm(arr, axis=1, keepdims=True)

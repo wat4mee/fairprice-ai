@@ -1,3 +1,5 @@
+import json
+
 import httpx
 
 from ml import gen_explanations as ge
@@ -46,10 +48,45 @@ def test_discovery_pagination_rotation_and_rejection(monkeypatch, tmp_path):
             if "pageToken" not in req.url.params:
                 return httpx.Response(200, json={"models": [], "nextPageToken": "next"})
             return httpx.Response(200, json={"models": [{"name": "models/test-flash", "supportedGenerationMethods": ["generateContent"]}]})
-        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "Price is 999999 UZS."}]}}]})
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": json.dumps({str(i): "Price is 999999 UZS." for i in range(3)})}]}}]})
     model = llm.Gemini(["test-a", "test-b"], httpx.MockTransport(transport))
     counts = ge.generate([V], model, tmp_path / "out.json")
     assert counts["rejected"] == len(llm.LANGS)
     assert events[0][1] != events[1][1] and events[1][2] >= 3
     assert events[-1][0].endswith("test-flash:generateContent")
+    model.close()
+
+
+def test_batch_numbers_are_validated_against_each_request():
+    class Mock:
+        def model(self):
+            return "mock-flash"
+
+        def describe_many(self, requests):
+            return {"0": "Price 100 UZS.", "1": "Price 100 UZS."}
+
+    requests = [{"facts": {"price": price}, "lang": "en", "fallback": "Check the observations.", "task": "Explain."}
+                for price in (100, 200, 300)]
+    outcomes = llm.narrative_many(Mock(), requests)
+    assert [row[2] for row in outcomes] == ["generated", "rejected", "error"]
+    assert outcomes[1][0] == requests[1]["fallback"]
+
+
+def test_quota_cooldown_applies_to_the_entire_key_pool(monkeypatch):
+    clock, events = [0.0], []
+    monkeypatch.setattr(llm.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(llm.time, "sleep", lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+
+    def transport(req):
+        events.append(clock[0])
+        if len(events) == 1:
+            return httpx.Response(429, json={"error": {"details": [{"retryDelay": "20s"}]}})
+        return httpx.Response(200, json={"models": []})
+
+    model = llm.Gemini(["test-a", "test-b"], httpx.MockTransport(transport))
+    assert model.request("GET", "models") is None
+    assert model.request("GET", "models") is None
+    assert events == [0.0]
+    clock[0] = 20
+    assert model.request("GET", "models") == {"models": []}
     model.close()

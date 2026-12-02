@@ -128,6 +128,14 @@ Har javobda `"note": "DEMO MA'LUMOT — sintetik"` bor, UI'da doim ko'rsatilsin.
 Model ishlamasa tekshirilgan shablon ko‘rsatiladi. PDF’dagi «Tizim tushuntirishi (AI)»
 bo‘limi faqat haqiqiy, joriy Gemini keshi mavjud bo‘lganda chiqadi. Asosiy manba dalillar jadvali.
 
+`python -m ml.gen_explanations` va `python -m ml.insights` natijalarni har paketdan so‘ng
+atomar saqlaydi; qayta ishga tushirilganda joriy kesh saqlanadi. `--retry-templates`
+faqat shablon yozuvlarni qayta yaratadi. Har til va har dalil alohida tekshiriladi.
+Model `ListModels` orqali tanlanadi: matn uchun barqaror Flash Lite ustuvor,
+moslashtirish uchun `embedContent` qobiliyati talab qilinadi. Kalitlar navbat bilan
+ishlatiladi, ammo 429 dagi kutish barcha kalitlarga umumiy qo‘llanadi; kalit almashtirish
+kvota kutishini bekor qilmaydi. Hech qanday test haqiqiy Gemini API’ga murojaat qilmaydi.
+
 ### Bozor tahlili va narx omillari
 
 - `GET /consumer/insights` sintetik kuzatuvlardan hisoblangan `price_index, store_risk, kinds, trend, commissions, narratives, drivers_summary, matching` maydonlarini beradi. Indeks har bir qadoqning do‘kon narxini o‘sha qadoqning bozor medianasiga nisbatan hisoblaydi (mediana = 100). Dinamika doimiy takliflar savatidagi boshlang‘ich narxga nisbatan o‘rtacha foiz o‘zgarishidir. Xavf reytingi signal sonining taklif soniga nisbati bo‘yicha. Sinxron signal har ishtirokchiga bir marta, komissiya signali o‘z platformasiga yoziladi.

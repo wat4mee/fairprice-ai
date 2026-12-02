@@ -198,7 +198,9 @@ def answer(ctx, api):
     if not api or not api.model():
         return default
     # Модель может выбрать лишь проверенную фразу. Ссылки строятся отдельно из локальных ID.
-    instruction = SYSTEM + f" Language: {lang}. Call a listed tool first. Finally copy exactly one returned statement."
+    instruction = SYSTEM + (f" Language: {lang}. Call a listed tool first, at most 3 calls per turn. "
+                            "For cheapest-product questions, use search_products: it compares all matching variants. "
+                            "Finally copy exactly one returned statement.")
     contents = [{"role": "user", "parts": [{"text": q}, {"text": "Catalogue variant IDs: " + ", ".join(ids[:24])}]}]
     gathered, approved = [], set()
     for turn in range(4):

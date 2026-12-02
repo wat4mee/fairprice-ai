@@ -144,10 +144,11 @@ def _retry_seconds(header):
 
 class Gemini:
     """Один активный запрос на экземпляр. Общая пауза на проект соблюдается до смены ключа."""
-    def __init__(self, keys=None, transport=None, interval=1.0):
+    def __init__(self, keys=None, transport=None, interval=1.0, max_wait=12):
         self.keys = list(load_keys() if keys is None else keys)
         self.http = httpx.Client(base_url=API, timeout=18, transport=transport, follow_redirects=False)
         self.interval = interval
+        self.max_wait = max_wait
         self.cursor = 0
         self.next_at = {}
         self.project_at = 0.0
@@ -165,7 +166,7 @@ class Gemini:
                 key = self.keys[self.cursor % len(self.keys)]
                 self.cursor += 1
                 delay = max(self.next_at.get(key, 0), self.project_at) - time.monotonic()
-                if delay > 12:
+                if delay > self.max_wait:
                     return None
                 if delay > 0:
                     time.sleep(delay)
@@ -180,7 +181,17 @@ class Gemini:
                         continue
                     if resp.status_code != 429 and resp.status_code < 500:
                         return None
-                    delay = max(2 ** attempt, _retry_seconds(resp.headers.get("Retry-After")))
+                    retry = _retry_seconds(resp.headers.get("Retry-After"))
+                    if resp.status_code == 429:
+                        try:
+                            details = resp.json().get("error", {}).get("details", [])
+                            retry = max([retry] + [float(d["retryDelay"].removesuffix("s"))
+                                                  for d in details if isinstance(d, dict) and "retryDelay" in d])
+                        except (TypeError, ValueError, AttributeError):
+                            pass
+                        # Общая пауза защищает квоту проекта, даже если сервер не прислал Retry-After.
+                        retry = retry or 60
+                    delay = max(2 ** attempt, retry)
                     self.project_at = time.monotonic() + delay
                 except (httpx.RequestError, ValueError):
                     self.project_at = time.monotonic() + 2 ** attempt
@@ -207,19 +218,24 @@ class Gemini:
                 names = [n for n in names if "flash" in n and not any(w in n for w in ("image", "audio", "tts", "robot", "live", "research", "computer"))]
             def order(n):
                 ver = re.search(r"gemini-(\d+)(?:\.(\d+))?", n)
-                return (not any(w in n for w in ("preview", "exp", "latest")), tuple(int(v or 0) for v in ver.groups()) if ver else (), "lite" not in n, n)
+                # Короткие объяснения и вызовы инструментов начинаем со стабильного Flash Lite.
+                return (not any(w in n for w in ("preview", "exp", "latest")), "lite" in n,
+                        tuple(int(v or 0) for v in ver.groups()) if ver else (), n)
             return max(names, key=order, default=None)
 
-    def generate(self, contents, instruction=SYSTEM, tools=None, tool_mode=None):
+    def generate(self, contents, instruction=SYSTEM, tools=None, tool_mode=None, response_mime_type=None):
         name = self.model()
         if not name:
             return None
         body = {"contents": contents, "systemInstruction": {"parts": [{"text": instruction}]},
                 "generationConfig": {"temperature": 0.2}}
+        if response_mime_type:
+            body["generationConfig"]["responseMimeType"] = response_mime_type
         if tools:
             body["tools"] = [{"functionDeclarations": tools}]
             body["toolConfig"] = {"functionCallingConfig": {"mode": tool_mode or "AUTO"}}
-        response = self.request("POST", name + ":generateContent", json=body) or {}
+        response = self.request("POST", name + ":generateContent", json=body,
+                                timeout=45 if response_mime_type else 18) or {}
         candidates = response.get("candidates") or []
         if not candidates or candidates[0].get("finishReason", "STOP") != "STOP":
             return None
@@ -231,6 +247,37 @@ class Gemini:
         if not result:
             return ""
         return " ".join(p.get("text", "") for p in result.get("parts", []) if not p.get("thought")).strip()
+
+    def describe_many(self, requests):
+        records = [{"id": str(i), "language": LANG_NAMES[r["lang"]], "task": r["task"], "facts": r["facts"]}
+                   for i, r in enumerate(requests)]
+        instruction = SYSTEM + (" Return a JSON object mapping each request id to a short explanation string. "
+                                "Keep ids only as JSON keys. Each explanation may use only its own request's facts.")
+        result = self.generate([{"role": "user", "parts": [{"text": json.dumps(records, ensure_ascii=False)}]}],
+                               instruction, response_mime_type="application/json")
+        if not result:
+            return {}
+        text = "".join(p.get("text", "") for p in result.get("parts", []) if not p.get("thought"))
+        try:
+            values = json.loads(text)
+            return values if isinstance(values, dict) else {}
+        except ValueError:
+            return {}
+
+
+def narrative_many(client, requests):
+    """Пакет уменьшает число запросов; проверка чисел остаётся отдельной для каждого текста."""
+    available = bool(client and client.model())
+    replies = client.describe_many(requests) if available else {}
+    outcomes = []
+    for i, request in enumerate(requests):
+        value = replies.get(str(i))
+        status = "unavailable" if not available else "error"
+        if value:
+            status = "generated" if grounded(value, request.get("numeric_facts", request["facts"])) else "rejected"
+        outcomes.append((value, "gemini", status) if status == "generated"
+                        else (request["fallback"], "template", status))
+    return outcomes
 
 
 def narrative(client, facts, lang, fallback, task, numeric_facts=None):
