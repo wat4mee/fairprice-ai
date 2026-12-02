@@ -10,3 +10,6 @@ dist/
 *.log
 data/
 logs/
+
+# резервное демо-видео (pitch/record_demo.py) — большие файлы, не в git
+demo/
