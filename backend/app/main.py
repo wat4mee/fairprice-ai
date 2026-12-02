@@ -29,6 +29,10 @@ from backend.app.labels import router as _labels_router  # noqa: E402 — руч
 
 app.include_router(_labels_router)
 
+from backend.app.demo import router as _demo_router  # noqa: E402 — демо-платформа, данные синтетические
+
+app.include_router(_demo_router)
+
 # Панель инспектора (frontend/index.html, без сборки) — на том же адресе: /panel/
 _FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
 if (_FRONTEND / "index.html").exists():
@@ -36,6 +40,9 @@ if (_FRONTEND / "index.html").exists():
     from fastapi.staticfiles import StaticFiles
 
     app.mount("/panel", StaticFiles(directory=_FRONTEND, html=True), name="panel")
+    for _name in ("consumer", "regulator"):  # страницы демо-платформы: frontend/consumer, frontend/regulator
+        if (_FRONTEND / _name).is_dir():
+            app.mount(f"/{_name}", StaticFiles(directory=_FRONTEND / _name, html=True), name=_name)
 
     @app.get("/", include_in_schema=False)
     def _root():
