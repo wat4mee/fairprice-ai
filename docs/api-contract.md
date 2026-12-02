@@ -51,6 +51,27 @@
 | GET | `/cases/{id}/protocol.pdf` | PDF-протокол (TODO, сейчас 501) |
 | GET | `/sellers/{id}` | Страница продавца (TODO, сейчас 501) |
 
+## Iste'molchi API (`/consumer/*`) — sintetik baza
+
+Ma'lumot uydirma (`docs/synthetic-data-spec.md`). Ishlaydi Postgres'siz va `MOCK_MODE`siz: `uvicorn backend.app.main:app`.
+Har javobda `"note": "DEMO MA'LUMOT — sintetik"` bor, UI'da doim ko'rsatilsin. Real javob namunalari: `backend/mocks/synthetic/consumer_*.json`.
+
+| Метод | Путь | Что возвращает |
+| --- | --- | --- |
+| GET | `/consumer/categories` | `[{code, name_uz, products, offers}]` — `food`, `electronics`, `medicine` |
+| GET | `/consumer/search?q=&category=&limit=` | `{total, items:[{id,title,category,category_uz,subcategory,brand,unit,quality_score, offers_count,min_price,max_price,savings_pct,cheapest_store,has_real_deal}]}`, limit ≤ 100 |
+| GET | `/consumer/products/{id}/offers` | `{product, offers:[offer]}`, narx bo'yicha o'sish tartibida |
+| GET | `/consumer/products/{id}/history` | `{product, series:[{offer_id, store, min_30d, points:[{date,price,old_price}]}]}` (60 kun) |
+| GET | `/consumer/deals?category=&limit=` | faqat `promo_verdict = real` aksiyalar, chegirma bo'yicha kamayish tartibida |
+
+`offer`: `offer_id, store{id,name,type,city,rating}, price, old_price, shown_discount_pct, promo_label, promo_verdict, rating, stock_left, installment{monthly,months,total,overpay_pct}|null, price_vs_median, flags[{code,layer,severity,text}], badges[]`.
+
+- `promo_verdict`: `none` — aksiya yo'q; `real` — tekshiruvdan o'tdi; `suspicious` — signal (shubhali); `fake` — qoida buzilishi (FACT).
+- `badges`: `cheapest`, `best_quality` (eng yuqori reyting), `best_value` (reyting / nisbiy narx).
+- `price_vs_median` — narx / shu tovarning do'konlardagi medianasi (≥ 1.25 bo'lsa «bozordan qimmat» belgisi mumkin).
+- `flags[].text` — o'zbekcha tushuntirish, UI'da to'g'ridan-to'g'ri ko'rsatish mumkin.
+- Hozircha `flags` bazaviy qoidalardan (A/B/E/F) keladi; Umarxo'ja detektorlari tayyor bo'lgach manba almashadi, **format o'zgarmaydi**.
+
 ## PDF-протокол — поля
 
 Номер кейса, дата и время (UTC), ссылка на товар, продавец, текущая цена, заявленная старая цена, показанный %, рынок (min / median / max), статус, причины, покрытие («kuzatildi: N kun / 30»), график цены, пункт правил, SHA-256 снимка (`snapshots.sha256`), место для подписи инспектора.
