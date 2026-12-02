@@ -57,6 +57,7 @@ export default function ProductPage() {
           <b>{best.store.name}</b>, {best.store.city}
         </div>
       )}
+      <Link to={`/compare?ids=${product.id}`} className="tag">⚖️ Taqqoslashga qo'shish</Link>
       <h2>Do'konlar ({list.length})</h2>
       {list.length === 0 && <State loading={false} error={null} empty />}
       <div className="grid">
