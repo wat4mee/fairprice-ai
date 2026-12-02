@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FairPrice AI — chegirma haqiqiymi?</title>
+<meta name="description" content="Uzum'dagi chegirmani tekshiring: soxta “eski” narx, yashirin ustama va rasmiy doʻkonlardagi narxlar — bir havolada.">
+<!-- Публичная страница (/): проверка ссылки через POST /check, живые цифры из GET /stats. Панель инспектора — /panel/. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#F4F5F7; --surface:#fff; --line:#E6E8EC; --ink:#0E1726; --ink2:#3B4556; --muted:#6B7385; --faint:#9AA1AF;
+          --navy:#0B2545; --accent:#2F6BFF; --accent-soft:#EAF0FF; --teal:#00C2A8; --violet:#5B3CC4; --violet-soft:#F2EEFF;
+          --fact:#E5362C; --fact-soft:#FDECEB; --fact-ink:#9E1C14; --sig:#F08C00; --sig-soft:#FFF4E0; --sig-ink:#8A4B00;
+          --ok:#12A150; --ok-soft:#E6F6EC; --ok-ink:#0B6B35; --unk:#7A8394; --unk-soft:#EEF0F3; --unk-ink:#3F4756;
+          --shadow: 0 1px 2px rgba(16,24,40,.04), 0 12px 32px rgba(16,24,40,.08); }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, -apple-system, "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; line-height: 1.5; }
+  a { color: inherit; text-decoration: none; }
+  .num { font-variant-numeric: tabular-nums; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 12px; padding: 14px 20px; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; white-space: nowrap; }
+  .btn.primary { background: var(--accent); color: #fff; } .btn.primary:hover { filter: brightness(1.06); }
+  .btn.ghost { background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(255,255,255,.2); } .btn.ghost:hover { background: rgba(255,255,255,.14); }
+  .btn.light { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  .btn:disabled { opacity: .7; cursor: progress; }
+
+  /* Шапка + герой */
+  header.hero { background: radial-gradient(80% 90% at 85% 0%, #1F4E96 0%, rgba(11,37,69,0) 60%), radial-gradient(60% 70% at 0% 100%, rgba(0,194,168,.22) 0%, rgba(11,37,69,0) 60%), var(--navy);
+                color: #fff; padding-bottom: 120px; position: relative; overflow: hidden; }
+  nav { display: flex; align-items: center; gap: 28px; padding: 22px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; letter-spacing: -.3px; }
+  .logo { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--teal)); display: grid; place-items: center; font-weight: 800; }
+  nav .links { display: flex; gap: 24px; margin-left: auto; font-size: 14px; color: #C6D3EA; } nav .links a:hover { color: #fff; }
+  .badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); color: #CFE0FF;
+           padding: 6px 12px; border-radius: 99px; font-size: 13px; font-weight: 600; }
+  .badge i { width: 7px; height: 7px; border-radius: 50%; background: #3DDC97; box-shadow: 0 0 0 4px rgba(61,220,151,.18); }
+  h1 { font-size: clamp(38px, 6vw, 68px); line-height: 1.03; letter-spacing: -.04em; margin: 22px 0 18px; font-weight: 800; max-width: 900px; }
+  h1 span { background: linear-gradient(90deg, #8DB3FF, #5CF0D8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { font-size: 19px; color: #C6D3EA; max-width: 640px; margin: 0 0 32px; }
+  .checker { display: flex; gap: 10px; background: #fff; border-radius: 16px; padding: 8px; max-width: 760px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  .checker input { flex: 1; border: 0; outline: 0; font: inherit; font-size: 16px; padding: 0 14px; min-width: 0; color: var(--ink); }
+  .hint { color: #9FB3D6; font-size: 13px; margin-top: 12px; }
+  .hint a { color: #CFE0FF; text-decoration: underline; text-underline-offset: 3px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 48px; max-width: 900px; }
+  .stat { border-left: 2px solid rgba(255,255,255,.16); padding-left: 16px; }
+  .stat b { display: block; font-size: 30px; letter-spacing: -.03em; font-weight: 800; }
+  .stat span { color: #9FB3D6; font-size: 13px; }
+
+  /* Результат проверки */
+  .result { margin-top: -80px; position: relative; z-index: 2; }
+  .rcard { background: var(--surface); border-radius: 20px; box-shadow: var(--shadow); border: 1px solid var(--line); overflow: hidden; display: none; }
+  .rcard.show { display: block; animation: up .5s cubic-bezier(.2,.7,.2,1); }
+  @keyframes up { from { opacity: 0; transform: translateY(16px); } }
+  .rhead { padding: 24px 28px; background: var(--cs, var(--sunken)); display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: center; }
+  .FACT { --c: var(--fact); --cs: var(--fact-soft); --ci: var(--fact-ink); } .SIGNAL { --c: var(--sig); --cs: var(--sig-soft); --ci: var(--sig-ink); }
+  .NORMAL { --c: var(--ok); --cs: var(--ok-soft); --ci: var(--ok-ink); } .INSUFFICIENT_DATA { --c: var(--unk); --cs: var(--unk-soft); --ci: var(--unk-ink); }
+  .vst { display: inline-flex; align-items: center; gap: 10px; color: var(--ci); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 13px; }
+  .vst i { width: 11px; height: 11px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 18%, transparent); }
+  .rhead h2 { margin: 8px 0 4px; font-size: 24px; letter-spacing: -.02em; line-height: 1.25; }
+  .rhead .sub { color: var(--ink2); font-size: 14px; }
+  .rprice { text-align: right; } .rprice b { font-size: 30px; letter-spacing: -.03em; display: block; }
+  .rprice s { color: var(--faint); font-size: 16px; } .rprice .d { display: inline-block; background: var(--violet-soft); color: var(--violet); font-weight: 800; font-size: 13px; padding: 3px 9px; border-radius: 99px; margin-left: 8px; }
+  .rbody { display: grid; grid-template-columns: 1.2fr 1fr; gap: 0; }
+  .rbody > div { padding: 24px 28px; } .rbody > div + div { border-left: 1px solid var(--line); }
+  .rbody h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 14px; }
+  .lrow { display: grid; grid-template-columns: 130px 1fr 120px; gap: 12px; align-items: center; font-size: 14px; margin-bottom: 9px; }
+  .lrow .n { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lrow .tr { height: 10px; background: #EEF0F3; border-radius: 99px; overflow: hidden; }
+  .lrow .tr div { height: 100%; background: #BCCBF6; border-radius: 99px; }
+  .lrow.best .tr div { background: var(--ok); } .lrow.best .v { color: var(--ok-ink); }
+  .lrow.self .tr div { background: var(--accent); } .lrow.self .n, .lrow.self .v { color: var(--accent); }
+  .lrow .v { text-align: right; font-weight: 700; }
+  .reason { display: grid; grid-template-columns: 30px 1fr; gap: 12px; padding: 10px 0; font-size: 14px; }
+  .reason + .reason { border-top: 1px dashed var(--line); }
+  .L { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-weight: 800; background: var(--cs); color: var(--ci); }
+  .rfoot { display: flex; gap: 10px; align-items: center; padding: 16px 28px; border-top: 1px solid var(--line); background: #FAFBFC; flex-wrap: wrap; }
+  .rfoot .muted { color: var(--muted); font-size: 13px; margin-right: auto; }
+  .loading { display: flex; align-items: center; gap: 16px; padding: 28px; }
+  .spin { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--accent-soft); border-top-color: var(--accent); animation: s 1s linear infinite; flex: none; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  .steps { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  .steps span { font-size: 12px; padding: 4px 10px; border-radius: 99px; background: var(--sunken, #F8F9FB); border: 1px solid var(--line); color: var(--muted); transition: all .3s; }
+  .steps span.on { background: var(--accent-soft); border-color: #C9D7FF; color: var(--accent); font-weight: 600; }
+  .err { padding: 24px 28px; color: var(--fact-ink); }
+
+  /* Секции */
+  section { padding: 96px 0 0; }
+  .eyebrow { color: var(--accent); font-weight: 700; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; }
+  h2.t { font-size: clamp(28px, 3.6vw, 44px); letter-spacing: -.035em; line-height: 1.1; margin: 10px 0 14px; max-width: 760px; }
+  .p { color: var(--muted); font-size: 17px; max-width: 680px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 40px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 28px; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+  .card .ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 18px; }
+  .card h3 { font-size: 19px; margin: 18px 0 8px; letter-spacing: -.01em; } .card p { color: var(--muted); margin: 0; font-size: 15px; }
+  .layers { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-top: 40px; }
+  .layer { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 16px; }
+  .layer b { font-size: 30px; color: var(--accent); font-weight: 800; display: block; } .layer span { font-weight: 700; font-size: 14px; display: block; margin-top: 4px; }
+  .layer small { color: var(--muted); font-size: 12px; }
+  .statuses { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px; border-radius: 99px; font-weight: 700; font-size: 13px; background: var(--cs); color: var(--ci); }
+  .chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+  .law { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 40px; }
+  .law .card { background: var(--navy); color: #fff; border: 0; } .law .card p { color: #B6C4DD; }
+  .law .tag { display: inline-block; background: rgba(255,255,255,.1); padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; color: #CFE0FF; }
+  .cta { margin: 96px 0 0; background: linear-gradient(135deg, var(--accent), #1C4FD6 55%, #0F8F80); border-radius: 24px; color: #fff; padding: 48px; display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; }
+  .cta h2 { margin: 0 0 8px; font-size: 32px; letter-spacing: -.03em; } .cta p { margin: 0; color: #DCE6FF; font-size: 16px; }
+  footer { padding: 48px 0 40px; color: var(--muted); font-size: 13px; display: flex; gap: 20px; flex-wrap: wrap; align-items: center; }
+  footer .brand { color: var(--ink); font-size: 15px; } footer .brand .logo { width: 26px; height: 26px; font-size: 13px; border-radius: 8px; color: #fff; }
+  footer .sp { margin-left: auto; }
+  @media (max-width: 900px) {
+    nav .links { display: none; } .stats { grid-template-columns: repeat(2, 1fr); } .grid3, .law { grid-template-columns: 1fr; }
+    .layers { grid-template-columns: repeat(2, 1fr); } .rbody { grid-template-columns: 1fr; } .rbody > div + div { border-left: 0; border-top: 1px solid var(--line); }
+    .rhead { grid-template-columns: 1fr; } .rprice { text-align: left; } .cta { grid-template-columns: 1fr; padding: 32px; }
+    .checker { flex-direction: column; } .checker input { padding: 12px; } .lrow { grid-template-columns: 96px 1fr 104px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="/"><span class="logo">F</span>FairPrice AI</a>
+      <div class="links"><a href="#how">Qanday ishlaydi</a><a href="#law">Qonun</a><a href="#who">Kim uchun</a><a href="/panel/">Inspektor paneli</a></div>
+      <a class="btn ghost" href="https://t.me/fairprice_ai_bot" target="_blank" rel="noopener">Telegram-bot</a>
+    </nav>
+    <span class="badge"><i></i>Uzum narxlari har soatda kuzatilmoqda</span>
+    <h1>Bu chegirma <span>haqiqiymi?</span></h1>
+    <p class="lead">Uzum havolasini qoʻying — FairPrice AI “eski” narxni qonun, bozor va rasmiy doʻkonlar narxi bilan solishtirib, dalilli xulosa beradi.</p>
+    <form class="checker" id="form">
+      <input id="url" type="url" required placeholder="https://uzum.uz/uz/product/..." aria-label="Uzum tovar havolasi">
+      <button class="btn primary" id="go">Tekshirish →</button>
+    </form>
+    <div class="hint">Misol: <a href="#" data-ex="https://uzum.uz/uz/product/apple-iphone-15-128gb-6-1-super-retina-xdr-oled-a16-bionic-4-3564027?skuId=13335685">iPhone 15 128 GB</a> ·
+      <a href="#" data-ex="https://uzum.uz/uz/product/smartfon-apple-iphone-16-128-nanosim-esim-ko-k-2010244?skuId=7125477">iPhone 16 128 GB</a> · tekshiruv odatda 30–60 soniya</div>
+    <div class="stats" id="stats"></div>
+  </div>
+</header>
+
+<div class="wrap result"><div class="rcard" id="result"></div></div>
+
+<main class="wrap">
+  <section id="how">
+    <div class="eyebrow">Qanday ishlaydi</div>
+    <h2 class="t">6 ta mustaqil tekshiruv — bitta halol xulosa</h2>
+    <p class="p">Har bir kartochka narx tarixi, bozor narxi va rasmiy doʻkonlar bilan solishtiriladi. Dalil yetmasa, tizim ayblamaydi — “maʼlumot yetarli emas” deydi.</p>
+    <div class="layers">
+      <div class="layer"><b>A</b><span>Qoida</span><small>foiz va 30 kunlik minimum</small></div>
+      <div class="layer"><b>B</b><span>Bozor</span><small>xuddi shu model, boshqa sotuvchilar</small></div>
+      <div class="layer"><b>C</b><span>Sotuvchi</span><small>katalog doim chegirmadami</small></div>
+      <div class="layer"><b>D</b><span>Vaqt</span><small>“koʻtar — tushir” sakrashi</small></div>
+      <div class="layer"><b>E</b><span>Muddatli toʻlov</span><small>yashirin ustama</small></div>
+      <div class="layer"><b>F</b><span>Tanqislik</span><small>“N dona qoldi” oʻzgarmaydi</small></div>
+    </div>
+    <div class="statuses">
+      <span class="chip FACT"><i></i>FAKT — raqam bilan isbot</span><span class="chip SIGNAL"><i></i>SIGNAL — tekshirish kerak</span>
+      <span class="chip NORMAL"><i></i>NORMAL</span><span class="chip INSUFFICIENT_DATA"><i></i>Maʼlumot yetarli emas</span>
+    </div>
+  </section>
+
+  <section id="law">
+    <div class="eyebrow">Huquqiy asos</div>
+    <h2 class="t">Qoida allaqachon bor — biz uni avtomatik tekshiramiz</h2>
+    <div class="law">
+      <div class="card"><span class="tag">VMQ № 75 · Chakana savdo qoidalari</span><h3>Chegirmagacha narx = 30 kundagi eng past narx</h3><p>Sotuvchi chizilgan narxni isbotlashi shart. Sunʼiy oshirilgan “eski” narx taqiqlangan.</p></div>
+      <div class="card"><span class="tag">PQ-294 · muddatli toʻlov</span><h3>Ustama va yakuniy narx aniq koʻrsatiladi</h3><p>“Muddatli toʻlov” jami narxdan qimmat boʻlsa, xaridor buni oldindan koʻrishi kerak.</p></div>
+    </div>
+  </section>
+
+  <section id="who">
+    <div class="eyebrow">Kim uchun</div>
+    <h2 class="t">Bitta tizim — uchta foydalanuvchi</h2>
+    <div class="grid3">
+      <div class="card"><div class="ic" style="background:var(--accent-soft);color:var(--accent)">◎</div><h3>Inspektor</h3><p>Shubhali holatlar navbati, rasmiy doʻkonlar narxi va SHA-256 xeshli PDF-bayonnoma — bir tugmada.</p></div>
+      <div class="card"><div class="ic" style="background:var(--ok-soft);color:var(--ok-ink)">✓</div><h3>Xaridor</h3><p>Telegram-botga havola yuboring: status, sabablar va narxlar arzondan qimmatga. Kerak boʻlsa — tayyor shikoyat.</p></div>
+      <div class="card"><div class="ic" style="background:var(--violet-soft);color:var(--violet)">▲</div><h3>Qoʻmita rahbariyati</h3><p>Bozordagi chegirmalar holati raqamlarda — qayerda va qaysi toifada shubha koʻp.</p></div>
+    </div>
+  </section>
+
+  <div class="cta">
+    <div><h2>Xaridda ishonch kerakmi?</h2><p>Botga Uzum havolasini yuboring — javob bir daqiqada.</p></div>
+    <a class="btn light" href="https://t.me/fairprice_ai_bot" target="_blank" rel="noopener">@fairprice_ai_bot ochish</a>
+  </div>
+
+  <footer>
+    <span class="brand"><span class="logo">F</span>FairPrice AI</span>
+    <span>FAIR TECH uchun elektron tijorat moduli · JSON jamoasi</span>
+    <span class="sp">Faqat ochiq narxlar · shaxsiy maʼlumot yigʻilmaydi · tizim ayblamaydi, inspektorga dalil koʻrsatadi</span>
+  </footer>
+</main>
+
+<script>
+const API = location.origin;
+const LABEL = { FACT: "FAKT", SIGNAL: "SIGNAL", INSUFFICIENT_DATA: "Maʼlumot yetarli emas", NORMAL: "Normal" };
+const HERO = { FACT: "Qoidabuzarlik raqamlar bilan isbotlangan", SIGNAL: "Shubhali chegirma — tekshirish kerak",
+               INSUFFICIENT_DATA: "Hozircha aniq xulosa uchun dalil yetarli emas", NORMAL: "Qoidabuzarlik belgisi topilmadi" };
+const LAYER = { A: "Qoida", B: "Bozor narxi", C: "Sotuvchi", D: "Vaqt", E: "Muddatli toʻlov", F: "Tanqislik" };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = n => n == null ? "—" : Math.round(n).toLocaleString("ru-RU").replace(/[  ,]/g, " ");
+const som = n => n == null ? "—" : fmt(n) + " soʻm";
+
+async function stats() {
+  try {
+    const s = await (await fetch(API + "/stats")).json();
+    $("stats").innerHTML = [[s.products, "tovar kuzatuvda"], [s.snapshots, "narx yozuvi"], [s.cases, "tahlil qilingan kartochka"], [s.SIGNAL, "shubhali chegirma"]]
+      .map(([v, l]) => `<div class="stat"><b class="num">${fmt(v)}</b><span>${l}</span></div>`).join("");
+  } catch { $("stats").innerHTML = ""; }
+}
+
+function ladder(c) {
+  const o = c.official_offers, list = (o && o.offers) || [];
+  if (!list.length) return `<p style="color:var(--muted);font-size:14px;margin:0">Bu model uchun rasmiy doʻkonlar narxi topilmadi.</p>`;
+  const cur = (c.prices || {}).current, rows = list.map(x => ({ ...x }));
+  if (cur) rows.push({ store: "Shu kartochka", price: cur, self: true });
+  rows.sort((a, b) => a.price - b.price);
+  const max = Math.max(...rows.map(r => r.price)), min = list[0].price;
+  return rows.map(r => `<div class="lrow ${r.self ? "self" : r.price === min ? "best" : ""}"><div class="n">${r.self ? "◆ " : ""}${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.store)}</a>` : esc(r.store)}</div>
+      <div class="tr"><div style="width:${Math.max(6, r.price / max * 100)}%"></div></div><div class="v num">${som(r.price)}</div></div>`).join("")
+    + `<p style="color:var(--muted);font-size:13px;margin:12px 0 0">${cur > min ? `Eng arzon rasmiy taklifdan <b style="color:var(--ink)">${som(cur - min)}</b> qimmat.` : "Rasmiy doʻkonlardagi eng arzon narxdan arzon yoki teng."} Manba: taqqoz.uz</p>`;
+}
+
+function render(c) {
+  const p = c.prices || {}, st = c.status, d = p.shown_discount_pct ?? (p.old > p.current ? (p.old - p.current) / p.old * 100 : null);
+  const reasons = (c.reasons || []).slice().sort((a, b) => (a.severity !== "FACT") - (b.severity !== "FACT"));
+  const cls = v => v === "FACT" ? "FACT" : v === "SIGNAL" ? "SIGNAL" : "INSUFFICIENT_DATA";
+  const el = $("result"); el.className = `rcard show ${st}`;
+  el.innerHTML = `
+    <div class="rhead"><div><div class="vst"><i></i>${LABEL[st] || st}</div><h2>${HERO[st] || ""}</h2><div class="sub">${esc(c.product?.title)}</div></div>
+      <div class="rprice num"><b>${som(p.current)}</b>${p.old ? `<s>${fmt(p.old)}</s>` : ""}${d ? `<span class="d">−${Math.round(d)}%</span>` : ""}</div></div>
+    <div class="rbody">
+      <div><h3>Rasmiy doʻkonlarda narx · arzondan qimmatga</h3>${ladder(c)}</div>
+      <div><h3>Nima topildi</h3>${reasons.length ? reasons.map(r => `<div class="reason ${cls(r.severity)}"><div class="L">${esc(r.layer)}</div>
+          <div><div style="font-size:12px;color:var(--muted);font-weight:600">${esc(LAYER[r.layer] || "")}</div>${esc(r.text)}</div></div>`).join("")
+        : `<p style="color:var(--muted);font-size:14px;margin:0">Qoidabuzarlik belgisi topilmadi.</p>`}
+        <p style="color:var(--muted);font-size:13px;margin:14px 0 0">Kuzatildi: ${String(Math.round(((c.coverage || {}).days_observed || 0) * 10) / 10).replace(".", ",")} kun / ${(c.coverage || {}).days_required || 30}</p></div>
+    </div>
+    <div class="rfoot"><span class="muted">Tizim sotuvchini aybdor demaydi — inspektorga dalil koʻrsatadi.</span>
+      <a class="btn light" href="${esc(c.product?.url)}" target="_blank" rel="noopener">Kartochka</a>
+      <a class="btn primary" href="${esc(API + c.protocol_url)}" target="_blank" rel="noopener">PDF bayonnoma</a></div>`;
+}
+
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  const btn = $("go"), el = $("result"), url = $("url").value.trim();
+  btn.disabled = true; btn.textContent = "Tekshirilmoqda…";
+  el.className = "rcard show";
+  const steps = ["Uzum sahifasi", "Narx va chegirma", "Bozor narxi", "Rasmiy doʻkonlar", "Xulosa"];
+  el.innerHTML = `<div class="loading"><div class="spin"></div><div><b>Tekshirilmoqda — odatda 30–60 soniya</b><div class="steps" id="steps">${steps.map(s => `<span>${s}</span>`).join("")}</div></div></div>`;
+  let k = 0; const tick = setInterval(() => { const ss = document.querySelectorAll("#steps span"); if (ss[k]) ss[k].classList.add("on"); k = Math.min(k + 1, ss.length - 1); }, 7000);
+  document.querySelector("#steps span").classList.add("on");
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  try {
+    const r = await fetch(API + "/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || r.status);
+    render(d); stats();
+  } catch (err) { el.innerHTML = `<div class="err">Tekshirib boʻlmadi: ${esc(err.message)}. Havola Uzum tovar sahifasiga olib borishini tekshiring.</div>`; }
+  finally { clearInterval(tick); btn.disabled = false; btn.textContent = "Tekshirish →"; }
+};
+document.querySelectorAll("[data-ex]").forEach(a => a.onclick = e => { e.preventDefault(); $("url").value = a.dataset.ex; $("url").focus(); });
+stats(); setInterval(stats, 60000);
+</script>
+</body>
+</html>

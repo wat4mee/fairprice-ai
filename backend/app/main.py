@@ -25,14 +25,16 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 # Панель инспектора (frontend/index.html, без сборки) — на том же адресе: /panel/
 _FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
 if (_FRONTEND / "index.html").exists():
-    from fastapi.responses import RedirectResponse
+    from fastapi.responses import FileResponse, RedirectResponse
     from fastapi.staticfiles import StaticFiles
 
     app.mount("/panel", StaticFiles(directory=_FRONTEND, html=True), name="panel")
 
     @app.get("/", include_in_schema=False)
-    def _root() -> RedirectResponse:
-        return RedirectResponse("/panel/")
+    def _root():
+        # Публичная страница (frontend/landing.html); если её нет — сразу панель инспектора
+        landing = _FRONTEND / "landing.html"
+        return FileResponse(landing) if landing.exists() else RedirectResponse("/panel/")
 
 
 class CheckIn(BaseModel):
