@@ -256,37 +256,48 @@ def protocol(case_id: str) -> Response:
 
 
 INDEX_FORMULA = (
-    "100 * NORMAL / (NORMAL + SIGNAL + FACT) — faqat chizilgan narxi bor Uzum kartochkalari "
-    "(INSUFFICIENT_DATA hisobga olinmaydi)"
+    "100 × (halol kartochkalar) / (bozor bilan solishtirilgan kartochkalar). Faqat chizilgan narxi bor Uzum kartochkalari, "
+    "bozorda ≥3 taklif yoki rasmiy doʻkon narxi (xotira aniq) boʻlsa. Halol = “eski” narx bozordagi eng yuqori narxdan "
+    "5% dan oshmaydi. Solishtirib boʻlmaydiganlar hisobga olinmaydi."
 )
+INDEX_MARGIN = 1.05  # как MARKET_MAX_MARGIN в слое B
+
+
+def _reference_max(market: dict | None, official: dict | None) -> float | None:
+    """Верхняя граница рынка: max(рынок Uzum при ≥3 предложениях, официальные магазины при известной памяти)."""
+    refs: list[float] = []
+    if market and (market.get("matches") or 0) >= 3 and market.get("max"):
+        refs.append(float(market["max"]))
+    if official and official.get("memory_gb") and official.get("offers"):
+        refs.extend(float(o["price"]) for o in official["offers"] if o.get("price"))
+    return max(refs) if refs else None
 
 
 def compute_fair_index(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """Считает «Индекс честных скидок» (0..100) по строкам cases + products."""
-    total_normal = 0
-    total_cases = 0
-    cats: dict[str, list[int]] = {}  # category -> [normal, total]
+    """«Индекс честных скидок» (0..100). Раньше считался по статусу NORMAL — но карточки со скидкой без
+    30-дневной истории получают INSUFFICIENT_DATA, и индекс выходил 0. Теперь — по рыночному сравнению."""
+    total_ok = total = 0
+    cats: dict[str, list[int]] = {}  # category -> [ok, total]
     for r in rows:
-        st = r.get("status")
-        if st not in ("NORMAL", "SIGNAL", "FACT"):
-            continue
         prices = r.get("prices") or {}
-        old = prices.get("old")
-        if old is None or old <= 0:
+        old, cur = prices.get("old"), prices.get("current")
+        if not old or not cur or old <= cur:
             continue
-        cat = r.get("category") or "boshqa"
-        bucket = cats.setdefault(cat, [0, 0])
+        ref = _reference_max(r.get("market"), r.get("official_offers"))
+        if ref is None:
+            continue
+        bucket = cats.setdefault(r.get("category") or "boshqa", [0, 0])
         bucket[1] += 1
-        total_cases += 1
-        if st == "NORMAL":
+        total += 1
+        if old <= ref * INDEX_MARGIN:
             bucket[0] += 1
-            total_normal += 1
-    score = round(100 * total_normal / total_cases, 1) if total_cases else 0.0
+            total_ok += 1
+    score = round(100 * total_ok / total, 1) if total else None
     by_category = [
         {"category": cat, "score": round(100 * n / c, 1), "cases": c}
         for cat, (n, c) in sorted(cats.items(), key=lambda kv: (-kv[1][1], kv[0]))
     ]
-    return {"score": score, "by_category": by_category, "formula": INDEX_FORMULA}
+    return {"score": score, "cases": total, "by_category": by_category, "formula": INDEX_FORMULA}
 
 
 @app.get("/index")
@@ -294,8 +305,8 @@ def fair_index() -> dict[str, Any]:
     """Halol chegirmalar indeksi (0..100) va kategoriyalar kesimi."""
     if MOCK_MODE:
         return {
-            "score": 0.0,
-            "by_category": [{"category": "smartphones", "score": 0.0, "cases": 1}],
+            "score": None, "cases": 0,
+            "by_category": [],
             "formula": INDEX_FORMULA,
             "_note": "MOCK",
         }
@@ -304,11 +315,11 @@ def fair_index() -> dict[str, Any]:
     conn = connect()
     try:
         rows = conn.execute(
-            """SELECT p.category, c.status, c.result_json->'prices' AS prices
+            """SELECT p.category, c.status, c.result_json->'prices' AS prices,
+                      c.result_json->'market' AS market, c.result_json->'official_offers' AS official_offers
                  FROM cases c
                  JOIN products p ON p.id = c.product_id
-                WHERE p.store = 'uzum'
-                  AND c.status IN ('NORMAL', 'SIGNAL', 'FACT')"""
+                WHERE p.store = 'uzum'"""
         ).fetchall()
         return compute_fair_index(rows)
     finally:
