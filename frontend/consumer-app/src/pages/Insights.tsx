@@ -25,7 +25,7 @@ function Trend({ data }: { data: InsightsData['trend'] }) {
       <text x="44" y="127">{data[0].date}</text><text x="388" y="127" textAnchor="end">{data[data.length-1].date}</text>
     </svg>
     <div className="trend-key">{categories.map((c, i) => <span key={c} style={{borderColor: colors[i]}}>{t(`cat.${c}`)}</span>)}</div>
-    <details><summary>{t('ins.table')}</summary><div className="table-scroll"><table><thead><tr><th>{t('ins.date')}</th>{categories.map(c => <th key={c}>{t(`cat.${c}`)}</th>)}</tr></thead><tbody>
+    <details><summary>{t('ins.table')}</summary><div className="table-scroll"><table><thead><tr><th scope="col">{t('ins.date')}</th>{categories.map(c => <th scope="col" key={c}>{t(`cat.${c}`)}</th>)}</tr></thead><tbody>
       {data.map(d => <tr key={d.date}><th scope="row">{d.date}</th>{categories.map(c => <td key={c}>{d[c]}%</td>)}</tr>)}
     </tbody></table></div></details>
   </>
@@ -53,10 +53,10 @@ export default function Insights() {
         {note('price_index')}</section>
       <section><h2>{t('ins.trend')}</h2><Trend data={d.trend} />{note('trend')}</section>
       <section><h2>{t('ins.store_risk')}</h2><Bars items={d.store_risk.slice(0,5).map(r => ({label:r.name,value:r.share_pct}))} suffix="%" />
-        {note('store_risk')}<details><summary>{t('ins.table')}</summary><table><thead><tr>{['rank','store','signals','offers','share'].map(k => <th key={k}>{t(`ins.${k}` as Key)}</th>)}</tr></thead>
+        {note('store_risk')}<details><summary>{t('ins.table')}</summary><table><thead><tr>{['rank','store','signals','offers','share'].map(k => <th scope="col" key={k}>{t(`ins.${k}` as Key)}</th>)}</tr></thead>
           <tbody>{d.store_risk.map(r => <tr key={r.store_id}><td>{r.rank}</td><th scope="row">{r.name}</th><td>{r.signals}</td><td>{r.offers}</td><td>{r.share_pct}%</td></tr>)}</tbody></table></details></section>
       <section><h2>{t('ins.kinds')}</h2><Bars items={d.kinds.map(r => ({label:t(`kind.${r.code}` as Key),value:r.count}))} />{note('kinds')}</section>
-      <section><h2>{t('ins.commissions')}</h2><table><thead><tr><th>{t('ins.store')}</th><th>{t('ins.first')}</th><th>{t('ins.last')}</th></tr></thead>
+      <section><h2>{t('ins.commissions')}</h2><table><thead><tr><th scope="col">{t('ins.store')}</th><th scope="col">{t('ins.first')}</th><th scope="col">{t('ins.last')}</th></tr></thead>
         <tbody>{d.commissions.map(r => <tr key={r.name}><th scope="row">{r.name}</th><td>{r.history[0].rate}%</td><td>{r.history[r.history.length-1].rate}%</td></tr>)}</tbody></table>{note('commissions')}</section>
       <section><h2>{t('drivers.title')}</h2><p>{t('drivers.summary', {n:d.drivers_summary.observed})}</p>
         <ul className="driver-links">{d.drivers_summary.examples.map(r => {
@@ -66,7 +66,7 @@ export default function Insights() {
         <small>{t('drivers.caution')}</small></section>
     </div>
     {d.matching && <section className="quality"><h2>{t('ins.quality')}</h2><p>{t('ins.eval', {n:d.matching.examples,g:d.matching.groups})}</p><div className="table-scroll">
-      <table><thead><tr><th>{t('ins.method')}</th><th>Precision</th><th>Recall</th><th>F1</th><th>{t('ins.coverage')}</th></tr></thead><tbody>
+      <table><thead><tr><th scope="col">{t('ins.method')}</th><th scope="col">{t('ins.precision')}</th><th scope="col">{t('ins.recall')}</th><th scope="col">F1</th><th scope="col">{t('ins.coverage')}</th></tr></thead><tbody>
         {d.matching.metrics.map(r => <tr key={r.method}><th scope="row">{r.method}</th>{r.status === 'measured' ? [r.precision,r.recall,r.f1,r.coverage].map((v,i) => <td key={i}>{v?.toFixed(3)}</td>) : <td colSpan={4}>{t('ins.unmeasured')}</td>}</tr>)}
       </tbody></table></div></section>}
   </>

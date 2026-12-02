@@ -85,7 +85,7 @@ export default function ProductPage({ onSelection }: Selection) {
     <>
       <Link to="/" className="back">{t('product.back')}</Link>
       <div className="phead">
-        <Thumb src={family.image} alt={tr(family.name)} className="lg" />
+        <Thumb src={family.image} className="lg" priority />
         <div>
           <h1>{tr(family.name)}</h1>
           <p className="muted">{tr(family.category.name)} · {tr(family.subcategory)} · {t('product.quality', { q: family.quality_score })}</p>
@@ -106,7 +106,7 @@ export default function ProductPage({ onSelection }: Selection) {
       )}
 
       <div id="pack-panel" role={variants.length > 1 ? 'tabpanel' : undefined} aria-labelledby={variants.length > 1 ? `pack-${pid}` : undefined}>
-      <State loading={offers.loading} error={offers.error} onRetry={offers.reload} />
+      <State loading={offers.loading} error={offers.error} empty={!!offers.data && list.length === 0} emptyText={t('product.noOffers')} onRetry={offers.reload} />
       {best && (
         <section className="best" aria-label={t('product.cheapest')}>
           <small className="lbl">{variants.length > 1 ? t('product.cheapestFor', { pack }) : t('product.cheapest')}</small>
@@ -128,8 +128,8 @@ export default function ProductPage({ onSelection }: Selection) {
       {selected && !offers.loading && <DriversPanel key={selected.offer_id} product={pid} store={selected.store} />}
       <h2>{t('product.history')}</h2>
       <p className="muted">{t('product.history.hint')}</p>
-      <State loading={hist.loading} error={hist.error} onRetry={hist.reload} />
-      {series && (
+      <State loading={hist.loading} error={hist.error} empty={!!hist.data && !!selected && !series?.points.length} emptyText={t('product.noHistory')} onRetry={hist.reload} />
+      {!!series?.points.length && (
         <>
           <p className="series-name"><b>{series.store.name}</b></p>
           <Suspense fallback={<State loading error={null} />}><PriceChart s={series} /></Suspense>

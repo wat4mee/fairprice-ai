@@ -41,8 +41,9 @@ export default function Home() {
       <div className="hero-copy">
         <h1>{t('home.head')} <span>{t('home.question')}</span></h1>
         <p>{t('home.sub')}</p>
+        <label className="field-label" htmlFor="home-query">{t('search.placeholder')}</label>
         <form onSubmit={go} className="search" role="search">
-          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('home.placeholder')} aria-label={t('home.search')} />
+          <input id="home-query" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('home.placeholder')} />
           <button className="btn pri">{t('home.search')}</button>
         </form>
         <dl className="metrics">
@@ -74,7 +75,7 @@ export default function Home() {
     </div>
     <div id="category-panel" role="tabpanel" aria-labelledby={`tab-${type}`} tabIndex={0}>
       <h2>{t('home.deals')}</h2>
-      <State loading={deals.loading} error={deals.error} empty={deals.data?.items.length === 0} onRetry={deals.reload} />
+      <State loading={deals.loading} error={deals.error} empty={deals.data?.items.length === 0} emptyText={t('home.noDeals')} onRetry={deals.reload} />
       {!deals.loading && <div className="grid">
         {deals.data?.items.map(d => <Link key={d.offer_id} to={`/product/${d.product.id}`} className="card deal">
           <Thumb src={d.family.image} alt="" />

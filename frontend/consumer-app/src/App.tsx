@@ -6,7 +6,7 @@ import Compare from './pages/Compare'
 import { DEMO_ID } from './format'
 import { useI18n } from './i18n'
 import { ErrorBoundary, LangSwitch } from './components/ui'
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { State } from './components/ui'
 
 import Assistant from './components/Assistant'
@@ -16,7 +16,14 @@ const Insights = lazy(() => import('./pages/Insights'))
 
 function ScrollTop() {
   const { pathname } = useLocation()
-  useEffect(() => window.scrollTo(0, 0), [pathname])
+  const previous = useRef(pathname)
+  useEffect(() => {
+    if (previous.current !== pathname) {
+      document.getElementById('content')?.focus({ preventScroll: true })
+      previous.current = pathname
+    }
+    window.scrollTo(0, 0)
+  }, [pathname])
   return null
 }
 
@@ -32,13 +39,13 @@ export default function App() {
       <div className="demo-banner"><i className="dot" aria-hidden />{t('demo.banner')}</div>
       <header className="top">
         <div className="wrap bar">
-          <Link to="/" className="logo">FairPrice</Link>
+          <Link to="/" className="logo" aria-current={pathname === '/' ? 'page' : undefined}>FairPrice</Link>
           <nav aria-label={t('nav.main')}>
             <Link to="/insights" aria-current={pathname === '/insights' ? 'page' : undefined}>{t('ins.title')}</Link>
             <Link to="/compare" aria-current={pathname === '/compare' ? 'page' : undefined}>{t('nav.compare')}</Link>
             <Link to={`/product/${DEMO_ID}`} className="accent">{t('nav.demo')}</Link>
-            <LangSwitch />
           </nav>
+          <LangSwitch />
         </div>
       </header>
       <main key={pathname} className="wrap" id="content" tabIndex={-1}>

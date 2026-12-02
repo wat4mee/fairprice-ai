@@ -9,6 +9,7 @@ type Message = { question: string; answer?: AssistantAnswer; error?: 'assistant.
 export default function Assistant({ context }: { context?: AssistantContext }) {
   const { t, money, lang } = useI18n()
   const panel = useRef<HTMLDialogElement>(null)
+  const launcher = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const log = useRef<HTMLDivElement>(null)
   const busy = useRef(false)
@@ -37,11 +38,12 @@ export default function Assistant({ context }: { context?: AssistantContext }) {
   const submit = (e: FormEvent) => { e.preventDefault(); void send(value) }
   const last = messages[messages.length - 1]?.answer
   return <>
-    <button className="assistant-fab" aria-label={t('assistant.title')} aria-haspopup="dialog" aria-expanded={open}
+    <button ref={launcher} className="assistant-fab" aria-label={t('assistant.title')} aria-haspopup="dialog" aria-expanded={open}
       onClick={() => { panel.current?.showModal(); setOpen(true); input.current?.focus() }}>
       <span aria-hidden className="chat-icon" />
     </button>
-    <dialog className="assistant-panel" ref={panel} aria-labelledby="assistant-title" onClose={() => setOpen(false)}>
+    <dialog className="assistant-panel" ref={panel} aria-labelledby="assistant-title"
+      onClose={() => { setOpen(false); launcher.current?.focus({ preventScroll: true }) }}>
       <header><div><h2 id="assistant-title">{t('assistant.title')}</h2><small>{t('ins.synthetic')}</small></div>
         <button className="close-btn" aria-label={t('assistant.close')} onClick={() => panel.current?.close()}>×</button></header>
       <div className="assistant-log" ref={log} role="log" aria-live="polite" aria-relevant="additions text">
@@ -50,7 +52,7 @@ export default function Assistant({ context }: { context?: AssistantContext }) {
           {m.error && <p role="alert">{t(m.error)}</p>}
           {m.answer && <>
             {m.answer.text && <p>{m.answer.text}</p>}
-            {m.answer.rows.length > 0 && <div className="table-scroll"><table><thead><tr><th>{t('assistant.item')}</th><th>{t('assistant.fact')}</th></tr></thead><tbody>
+            {m.answer.rows.length > 0 && <div className="table-scroll"><table><thead><tr><th scope="col">{t('assistant.item')}</th><th scope="col">{t('assistant.fact')}</th></tr></thead><tbody>
               {m.answer.rows.map((r,n) => <tr key={n}><th scope="row">{r.name}{r.pack && <small> · {r.pack}</small>}</th><td>
                 {r.store && <b>{r.store} </b>}{r.price != null && money(r.price)}{r.detail && <small>{r.detail}</small>}</td></tr>)}
             </tbody></table></div>}
@@ -63,8 +65,9 @@ export default function Assistant({ context }: { context?: AssistantContext }) {
       {last?.mode === 'facts' && <small className="mode-note">{t('assistant.facts')}</small>}
       <div className="prompt-chips">{(['milk','discount','drivers','compare'] as const).map(k => <button key={k} disabled={pending}
         onClick={() => void send(t(`ask.${k}`))}>{t(`ask.${k}`)}</button>)}</div>
+      <label className="field-label" htmlFor="assistant-query">{t('assistant.input')}</label>
       <form className="search" onSubmit={submit}>
-        <input ref={input} value={value} maxLength={500} aria-label={t('assistant.input')} placeholder={t('assistant.input')} onChange={e => setValue(e.target.value)} />
+        <input id="assistant-query" ref={input} value={value} maxLength={500} onChange={e => setValue(e.target.value)} />
         <button className="btn pri" disabled={pending || !value.trim()}>{t('assistant.send')}</button>
       </form>
     </dialog>

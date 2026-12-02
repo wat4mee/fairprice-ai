@@ -96,6 +96,14 @@ export const ru: Record<Key, string> = {
   'home.deals': 'Настоящие акции сегодня',
   'cat.stats': '{n} товаров · {m} предложений',
 
+  'search.title': "Поиск товаров",
+  'home.noDeals': "В этой категории пока нет подтверждённых скидок.",
+  'compare.missing': "Не удалось загрузить данные для выбранных товаров ({n}).",
+  'product.noOffers': "Для этой фасовки нет предложений.",
+  'product.noHistory': "Для выбранного магазина пока нет истории цен.",
+  'chart.legend': "Обозначения графика",
+  'ins.precision': "Точность",
+  'ins.recall': "Полнота",
   'search.placeholder': 'Название товара',
   'search.all': 'Все',
   'search.results': 'Товаров: {n}',
@@ -141,7 +149,6 @@ export const ru: Record<Key, string> = {
   'chart.price': 'Цена',
   'chart.old': 'Зачёркнутая цена',
   'chart.date': 'Дата: {d}',
-  'chart.legend': 'Синяя линия — реальная цена. Красный пунктир — «старая» цена от магазина. Жёлтая зона — период акции.',
 
   'compare.title': 'Сравнение',
   'compare.hint': 'Выберите 2–3 товара.',

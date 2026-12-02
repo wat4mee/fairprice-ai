@@ -95,6 +95,14 @@ export const uz = {
   'home.deals': 'Bugungi haqiqiy aksiyalar',
   'cat.stats': '{n} tovar · {m} taklif',
 
+  'search.title': "Tovar qidirish",
+  'home.noDeals': "Bu toifada tasdiqlangan chegirmalar hozircha yo‘q.",
+  'compare.missing': "Tanlangan tovarlarning {n} tasi uchun ma’lumot yuklanmadi.",
+  'product.noOffers': "Bu qadoq uchun taklif topilmadi.",
+  'product.noHistory': "Tanlangan do‘kon uchun narx tarixi yo‘q.",
+  'chart.legend': "Grafik belgilari",
+  'ins.precision': "Aniqlik",
+  'ins.recall': "Qamrov (recall)",
   'search.placeholder': 'Tovar nomi',
   'search.all': 'Hammasi',
   'search.results': '{n} ta tovar',
@@ -140,7 +148,6 @@ export const uz = {
   'chart.price': 'Narx',
   'chart.old': 'Chizilgan narx',
   'chart.date': 'Sana: {d}',
-  'chart.legend': "Ko'k — haqiqiy narx. Qizil punktir — do'kon ko'rsatgan eski narx. Sariq zona — aksiya davri.",
 
   'compare.title': 'Taqqoslash',
   'compare.hint': '2–3 ta tovarni tanlang.',

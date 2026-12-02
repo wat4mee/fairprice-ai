@@ -96,6 +96,14 @@ export const en: Record<Key, string> = {
   'home.deals': 'Verified deals today',
   'cat.stats': '{n} products · {m} offers',
 
+  'search.title': "Search products",
+  'home.noDeals': "There are no verified deals in this category yet.",
+  'compare.missing': "Could not load data for {n} selected products.",
+  'product.noOffers': "No offers are available for this pack.",
+  'product.noHistory': "No price history is available for the selected store.",
+  'chart.legend': "Chart legend",
+  'ins.precision': "Precision",
+  'ins.recall': "Recall",
   'search.placeholder': 'Product name',
   'search.all': 'All',
   'search.results': '{n} products',
@@ -141,7 +149,6 @@ export const en: Record<Key, string> = {
   'chart.price': 'Price',
   'chart.old': 'Crossed-out price',
   'chart.date': 'Date: {d}',
-  'chart.legend': 'Blue — actual price. Red dashed — the “old” price shown by the store. Yellow zone — promo period.',
 
   'compare.title': 'Compare',
   'compare.hint': 'Pick 2–3 products.',

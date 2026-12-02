@@ -6,10 +6,10 @@ import { ru } from './locales/ru'
 import { en } from './locales/en'
 
 const DICT: Record<Lang, Record<Key, string>> = { uz, ru, en }
-export const LANGS: { code: Lang; label: string }[] = [
-  { code: 'uz', label: 'UZ' },
-  { code: 'ru', label: 'RU' },
-  { code: 'en', label: 'EN' },
+export const LANGS: { code: Lang; label: string; name: string }[] = [
+  { code: 'uz', label: 'UZ', name: 'O‘zbekcha' },
+  { code: 'ru', label: 'RU', name: 'Русский' },
+  { code: 'en', label: 'EN', name: 'English' },
 ]
 const UNIT: Record<string, I18n> = {
   kg: { uz: 'kg', ru: 'кг', en: 'kg' },

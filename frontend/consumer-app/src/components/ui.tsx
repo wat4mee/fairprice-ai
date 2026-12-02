@@ -11,7 +11,9 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
   const [tick, setTick] = useState(0)
   useEffect(() => {
     let off = false
-    setLoading(true); setError(null)
+    setLoading(true)
+    setError(null)
+    setData(null)
     fn().then((d) => !off && setData(d)).catch((e) => !off && setError(String(e.message || e))).finally(() => !off && setLoading(false))
     return () => { off = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -20,7 +22,7 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
   return { data, error, loading, reload }
 }
 
-export function State({ loading, error, empty, onRetry }: { loading: boolean; error: string | null; empty?: boolean; onRetry?: () => void }) {
+export function State({ loading, error, empty, emptyText, onRetry }: { loading: boolean; error: string | null; empty?: boolean; emptyText?: string; onRetry?: () => void }) {
   const { t } = useI18n()
   if (loading) return <div className="skeleton" role="status">
     <span className="sr-only">{t('state.loading')}</span>
@@ -36,7 +38,7 @@ export function State({ loading, error, empty, onRetry }: { loading: boolean; er
       </div>
     )
   }
-  if (empty) return <div className="state"><p>{t('state.empty')}</p><p className="muted">{t('search.empty.hint')}</p></div>
+  if (empty) return <div className="state" role="status"><p>{emptyText ?? t('state.empty')}</p></div>
   return null
 }
 
@@ -72,7 +74,7 @@ export function LangSwitch() {
   return (
     <div className="seg langs" role="group" aria-label={t('nav.language')} style={{ '--active': LANGS.findIndex(l => l.code === lang) } as CSSProperties}>
       {LANGS.map((l) => (
-        <button key={l.code} className={lang === l.code ? 'on' : ''} aria-pressed={lang === l.code} onClick={() => setLang(l.code)}>
+        <button key={l.code} lang={l.code} aria-label={l.name} className={lang === l.code ? 'on' : ''} aria-pressed={lang === l.code} onClick={() => setLang(l.code)}>
           {l.label}
         </button>
       ))}
