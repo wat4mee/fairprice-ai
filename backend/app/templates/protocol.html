@@ -5,7 +5,8 @@
   "FACT": ("FAKT", "fact", "Qoidabuzarlik raqamlar bilan isbotlangan"),
   "SIGNAL": ("SIGNAL", "signal", "Shubhali holat — inspektor tekshiruvi kerak"),
   "INSUFFICIENT_DATA": ("MAʼLUMOT YETARLI EMAS", "unknown", "Xulosa uchun tarix yoki moslik yetarli emas"),
-  "NORMAL": ("NORMAL", "normal", "Qoidabuzarlik belgisi topilmadi")
+  "NORMAL": ("NORMAL", "normal", "Qoidabuzarlik belgisi topilmadi"),
+  "INFO": ("MAʼLUMOT", "info", "Maʼlumotnoma (yakuniy holatni oʻzgartirmaydi)")
 } -%}
 {%- set LAYER = {"A": "Qoida faktlari", "B": "Bozor", "C": "Sotuvchi", "D": "Vaqt", "E": "Muddatli toʻlov", "F": "Soxta tanqislik"} -%}
 {%- set st = STATUS.get(case.status, STATUS["INSUFFICIENT_DATA"]) -%}
@@ -44,6 +45,7 @@
   .signal .badge, .tag.signal { background: #DC6803; }   .verdict.signal { border-color: #F79009; background: #FFFAEB; }
   .normal .badge, .tag.normal { background: #039855; }   .verdict.normal { border-color: #12B76A; background: #ECFDF3; }
   .unknown .badge, .tag.unknown { background: #667085; } .verdict.unknown { border-color: #98A2B3; background: #F2F4F7; }
+  .info .badge, .tag.info { background: #475467; }
   .tag { display: inline-block; font-size: 7.5pt; font-weight: 600; padding: 1px 6px; border-radius: 2px; color: #fff; }
   table.kv, table.grid { width: 100%; border-collapse: collapse; }
   table.kv td { padding: 4px 6px; border-bottom: 0.5pt solid #EAECF0; vertical-align: top; }
@@ -106,9 +108,15 @@
     <td class="small">{% if calc is not none and p.shown_discount_pct is not none %}{% if (calc - p.shown_discount_pct)|abs > 1 %}<span class="bad">Koʻrsatilgan foizga mos emas</span>{% else %}<span class="muted">Koʻrsatilgan foizga mos (±1%)</span>{% endif %}{% endif %}</td></tr>
   {% if p.card %}<tr><td>Uzum karta bilan</td><td class="r">{{ som(p.card) }}</td><td></td></tr>{% endif %}
   {% if installment %}
+  {% if installment_is_info or (installment.is_full_cost is defined and not installment.is_full_cost) %}
+  <tr><td>Muddatli toʻlov (maʼlumotnoma)</td><td class="r">{{ som(installment.monthly) }} × {{ installment.months }} oy</td><td class="small muted">Yakuniy holatga taʼsir qilmaydi</td></tr>
+  <tr><td>Maʼlum toʻlovlar yigʻindisi</td><td class="r"><b>{{ som(installment.known_payments_sum if installment.known_payments_sum is defined else installment.total) }}</b></td>
+    <td class="small muted">Oddiy narxdan +{{ som(installment.overpay) }} (+{{ pct(installment.overpay_pct) }}); toʻliq qiymat emas — boshlangʻich toʻlov va majburiy komissiyalar nomaʼlum</td></tr>
+  {% else %}
   <tr><td>Muddatli toʻlov</td><td class="r">{{ som(installment.monthly) }} × {{ installment.months }} oy</td><td></td></tr>
   <tr><td>Muddatli toʻlov jami</td><td class="r"><b>{{ som(installment.total) }}</b></td>
     <td class="small"><span class="bad">Narxdan {{ som(installment.overpay) }} ({{ pct(installment.overpay_pct) }}) qimmat</span></td></tr>
+  {% endif %}
   {% endif %}
 </table>
 
@@ -145,10 +153,10 @@
 {% endif %}
 
 <h2>5. Aniqlangan holatlar</h2>
-{% if reasons %}
+{% if actionable_reasons %}
 <table class="grid">
   <tr><th style="width:22%">Tekshiruv</th><th style="width:13%">Natija</th><th>Izoh va dalil</th></tr>
-  {% for r in reasons %}
+  {% for r in actionable_reasons %}
   {%- set rs = STATUS.get(r.severity or "SIGNAL", STATUS["SIGNAL"]) -%}
   <tr class="keep">
     <td><b>{{ r.layer }}.</b> {{ LAYER.get(r.layer, "") }}</td>
@@ -160,13 +168,29 @@
   {% endfor %}
 </table>
 {% else %}
-<p class="muted">Qoidabuzarlik belgisi topilmadi.</p>
+<p class="muted">Qoidabuzarlik dalili tasdiqlanmadi.</p>
+{% endif %}
+{% if info_reasons %}
+<h3 style="font-size:9.5pt;color:#475467;margin:10px 0 4px">Qoʻshimcha maʼlumotnoma (dalil emas, holatni oʻzgartirmaydi)</h3>
+<table class="grid">
+  <tr><th style="width:22%">Boʻlim</th><th style="width:13%">Turi</th><th>Maʼlumot</th></tr>
+  {% for r in info_reasons %}
+  {%- set rs = STATUS["INFO"] -%}
+  <tr class="keep">
+    <td><b>{{ r.layer }}.</b> {{ LAYER.get(r.layer, "") }}</td>
+    <td><span class="tag {{ rs[1] }}">{{ rs[0] }}</span></td>
+    <td>{{ r.text }}
+      {% if r.evidence %}<div class="mono muted" style="margin-top:2px">{% for k, v in r.evidence.items() %}{{ k }}={{ v }}{% if not loop.last %} · {% endif %}{% endfor %}</div>{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
 {% endif %}
 
 <h2>6. Huquqiy asos</h2>
 <table class="kv">
   <tr><td>Chakana savdo qoidalari (VMQ № 75)</td><td>Chegirmagacha koʻrsatilgan narx chegirmadan oldingi 30 kundagi eng past narx boʻlishi va uni sotuvchi isbotlashi kerak.</td></tr>
-  {% if installment %}<tr><td>PQ-294 (14.08.2026)</td><td>Muddatli toʻlovda ustama va yakuniy narx aniq koʻrsatilishi kerak.</td></tr>{% endif %}
+  {% if has_actionable_installment %}<tr><td>PQ-294 (14.08.2026)</td><td>Muddatli toʻlovda ustama va yakuniy narx aniq koʻrsatilishi kerak.</td></tr>{% endif %}
 </table>
 
 <h2>7. Dalillar yaxlitligi</h2>

@@ -2,25 +2,28 @@
 
 Чистые функции без БД: на вход данные о товаре, на выход вердикт по контракту API.
 Слои:
-  A — факты по правилу 30 дней (арифметика)            -> FACT
-  B — сравнение с рынком (тот же товар у других)        -> SIGNAL
-  C — поведение продавца                                -> SIGNAL
-  D — скачки цены во времени (TODO Umarxo'ja: ruptures) -> FACT/SIGNAL
-  E — скрытая наценка рассрочки (арифметика)            -> FACT
-  F — фейковый дефицит (счётчики не меняются)           -> SIGNAL
+  A — факты по правилу 30 дней: арифметика и история строго до начала скидки -> FACT
+  B — сравнение с рынком (тот же товар у других)                           -> SIGNAL
+  C — поведение продавца                                                   -> SIGNAL
+  D — устойчивый скачок обычной цены вокруг начала скидки (PELT)          -> SIGNAL
+  E — сумма известных платежей рассрочки и разница с обычной ценой (не полная стоимость при неполных условиях) -> INFO
+  F — фейковый дефицит (счётчики не меняются)                              -> SIGNAL
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from statistics import median
 from typing import Any
 
 DAYS_REQUIRED = 30
+MAX_HISTORY_GAP_HOURS = 24   # допустимый разрыв между снимками для подтверждения непрерывности окна
 PCT_TOLERANCE = 2.0          # п.п. расхождения показанного % и расчётного
 MARKET_MAX_MARGIN = 1.05     # старая цена выше максимума рынка более чем на 5%
 MARKET_MEDIAN_RATIO = 1.30   # старая цена выше медианы рынка более чем в 1,3 раза
 INSTALLMENT_TOLERANCE = 0.01 # 1% на округления
+INSTALLMENT_REQUIRED_TERMS = ("down_payment", "fees", "contract_terms", "zero_pct_claimed")
+SEVERITY_ORDER = {"FACT": 0, "SIGNAL": 1, "INFO": 2}
 SELLER_DISCOUNT_SHARE = 0.80
 SELLER_MIN_PRODUCTS = 10
 FROZEN_MIN_SNAPSHOTS = 10
@@ -38,7 +41,7 @@ def fmt(n: float | int | None) -> str:
 class Reason:
     layer: str
     code: str
-    severity: str  # FACT | SIGNAL
+    severity: str  # FACT | SIGNAL | INFO
     text: str
     evidence: dict[str, Any] = field(default_factory=dict)
 
@@ -47,25 +50,112 @@ class Reason:
                 "text": self.text, "evidence": self.evidence}
 
 
+def _parse_ts(value: datetime | str) -> datetime:
+    if isinstance(value, datetime):
+        return value
+    text = str(value).strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    return datetime.fromisoformat(text)
+
+
 def _ts(s: dict) -> datetime:
-    t = s["ts"]
-    return t if isinstance(t, datetime) else datetime.fromisoformat(str(t))
+    return _parse_ts(s["ts"])
+
+
+def _has_tz(dts: list[datetime]) -> bool:
+    return any(dt.tzinfo is not None and dt.utcoffset() is not None for dt in dts)
+
+
+def _to_comparable_ts(dt: datetime, use_utc: bool) -> datetime:
+    if not use_utc:
+        return dt
+    if dt.tzinfo is None or dt.utcoffset() is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def _sort_snapshots(snapshots: list[dict]) -> list[dict]:
+    use_utc = _has_tz([_ts(s) for s in snapshots])
+    return sorted(snapshots, key=lambda s: _to_comparable_ts(_ts(s), use_utc))
+
+
+def _span_seconds(first: datetime, last: datetime) -> float:
+    use_utc = _has_tz([first, last])
+    return (_to_comparable_ts(last, use_utc) - _to_comparable_ts(first, use_utc)).total_seconds()
+
+
+def _norm_id(value: Any) -> str | None:
+    if value is None or isinstance(value, bool):
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+def _norm_terms(value: Any) -> Any:
+    if value is None:
+        return None
+    if isinstance(value, str):
+        text = value.strip()
+        return text or None
+    if isinstance(value, dict):
+        if not value:
+            return None
+        normalized: dict[str, Any] = {}
+        for k in sorted(value.keys(), key=lambda key: str(key)):
+            key_str = str(k).strip()
+            if not key_str:
+                return None
+            val = value[k]
+            if isinstance(val, str):
+                val = val.strip()
+                if not val:
+                    return None
+            elif val is None:
+                return None
+            normalized[key_str] = val
+        return normalized
+    return None
+
+
+def _comparability_key(snapshot: dict) -> tuple[str, str, Any] | None:
+    seller_id = _norm_id(snapshot.get("seller_id"))
+    sku_id = _norm_id(snapshot.get("sku_id"))
+    raw_terms = snapshot.get("terms") if "terms" in snapshot else snapshot.get("conditions")
+    terms = _norm_terms(raw_terms)
+    if seller_id is None or sku_id is None or terms is None:
+        return None
+    return (seller_id, sku_id, terms)
+
+
+def _snapshot_id(snapshot: dict) -> str | None:
+    raw = snapshot.get("snapshot_id") if snapshot.get("snapshot_id") is not None else snapshot.get("id")
+    return _norm_id(raw)
+
+
+def _snapshot_ref(snapshot: dict) -> str | None:
+    for key in ("snapshot_ref", "url", "sha256"):
+        val = _norm_id(snapshot.get(key))
+        if val is not None:
+            return val
+    return None
 
 
 def coverage_days(snapshots: list[dict]) -> float:
     if len(snapshots) < 2:
         return 0.0
-    span = _ts(snapshots[-1]) - _ts(snapshots[0])
-    return round(span.total_seconds() / 86400, 1)
+    ordered = _sort_snapshots(snapshots)
+    span_sec = _span_seconds(_ts(ordered[0]), _ts(ordered[-1]))
+    return round(span_sec / 86400, 1)
 
 
 # ---------------------------------------------------------------- слой A
-def layer_a(snapshots: list[dict], shown_discount_pct: float | None) -> list[Reason]:
+def check_discount_arithmetic(snapshot: dict, shown_discount_pct: float | None) -> list[Reason]:
+    """Проверка арифметики текущего снимка (не зависит от 30-дневной истории)."""
     reasons: list[Reason] = []
-    last = snapshots[-1]
-    price, old = last["price"], last.get("old_price")
+    price, old = snapshot.get("price"), snapshot.get("old_price")
 
-    if old:
+    if old is not None and old > 0 and price is not None:
         calc_pct = (old - price) / old * 100
         if price >= old:
             reasons.append(Reason("A", "NO_REAL_DISCOUNT", "FACT",
@@ -75,28 +165,131 @@ def layer_a(snapshots: list[dict], shown_discount_pct: float | None) -> list[Rea
             reasons.append(Reason("A", "PCT_MISMATCH", "FACT",
                 f"Ko'rsatilgan chegirma {shown_discount_pct:.0f}%, hisob bo'yicha esa {calc_pct:.1f}%.",
                 {"shown_pct": shown_discount_pct, "calculated_pct": round(calc_pct, 1)}))
-
-    # Начало скидки внутри окна наблюдения: был снимок без скидки, потом скидка появилась.
-    start = None
-    for i in range(1, len(snapshots)):
-        prev_old = snapshots[i - 1].get("old_price")
-        prev_no_discount = not prev_old or prev_old <= snapshots[i - 1]["price"]
-        cur_old = snapshots[i].get("old_price")
-        if prev_no_discount and cur_old and cur_old > snapshots[i]["price"]:
-            start = i
-    if start is not None:
-        # Правило: «цена до скидки» = минимум за 30 дней ДО скидки; более старые цены не считаем.
-        t0 = _ts(snapshots[start])
-        window = [s["price"] for s in snapshots[:start]
-                  if (t0 - _ts(s)).total_seconds() <= DAYS_REQUIRED * 86400]
-        pre_min = min(window) if window else None
-        claimed = snapshots[start]["old_price"]
-        if pre_min is not None and claimed > pre_min:
-            reasons.append(Reason("A", "OLD_ABOVE_PRE_DISCOUNT_MIN", "FACT",
-                f"Chegirmadan oldin tovar {fmt(pre_min)} so'mga sotilgan, lekin chizilgan narx {fmt(claimed)} so'm.",
-                {"pre_discount_min": pre_min, "claimed_old_price": claimed,
-                 "discount_started_at": str(_ts(snapshots[start]))}))
     return reasons
+
+
+def _evaluate_historical_30d(snapshots: list[dict],
+                             discount_started_at: datetime | str | None = None,
+                             discount_start_confirmed: bool | None = None,
+                             history_complete_confirmed: bool | None = None) -> tuple[list[Reason], bool]:
+    """Исторический FACT и флаг достаточности подтверждённой 30-дневной истории."""
+    if not snapshots:
+        return ([], False)
+    ordered = _sort_snapshots(snapshots)
+    last = ordered[-1]
+    price, old = last.get("price"), last.get("old_price")
+    if old is None or price is None or old <= price:
+        return ([], False)
+
+    # Дата начала скидки должна быть явно подтверждена (fail-closed: не выводим из первого дисконта).
+    confirmed = discount_start_confirmed if discount_start_confirmed is not None else last.get("discount_start_confirmed")
+    if confirmed is not True:
+        return ([], False)
+    raw_start = discount_started_at if discount_started_at is not None else last.get("discount_started_at")
+    if raw_start is None:
+        return ([], False)
+
+    start_ts = _parse_ts(raw_start)
+    last_ts = _ts(last)
+    use_utc = _has_tz([*(_ts(s) for s in ordered), start_ts])
+    start_ts_cmp = _to_comparable_ts(start_ts, use_utc)
+    last_ts_cmp = _to_comparable_ts(last_ts, use_utc)
+    if start_ts_cmp > last_ts_cmp:
+        return ([], False)
+
+    current_key = _comparability_key(last)
+    if current_key is None:
+        return ([], False)
+
+    window_start = start_ts_cmp - timedelta(days=DAYS_REQUIRED)
+    comparable_before_start = []
+    eligible = []
+    for s in ordered:
+        s_ts_cmp = _to_comparable_ts(_ts(s), use_utc)
+        if s_ts_cmp >= start_ts_cmp:
+            continue
+        if _comparability_key(s) != current_key:
+            continue
+        s_price = s.get("price")
+        if s_price is None or s_price <= 0:
+            continue
+        comparable_before_start.append(s)
+        if window_start <= s_ts_cmp < start_ts_cmp:
+            eligible.append(s)
+
+    if not eligible:
+        return ([], False)
+
+    completeness_confirmed = (
+        history_complete_confirmed
+        if history_complete_confirmed is not None
+        else last.get("history_complete_confirmed")
+    )
+    comparable_before_ts = sorted(_to_comparable_ts(_ts(s), use_utc) for s in comparable_before_start)
+    earliest_before_start = comparable_before_ts[0]
+    has_sufficient_history = False
+    if completeness_confirmed is True and earliest_before_start <= window_start:
+        left_anchor = max(t for t in comparable_before_ts if t <= window_start)
+        eligible_ts = sorted(_to_comparable_ts(_ts(s), use_utc) for s in eligible)
+        points = [left_anchor, *eligible_ts, start_ts_cmp]
+        max_gap = max(points[i] - points[i - 1] for i in range(1, len(points)))
+        has_sufficient_history = max_gap <= timedelta(hours=MAX_HISTORY_GAP_HOURS)
+
+    min_snap = min(eligible, key=lambda s: (s["price"], _to_comparable_ts(_ts(s), use_utc)))
+    pre_min = min_snap["price"]
+    if old > pre_min:
+        snap_id = _snapshot_id(min_snap)
+        snap_ref = _snapshot_ref(min_snap)
+        snap_marker = f"ID: {snap_id}" if snap_id is not None else (f"havola: {snap_ref}" if snap_ref else None)
+        snap_part = f", {snap_marker}" if snap_marker else ""
+        text = (f"Chegirma boshlanishidan ({start_ts.isoformat()}) oldin 30 kun ichida "
+                f"({_ts(min_snap).isoformat()}{snap_part}) aynan shu taklif {fmt(pre_min)} so'm narxda qayd etilgan, "
+                f"lekin chizilgan narx {fmt(old)} so'm.")
+        return ([Reason("A", "OLD_ABOVE_PRE_DISCOUNT_MIN", "FACT", text,
+            {
+                "pre_discount_min": pre_min,
+                "pre_discount_min_at": _ts(min_snap).isoformat(),
+                "pre_discount_min_snapshot_id": snap_id,
+                "pre_discount_min_snapshot_ref": snap_ref,
+                "claimed_old_price": old,
+                "discount_started_at": start_ts.isoformat(),
+                "discount_start_confirmed": True,
+                "window_days": DAYS_REQUIRED,
+                "seller_id": current_key[0],
+                "sku_id": current_key[1],
+                "terms": current_key[2],
+                "comparable_snapshots": len(eligible),
+            })], has_sufficient_history)
+    return ([], has_sufficient_history)
+
+
+def check_historical_30d(snapshots: list[dict],
+                         discount_started_at: datetime | str | None = None, *,
+                         discount_start_confirmed: bool | None = None,
+                         history_complete_confirmed: bool | None = None) -> list[Reason]:
+    """Исторический FACT только при подтверждённой дате начала скидки,
+    совпадении продавца/SKU/условий и снимке в окне 30 дней строго до начала скидки."""
+    reasons, _ = _evaluate_historical_30d(
+        snapshots,
+        discount_started_at=discount_started_at,
+        discount_start_confirmed=discount_start_confirmed,
+        history_complete_confirmed=history_complete_confirmed,
+    )
+    return reasons
+
+
+def layer_a(snapshots: list[dict], shown_discount_pct: float | None, *,
+            discount_started_at: datetime | str | None = None,
+            discount_start_confirmed: bool | None = None,
+            history_complete_confirmed: bool | None = None) -> list[Reason]:
+    ordered = _sort_snapshots(snapshots)
+    return (check_discount_arithmetic(ordered[-1], shown_discount_pct)
+            + check_historical_30d(
+                ordered,
+                discount_started_at=discount_started_at,
+                discount_start_confirmed=discount_start_confirmed,
+                history_complete_confirmed=history_complete_confirmed,
+            ))
 
 
 # ---------------------------------------------------------------- слой B
@@ -139,70 +332,214 @@ def layer_c(seller_stats: dict | None) -> list[Reason]:
 # ---------------------------------------------------------------- слой E
 def layer_e(snapshots: list[dict]) -> list[Reason]:
     last = snapshots[-1]
-    monthly, months, price = last.get("installment_monthly"), last.get("installment_months"), last["price"]
-    if not monthly or not months:
+    monthly = last.get("installment_monthly")
+    months = last.get("installment_months")
+    price = last.get("price")
+    if (not monthly or not months or not price
+            or isinstance(monthly, bool) or isinstance(months, bool) or isinstance(price, bool)
+            or monthly <= 0 or months <= 0 or price <= 0):
         return []
     total = monthly * months
-    if total > price * (1 + INSTALLMENT_TOLERANCE):
-        over = total - price
-        return [Reason("E", "INSTALLMENT_MARKUP", "FACT",
-            f"Muddatli to'lov: {fmt(monthly)} × {months} oy = {fmt(total)} so'm — narxdan {fmt(over)} so'm "
-            f"({over / price * 100:.1f}%) qimmat. Ustama aniq ko'rsatilganini tekshiring.",
-            {"monthly": monthly, "months": months, "total": total, "price": price,
-             "overpay": over, "overpay_pct": round(over / price * 100, 1)})]
-    return []
+    if total <= price * (1 + INSTALLMENT_TOLERANCE):
+        return []
+
+    over = total - price
+    over_pct = round(over / price * 100, 1)
+    pct_str = f"{over_pct:.0f}" if float(over_pct).is_integer() else f"{over_pct:.1f}"
+
+    raw_inst_terms = last.get("installment_terms")
+    if isinstance(raw_inst_terms, dict):
+        missing_terms = [k for k in INSTALLMENT_REQUIRED_TERMS if raw_inst_terms.get(k) is None]
+    else:
+        missing_terms = list(INSTALLMENT_REQUIRED_TERMS)
+
+    explicit_complete = last.get("installment_terms_complete")
+    if explicit_complete is False:
+        terms_complete = False
+    elif explicit_complete is True:
+        terms_complete = True
+    else:
+        terms_complete = len(missing_terms) == 0
+
+    if not terms_complete:
+        text = (f"Muddatli to'lovning ma'lum to'lovlar yig'indisi: {fmt(monthly)} × {months} oy = {fmt(total)} so'm, "
+                f"oddiy narxdan +{fmt(over)} so'm (+{pct_str}%). "
+                "Boshlang'ich to'lov, majburiy komissiya, shartnoma shartlari va '0%' da'vosi noma'lum "
+                "(bu to'liq qiymat emas) — farq o'zi yakuniy holatni o'zgartirmaydi.")
+    else:
+        text = (f"Muddatli to'lovning ma'lum to'lovlar yig'indisi: {fmt(monthly)} × {months} oy = {fmt(total)} so'm, "
+                f"oddiy narxdan +{fmt(over)} so'm (+{pct_str}%). "
+                "Farq yakuniy holatni avtomatik o'zgartirmaydi.")
+
+    return [Reason("E", "INSTALLMENT_MARKUP", "INFO", text,
+        {
+            "monthly": monthly,
+            "months": months,
+            "total": total,
+            "known_payments_sum": total,
+            "is_full_cost": terms_complete,
+            "price": price,
+            "base_price_type": "regular",
+            "overpay": over,
+            "overpay_pct": over_pct,
+            "terms_complete": terms_complete,
+            "missing_terms": missing_terms,
+            "affects_status": False,
+        })]
 
 
 # ---------------------------------------------------------------- слой F
-def _frozen(snapshots: list[dict], key: str) -> tuple[int, int, int] | None:
-    """(значение, часов, число снимков), если счётчик не менялся. Часы — только по снимкам, где он есть."""
-    rows = [(s[key], _ts(s)) for s in snapshots if s.get(key) is not None]
-    if len(rows) < FROZEN_MIN_SNAPSHOTS:
+def _frozen(snapshots: list[dict], key: str) -> int | None:
+    vals = [s.get(key) for s in snapshots if s.get(key) is not None]
+    if len(vals) < FROZEN_MIN_SNAPSHOTS:
         return None
-    hours = (rows[-1][1] - rows[0][1]).total_seconds() / 3600
-    if hours >= FROZEN_MIN_HOURS and len({v for v, _ in rows}) == 1:
-        return rows[0][0], round(hours), len(rows)
+    hours = _span_seconds(_ts(snapshots[0]), _ts(snapshots[-1])) / 3600
+    if hours >= FROZEN_MIN_HOURS and len(set(vals)) == 1:
+        return vals[0]
     return None
 
 
 def layer_f(snapshots: list[dict]) -> list[Reason]:
+    hours = round(_span_seconds(_ts(snapshots[0]), _ts(snapshots[-1])) / 3600) if len(snapshots) > 1 else 0
     reasons: list[Reason] = []
     stock = _frozen(snapshots, "stock_left")
     if stock is not None:
-        value, hours, n = stock
         reasons.append(Reason("F", "STOCK_FROZEN", "SIGNAL",
-            f"\"{value} dona xarid qilish mumkin\" yozuvi {hours} soat davomida o'zgarmagan.",
-            {"value": value, "hours": hours, "snapshots": n}))
+            f"\"{stock} dona xarid qilish mumkin\" yozuvi {hours} soat davomida o'zgarmagan.",
+            {"value": stock, "hours": hours, "snapshots": len(snapshots)}))
     carts = _frozen(snapshots, "in_carts")
     if carts is not None:
-        value, hours, n = carts
         reasons.append(Reason("F", "CARTS_FROZEN", "SIGNAL",
-            f"\"{value} kishining savatida\" yozuvi {hours} soat davomida o'zgarmagan.",
-            {"value": value, "hours": hours, "snapshots": n}))
+            f"\"{carts} kishining savatida\" yozuvi {hours} soat davomida o'zgarmagan.",
+            {"value": carts, "hours": hours, "snapshots": len(snapshots)}))
     return reasons
+
+
+# ---------------------------------------------------------------- слой D
+D_MIN_SNAPSHOTS = 12
+D_MIN_HOURS = 48
+D_MAX_GAP_HOURS = 12
+D_MIN_SEGMENT = 3
+D_MIN_RISE_PCT = 10
+
+
+def layer_d(snapshots: list[dict], *, discount_started_at: datetime | str | None = None,
+            discount_start_confirmed: bool | None = None) -> tuple[list[Reason], dict]:
+    """PELT по сопоставимым обычным ценам; короткая история не даёт сигнала."""
+    coverage = {"status": "INSUFFICIENT_DATA", "reason": "NO_ACTIVE_DISCOUNT",
+                "snapshots": 0, "hours_observed": 0.0,
+                "required_snapshots": D_MIN_SNAPSHOTS, "required_hours": D_MIN_HOURS}
+    if not snapshots:
+        return [], coverage
+    current = _sort_snapshots(snapshots)[-1]
+    if not current.get("price") or (current.get("old_price") or 0) <= current["price"]:
+        return [], coverage
+    key = _comparability_key(current)
+    if key is None:
+        return [], {**coverage, "reason": "UNKNOWN_OFFER"}
+    confirmed = (discount_start_confirmed if discount_start_confirmed is not None
+                 else current.get("discount_start_confirmed"))
+    start = discount_started_at if discount_started_at is not None else current.get("discount_started_at")
+    if confirmed is not True or start is None:
+        return [], {**coverage, "reason": "UNCONFIRMED_START"}
+    start = _to_comparable_ts(_parse_ts(start), True)
+    if start > _to_comparable_ts(_ts(current), True):
+        return [], {**coverage, "reason": "UNCONFIRMED_START"}
+
+    # Только обычные цены того же предложения; дубликаты не увеличивают покрытие.
+    points = {}
+    for row in snapshots:
+        if _comparability_key(row) != key or not row.get("price") or row["price"] <= 0:
+            continue
+        ts = _to_comparable_ts(_ts(row), True)
+        if not start - timedelta(days=7) <= ts <= start + timedelta(hours=24):
+            continue
+        if ts in points and points[ts]["price"] != row["price"]:
+            return [], {**coverage, "reason": "CONFLICTING_OBSERVATIONS"}
+        points[ts] = row
+
+    times = sorted(points)
+    hours = (times[-1] - times[0]).total_seconds() / 3600 if len(times) > 1 else 0
+    coverage.update(snapshots=len(times), hours_observed=round(hours, 1))
+    if len(times) < D_MIN_SNAPSHOTS:
+        return [], {**coverage, "reason": "TOO_FEW_OBSERVATIONS"}
+    if hours < D_MIN_HOURS:
+        return [], {**coverage, "reason": "SHORT_HISTORY"}
+    if any(b - a > timedelta(hours=D_MAX_GAP_HOURS) for a, b in zip(times, times[1:])):
+        return [], {**coverage, "reason": "GAP_IN_HISTORY"}
+
+    # Нормируем по медиане, чтобы штраф PELT не зависел от масштаба цен.
+    import numpy as np
+    import ruptures as rpt
+
+    prices = [points[t]["price"] for t in times]
+    ends = rpt.Pelt(model="l2", min_size=D_MIN_SEGMENT, jump=1).fit(
+        np.asarray(prices, dtype=float) / median(prices)
+    ).predict(pen=0.005)
+    coverage.update(status="EVALUATED", reason=None)
+    left = [0, *ends[:-1]]
+    for i in range(len(ends) - 2):
+        rise, fall = left[i + 1:i + 3]
+        if times[rise] >= start or abs(times[fall] - start) > timedelta(hours=D_MAX_GAP_HOURS):
+            continue
+        base, peak, after = (median(prices[left[j]:ends[j]]) for j in range(i, i + 3))
+        increase = (peak - base) / base * 100
+        if increase < D_MIN_RISE_PCT or abs(after - base) > (peak - base) * 0.2:
+            continue
+        text = (f"Oddiy narx {fmt(base)} so'mdan {fmt(peak)} so'mga ko'tarilib, "
+                f"chegirma boshlangan vaqt atrofida {fmt(after)} so'mga tushgan. Bu tekshiruv uchun signal.")
+        return [Reason("D", "PRICE_SPIKE_BEFORE_DISCOUNT", "SIGNAL", text, {
+            "baseline_price": base, "peak_price": peak, "after_price": after,
+            "increase_pct": round(increase, 1),
+            "rise_observed_at": times[rise].isoformat(), "fall_observed_at": times[fall].isoformat(),
+            "discount_observed_at": start.isoformat(),
+            "rise_snapshot_id": _snapshot_id(points[times[rise]]),
+            "fall_snapshot_id": _snapshot_id(points[times[fall]]),
+            "seller_id": key[0], "sku_id": key[1], "terms": key[2],
+            "hours_observed": coverage["hours_observed"], "snapshots": len(times),
+        })], coverage
+    return [], coverage
 
 
 # ---------------------------------------------------------------- итог
 def analyze(snapshots: list[dict], *, shown_discount_pct: float | None = None,
-            market_prices: list[int] | None = None, seller_stats: dict | None = None) -> dict:
+            market_prices: list[int] | None = None, seller_stats: dict | None = None,
+            discount_started_at: datetime | str | None = None,
+            discount_start_confirmed: bool | None = None,
+            history_complete_confirmed: bool | None = None) -> dict:
     """snapshots — по возрастанию времени, хотя бы один.
     Возвращает часть ответа /check: status, coverage, reasons, market, prices."""
     if not snapshots:
         raise ValueError("нужен хотя бы один снимок")
-    snapshots = sorted(snapshots, key=_ts)
+    snapshots = _sort_snapshots(snapshots)
     market_prices = market_prices or []
 
-    reasons = (layer_a(snapshots, shown_discount_pct) + layer_b(snapshots, market_prices)
-               + layer_c(seller_stats) + layer_e(snapshots) + layer_f(snapshots))
+    arith_reasons = check_discount_arithmetic(snapshots[-1], shown_discount_pct)
+    hist_reasons, has_confirmed_30d_history = _evaluate_historical_30d(
+        snapshots,
+        discount_started_at=discount_started_at,
+        discount_start_confirmed=discount_start_confirmed,
+        history_complete_confirmed=history_complete_confirmed,
+    )
+    d_reasons, d_coverage = layer_d(snapshots, discount_started_at=discount_started_at,
+                                    discount_start_confirmed=discount_start_confirmed)
+    reasons = (arith_reasons
+               + hist_reasons
+               + layer_b(snapshots, market_prices)
+               + layer_c(seller_stats)
+               + d_reasons
+               + layer_e(snapshots)
+               + layer_f(snapshots))
 
     last = snapshots[-1]
     has_discount = bool(last.get("old_price")) and last["old_price"] > last["price"]
     cov = coverage_days(snapshots)
-    if any(r.severity == "FACT" for r in reasons):
+    status_reasons = [r for r in reasons if r.layer != "E"]
+    if any(r.severity == "FACT" for r in status_reasons):
         status = "FACT"
-    elif reasons:
+    elif any(r.severity == "SIGNAL" for r in status_reasons):
         status = "SIGNAL"
-    elif has_discount and not market_prices and cov < 1:
+    elif has_discount and not has_confirmed_30d_history:
         status = "INSUFFICIENT_DATA"
     else:
         status = "NORMAL"
@@ -210,8 +547,9 @@ def analyze(snapshots: list[dict], *, shown_discount_pct: float | None = None,
     old = last.get("old_price")
     return {
         "status": status,
-        "coverage": {"days_observed": cov, "days_required": DAYS_REQUIRED, "snapshots": len(snapshots)},
-        "reasons": [r.as_dict() for r in sorted(reasons, key=lambda r: r.severity != "FACT")],
+        "coverage": {"days_observed": cov, "days_required": DAYS_REQUIRED, "snapshots": len(snapshots),
+                     "D": d_coverage},
+        "reasons": [r.as_dict() for r in sorted(reasons, key=lambda r: SEVERITY_ORDER.get(r.severity, 99))],
         "market": {
             "min": min(market_prices) if market_prices else None,
             "median": median(market_prices) if market_prices else None,

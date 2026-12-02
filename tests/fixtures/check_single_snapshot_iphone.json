@@ -1,0 +1,23 @@
+{
+  "_fixture_note": "TEST_FIXTURE: локальная тестовая фикстура карточки iPhone с одним снимком (без сети и БД)",
+  "request_url": "https://uzum.uz/uz/product/apple-iphone-15-3431729?skuId=13365235",
+  "existing_snapshots": [],
+  "collected_page": {
+    "url": "https://uzum.uz/uz/product/apple-iphone-15-3431729?skuId=13365235",
+    "title": "Apple iPhone 15 Pro / 15 Pro Max smartfoni, SIM+eSIM",
+    "page_title": "Apple iPhone 15 Pro / 15 Pro Max smartfoni, SIM+eSIM 12399000 so'mga 33% chegirma bilan. Uzum Market",
+    "price": 12399000,
+    "old_price": 18500000,
+    "card_price": null,
+    "shown_discount_pct": 33,
+    "installment_monthly": 4628960,
+    "installment_months": 3,
+    "stock_left": 98,
+    "in_carts": 95,
+    "ts": "2026-12-02T09:30:00Z",
+    "raw": {
+      "fixture": true,
+      "source": "tests/fixtures/check_single_snapshot_iphone.json"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "id": "v_demo_example",
+  "kind": "NOTICE_TOO_LATE",
+  "severity": "FACT",
+  "source": "demo",
+  "store_id": "demo_hyper",
+  "store_name": "Demo Hyper",
+  "product_id": "sut",
+  "product_name": "Sut 2.5%",
+  "summary_uz": "Xabarnoma taklif etilgan 48 soatlik muddatga yetmadi.",
+  "evidence": {
+    "old_price": 10500,
+    "new_price": 11200,
+    "increase_pct": 6.7,
+    "observed_at": "2026-11-30T12:00:00Z",
+    "previous_observed_at": "2026-11-30T00:00:00Z",
+    "effective_at": "2026-11-30T12:00:00Z",
+    "lead_hours": 24.0,
+    "notice_id": "n_2",
+    "rule_basis": "PROPOSED_48H"
+  },
+  "recommendation": {
+    "action": "review",
+    "text": "Xabarnoma 24 soat oldin berilgan. Bu taklif etilgan 48 soatlik mezondan kam."
+  }
+}

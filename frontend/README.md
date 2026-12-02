@@ -1,11 +1,12 @@
-# Frontend — панель инспектора (Asomiddin)
+# Inspektor paneli
 
-Стек: React + Vite + Tailwind + Recharts. Задачи и экран — `docs/team/prompt_Asomiddin_frontend.md`.
+Bitta fayl (`index.html`), yig'ish (npm) kerak emas. API uni o'zi beradi:
 
-Пока backend не готов, работаем на моках:
+- API ishlab tursa: `http://127.0.0.1:8000/panel/` (yoki tunnel/deploy manzili + `/panel/`)
+- Boshqa API: `index.html?api=https://...`
+- Sahna uchun katta shrift: `?demo=1`
+- API ishlamasa — ichki demo-keys (iPhone 15 Pro) va tepada «DEMO (mock)».
 
-- `backend/mocks/check_example.json` — ответ `POST /check` (реальная карточка Uzum)
-- `backend/mocks/cases_example.json` — `GET /cases`
-- `backend/mocks/history_example.json` — история цен для графика
-
-Или запустить API в режиме моков: `MOCK_MODE=1 uvicorn backend.app.main:app --reload` → `http://localhost:8000/docs`.
+Ekranlar: KPI (`/stats`), holatlar navbati (`/cases`, FAKT birinchi, filtrlar), holat sahifasi
+(`/cases/{id}`: narx grafigi, sabablar A–F, bozor, sotuvchi, Tasdiqlash/Rad etish → `/cases/{id}/review`, PDF),
+«Linkni tekshirish» (`POST /check`, 30–60 soniya). Ranglar — `docs/design/README.md`.

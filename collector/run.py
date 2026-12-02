@@ -51,6 +51,22 @@ def main() -> None:
         started = time.time()
         n = asyncio.run(one_round(args.loads))
         log.info("round done: %d snapshots in %.0fs", n, time.time() - started)
+        try:  # второй магазин (рыночная цена для слоя B)
+            from .asaxiy import one_round as asaxiy_round
+            conn = connect()
+            log.info("asaxiy: %d snapshots", asaxiy_round(conn))
+            conn.close()
+        except Exception as e:  # noqa: BLE001
+            log.error("asaxiy round failed: %s", e)
+        try:  # после каждого раунда пересчитываем кейсы для панели и бота
+            from ml.build_cases import build
+            from ml.match import build_matches
+            conn = connect()
+            log.info("matches: %s", build_matches(conn))
+            conn.close()
+            log.info("cases rebuilt: %s", build())
+        except Exception as e:  # noqa: BLE001
+            log.error("build_cases failed: %s", e)
         if args.every <= 0:
             break
         time.sleep(max(0, args.every * 60 - (time.time() - started)))

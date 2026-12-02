@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FairPrice · Xaridor</title>
+<style>
+:root{--bg:#f4f3ee;--card:#fff;--line:#d8d5ca;--t:#181816;--s:#54534d;--accent:#0b4f8c;--accent-bg:#e6f1fb;--ok:#1f5c0c;--ok-bg:#eaf3de;--err:#8a1c1c;--err-bg:#fcebeb;--warn:#6e3a04;--warn-bg:#faeeda}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--t);overflow-x:clip}
+body{font:15px/1.5 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
+html.demo-mode body{font-size:18px;line-height:1.55}
+:where(a,button,input,select):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.top{background:#fff;border-bottom:1px solid var(--line);padding:12px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+.logo{font-weight:700;font-size:1.3em;color:var(--accent);white-space:nowrap}
+.search-wrap{flex:1 1 240px;min-width:0;display:flex}
+.top input{width:100%;min-height:42px;border:1px solid var(--line);background:#f5f4ee;border-radius:10px;padding:9px 14px;font:inherit;color:var(--t)}
+.top a{color:var(--accent);text-decoration:none;font-weight:600;font-size:.92em;padding:8px 10px;border-radius:8px;white-space:nowrap}
+.top a:hover{background:var(--accent-bg)}
+.hero{padding:20px 24px 6px}
+.hero h1{margin:0 0 4px;font-size:1.65em;line-height:1.25;font-weight:700}
+.hero p{margin:0;color:var(--s)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:12px 24px 4px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:5px 12px;font-size:.86em;color:var(--t)}
+.note{margin:10px 24px;background:#ebe9e0;border-radius:10px;padding:10px 14px;font-size:.88em;color:#3d3c37}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;padding:0 24px 30px;align-items:start}
+.cat{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:18px 0 8px}
+.cat h2{margin:0;font-size:1.2em;font-weight:700}
+.cat span{font-size:.82em;color:var(--s)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;min-width:0}
+.img{height:112px;border-radius:8px;background:#ebe9e0;margin-bottom:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--s);font-size:28px}
+.img img{width:100%;height:100%;object-fit:cover}
+.pill{font-size:.76em;background:#eeece4;border-radius:12px;padding:2px 9px;color:#3d3c37;align-self:flex-start}
+.nm-btn{margin:6px 0 2px;padding:2px 0;border:none;background:none;text-align:left;font:inherit;font-weight:700;color:var(--t);cursor:pointer;line-height:1.3;min-height:28px}
+.nm-btn:hover{color:var(--accent);text-decoration:underline}
+.unit{font-size:.82em;color:var(--s)}
+.pr{margin:8px 0 6px}
+.pr b{font-size:1.3em;font-weight:700;display:block;white-space:nowrap}
+.badges{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.tag{font-size:.76em;padding:3px 8px;border-radius:8px;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.g{background:var(--ok-bg);color:var(--ok)}
+.r{background:var(--err-bg);color:var(--err)}
+.a{background:var(--warn-bg);color:var(--warn)}
+.btn{margin-top:auto;width:100%;min-height:40px;border:1px solid #96c2ec;color:var(--accent);background:var(--accent-bg);border-radius:8px;padding:8px 10px;font:inherit;font-size:.88em;font-weight:600;cursor:pointer;text-align:center}
+.btn:hover{background:#d7e9fa}
+.btn.on{background:var(--ok-bg);border-color:#9fc971;color:var(--ok)}
+.side{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;height:max-content;margin-top:18px;position:sticky;top:76px;min-width:0}
+.side h2{margin:0 0 8px;font-size:1.08em;font-weight:700}
+.li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:.88em;padding:7px 0;border-top:1px solid #ebe9e0}
+.li span:last-child{white-space:nowrap;font-weight:600}
+.tot{background:var(--ok-bg);border-radius:8px;padding:10px;margin-top:10px;font-size:.88em;color:var(--ok)}
+.tot b{font-size:1.25em;display:block;margin-top:2px}
+.empty{color:var(--s);font-size:.9em}
+.state-box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:14px}
+.state-box.err{border-color:#e5a3a3;background:var(--err-bg);color:var(--err)}
+.state-box p{margin:0 0 10px}
+.retry{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;padding:8px 14px;font:inherit;font-size:.9em;font-weight:600;cursor:pointer;min-height:40px}
+.skel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:14px;margin-top:14px}
+.skel{height:245px;border-radius:12px;background:linear-gradient(90deg,#e9e7de 25%,#f2f0e8 50%,#e9e7de 75%);background-size:200% 100%;animation:shimmer 1.2s infinite}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
+dialog{border:none;border-radius:14px;padding:0;max-width:780px;width:calc(100% - 24px);max-height:calc(100dvh - 32px);background:#fff;color:var(--t);box-shadow:0 16px 40px rgba(0,0,0,.22)}
+dialog:modal{overscroll-behavior:contain}
+dialog::backdrop{background:rgba(15,23,42,.5);overflow:hidden;overscroll-behavior:contain}
+.sheet{padding:18px 20px;overflow-y:auto;max-height:calc(100dvh - 32px)}
+.sheet-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.sheet-head h1{margin:0;font-size:1.3em;line-height:1.3}
+.x{min-width:40px;min-height:40px;border:1px solid var(--line);background:#f7f6f1;border-radius:8px;cursor:pointer;color:var(--t);font-size:20px;line-height:1;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.x:hover{background:#ebe9e0}
+.chart-wrap{position:relative;margin:12px 0 6px;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fcfbf8}
+.chart-svg{display:block;width:100%;height:auto;touch-action:pan-y;cursor:crosshair}
+.tooltip{margin-top:8px;padding:8px 10px;border-radius:8px;background:#f2f1ea;border:1px solid var(--line);font-size:.84em}
+.tooltip-head{font-weight:700;margin-bottom:4px;color:var(--t)}
+.tooltip-items{display:flex;flex-wrap:wrap;gap:6px 14px}
+.legend{display:flex;gap:8px 14px;flex-wrap:wrap;margin:8px 0 10px;font-size:.84em}
+.legend-item{display:inline-flex;align-items:center;gap:6px;color:var(--t)}
+.swatch{width:10px;height:10px;border-radius:50%;display:inline-block;flex-shrink:0}
+.row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--line);font-size:.92em;gap:6px 12px}
+.row-price{text-align:right;white-space:nowrap}
+footer{padding:18px 24px 30px;color:var(--s);font-size:.82em}
+@media (min-width:1600px){
+  .top,.hero,.chips,.note,.main,footer{max-width:1680px;margin-inline:auto}
+  .note{margin-inline:24px}
+}
+@media (max-width:900px){
+  .main{grid-template-columns:minmax(0,1fr)}
+  .side{position:static;margin-top:4px}
+}
+@media (max-width:540px){
+  .top{padding:10px 14px;gap:10px}
+  .hero{padding:14px 14px 4px}
+  .chips{padding:10px 14px 4px}
+  .note{margin:8px 14px}
+  .main{padding:0 14px 24px;gap:14px}
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .sheet{padding:14px}
+  footer{padding:14px 14px 24px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="logo">FairPrice</span>
+  <div class="search-wrap">
+    <label for="q" class="sr-only">Mahsulotlar ichidan qidirish</label>
+    <input id="q" type="search" placeholder="Mahsulotlar ichidan qidirish" autocomplete="off">
+  </div>
+  <a href="/regulator/">Qo'mita platformasi ↗</a>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Kundalik mahsulotlar eng arzon qayerda?</h1>
+    <p>Bir necha do'konda narx, 30 kunlik tarix va chegirma halolligi bir joyda.</p>
+  </section>
+
+  <div class="chips" id="stores" aria-label="Do'konlar ro'yxati"></div>
+  <div class="note">Narxlar do'konlarning shu qiymatda sotuvini ko'rsatadi. Birlik narxi (so'm/kg, so'm/L) bo'yicha saralangan.</div>
+
+  <div class="main">
+    <div id="cats" aria-live="polite"></div>
+    <aside class="side" aria-label="Xaridlar ro'yxati">
+      <h2>Xaridlar ro'yxati <span id="cnt"></span></h2>
+      <div id="basket" class="empty">Mahsulotlarni ro'yxatga qo'shing, eng arzon do'konni hisoblaymiz.</div>
+    </aside>
+  </div>
+</main>
+
+<dialog id="modal" closedby="any" aria-labelledby="modal-title">
+  <div class="sheet" id="sheet"></div>
+</dialog>
+
+<footer>Namoyish ma'lumotlari: sintetik, do'konlar to'qima. Haqiqiy do'konlar va narxlar emas.</footer>
+
+<script>
+// Режим проектора (?demo=1): увеличиваем базовый шрифт до 18px.
+if (new URLSearchParams(location.search).get("demo") === "1") {
+  document.documentElement.classList.add("demo-mode");
+}
+
+const API = location.origin;
+const BADGE = {
+  FAKE_DISCOUNT: ["! Soxta chegirma", "r"],
+  HONEST_DISCOUNT: ["✓ Halol chegirma", "g"],
+  NO_NOTICE_INCREASE: ["▲ Narx xabarsiz oshgan", "a"],
+  NOTICE_TOO_LATE: ["▲ Xabar kech berilgan", "a"],
+  SYNC_INCREASE: ["▲ Narx sinxron oshgan", "a"],
+  PRICE_ANOMALY: ["▲ G'ayrioddiy narx", "a"]
+};
+const COLORS = ["#185fa5", "#157f5c", "#b86b0b", "#6f42c1", "#c23b6e", "#5b6268"];
+const fmt = n => Math.round(n).toLocaleString("ru-RU").replace(/\u00a0/g, " ");
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tag = b => BADGE[b] ? `<span class="tag ${BADGE[b][1]}">${BADGE[b][0]}</span>` : "";
+
+let products = [];
+let list = [];
+const modalEl = document.getElementById("modal");
+
+// Фолбэк light-dismiss для браузеров без поддержки dialog[closedby="any"].
+if (!("closedBy" in HTMLDialogElement.prototype)) {
+  const outside = (e, d) => {
+    const r = d.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  let pressedOutside = false;
+  modalEl.addEventListener("pointerdown", e => { pressedOutside = outside(e, modalEl); });
+  modalEl.addEventListener("pointerup", e => { if (pressedOutside && outside(e, modalEl)) modalEl.close(); });
+}
+
+async function fetchJson(path) {
+  const r = await fetch(API + path);
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error(err.detail || `HTTP ${r.status}`);
+  }
+  return r.json();
+}
+
+function showLoading() {
+  document.getElementById("cats").innerHTML =
+    `<p class="empty" style="margin:12px 0 0">Yuklanmoqda…</p>` +
+    `<div class="skel-grid" aria-hidden="true">${'<div class="skel"></div>'.repeat(6)}</div>`;
+}
+
+function showError(targetId, msg, retryFn) {
+  const el = document.getElementById(targetId);
+  el.innerHTML = `<div class="state-box err" role="alert"><p>Ma'lumotlarni yuklab bo'lmadi (${esc(msg)}). Server ishlayotganini tekshiring.</p><button type="button" class="retry">Qayta urinish</button></div>`;
+  el.querySelector(".retry").addEventListener("click", retryFn);
+}
+
+async function init() {
+  showLoading();
+  try {
+    const [m, p] = await Promise.all([fetchJson("/demo/meta"), fetchJson("/demo/products")]);
+    products = p;
+    document.getElementById("stores").innerHTML = m.stores.map(s => `<span class="chip">${esc(s.name)}</span>`).join("");
+    render();
+  } catch (e) {
+    showError("cats", e.message, init);
+  }
+}
+
+function render() {
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const cats = {};
+  products
+    .filter(p => !q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q))
+    .forEach(p => (cats[p.category] ??= []).push(p));
+  const keys = Object.keys(cats);
+  const host = document.getElementById("cats");
+  if (!keys.length) {
+    host.innerHTML = '<div class="state-box"><p class="empty" style="margin:0">Qidiruv bo\'yicha mahsulot topilmadi.</p></div>';
+    return;
+  }
+  host.innerHTML = keys.map(c =>
+    `<section><div class="cat"><h2>${esc(c)}</h2><span>Birlik narxi bo'yicha</span></div><div class="grid">${cats[c].map(card).join("")}</div></section>`
+  ).join("");
+}
+
+function card(p) {
+  const c = p.cheapest;
+  const bad = {};
+  p.offers.forEach(o => {
+    if (BADGE[o.badge] && o.badge !== "HONEST_DISCOUNT") bad[o.badge] = (bad[o.badge] || 0) + 1;
+  });
+  const on = list.includes(p.id);
+  return `<article class="card">
+    <div class="img"><img src="${esc(p.image)}" alt="" onerror="this.remove()"></div>
+    <span class="pill">${esc(p.pack)}</span>
+    <button type="button" class="nm-btn" data-open="${esc(p.id)}">${esc(p.name)}</button>
+    <div class="unit">${fmt(c.unit_price)} so'm/${esc(p.unit)} dan · ${p.offers.length} ta do'kon</div>
+    <div class="pr"><b>${fmt(c.price)} so'm</b><span class="tag g">✓ ${esc(c.store_name)} · eng arzon</span></div>
+    <div class="badges">${Object.keys(bad).map(k => tag(k)).join("")}</div>
+    <button type="button" class="btn ${on ? "on" : ""}" data-toggle="${esc(p.id)}" aria-pressed="${on}">${on ? "✓ Ro'yxatda" : "Ro'yxatga qo'shish"}</button>
+  </article>`;
+}
+
+function toggle(id) {
+  list = list.includes(id) ? list.filter(x => x !== id) : [...list, id];
+  render();
+  basket();
+}
+
+async function basket() {
+  const el = document.getElementById("basket");
+  document.getElementById("cnt").textContent = list.length ? `· ${list.length} tovar` : "";
+  if (!list.length) {
+    el.className = "empty";
+    el.textContent = "Mahsulotlarni ro'yxatga qo'shing, eng arzon do'konni hisoblaymiz.";
+    return;
+  }
+  el.className = "empty";
+  el.textContent = "Hisoblanmoqda…";
+  try {
+    const b = await fetchJson("/demo/basket?items=" + encodeURIComponent(list.join(",")));
+    el.className = "";
+    if (!b.cheapest) {
+      el.innerHTML = '<div class="empty">Bu tovarlarning hammasi bitta do\'konda yo\'q.</div>';
+      return;
+    }
+    el.innerHTML =
+      list.map(id => {
+        const p = products.find(x => x.id === id);
+        const l = b.cheapest.lines.find(x => x.product_id === id);
+        return `<div class="li"><span>${esc(p.name)} ${esc(p.pack)}</span><span>${fmt(l.price)} so'm</span></div>`;
+      }).join("") +
+      `<div class="tot">Eng arzon savat: ${esc(b.cheapest.store_name)}<b>${fmt(b.cheapest.total)} so'm</b>${b.saving_vs_next ? `Keyingi do'kondan ${fmt(b.saving_vs_next)} so'm arzon` : ""}</div>` +
+      b.stores.slice(1).map(s => `<div class="li"><span>${esc(s.store_name)}</span><span>${fmt(s.total)} so'm</span></div>`).join("");
+  } catch (e) {
+    showError("basket", e.message, basket);
+  }
+}
+
+function renderChartWithTooltip(p) {
+  const offers = p.offers;
+  const all = offers.flatMap(o => o.history.map(h => h.price));
+  const lo = Math.min(...all) * 0.97;
+  const hi = Math.max(...all) * 1.03;
+  const span = (hi - lo) || 1;
+  const W = 700, H = 190, PAD_L = 58, PAD_R = 12, PAD_T = 12, PAD_B = 24;
+  const n = offers[0].history.length;
+  const xAt = k => PAD_L + (W - PAD_L - PAD_R) * (n > 1 ? k / (n - 1) : 0);
+  const yAt = v => PAD_T + (H - PAD_T - PAD_B) * (hi - v) / span;
+  const col = (o, i) => o.badge === "FAKE_DISCOUNT" ? "#c92a2a" : COLORS[i % COLORS.length];
+
+  const lines = offers.map((o, i) => {
+    const bad = o.badge === "FAKE_DISCOUNT";
+    const pts = o.history.map((h, k) => `${xAt(k).toFixed(1)},${yAt(h.price).toFixed(1)}`).join(" ");
+    return `<polyline fill="none" stroke="${col(o, i)}" stroke-width="${bad ? 3 : 1.8}" stroke-opacity="${bad ? 1 : 0.85}" points="${pts}"/>`;
+  }).join("");
+
+  const midV = (hi + lo) / 2;
+  const grid = [hi, midV, lo].map(v =>
+    `<line x1="${PAD_L}" y1="${yAt(v).toFixed(1)}" x2="${W - PAD_R}" y2="${yAt(v).toFixed(1)}" stroke="#e3e1d8" stroke-width="0.8"/>` +
+    `<text x="${PAD_L - 6}" y="${(yAt(v) + 3.5).toFixed(1)}" text-anchor="end" fill="#54534d" font-size="10">${fmt(v)}</text>`
+  ).join("");
+
+  const first = offers[0].history[0].ts.slice(0, 10);
+  const last = offers[0].history.at(-1).ts.slice(0, 10);
+
+  return {
+    html: `<div class="chart-wrap">
+      <svg id="chart-svg" class="chart-svg" role="img" aria-label="${esc(p.name)} uchun 30 kunlik narx tarixi grafigi" viewBox="0 0 ${W} ${H}">
+        ${grid}
+        ${lines}
+        <line id="chart-cursor" x1="${xAt(n - 1).toFixed(1)}" y1="${PAD_T}" x2="${xAt(n - 1).toFixed(1)}" y2="${H - PAD_B}" stroke="#185fa5" stroke-width="1" stroke-dasharray="3 3"/>
+        <g id="chart-dots"></g>
+        <text x="${PAD_L}" y="${H - 6}" fill="#54534d" font-size="10">${first}</text>
+        <text x="${W - PAD_R}" y="${H - 6}" text-anchor="end" fill="#54534d" font-size="10">${last}</text>
+      </svg>
+      <div class="tooltip" id="chart-tip" aria-live="polite"></div>
+    </div>
+    <div class="legend" aria-label="Do'konlar rangi">${offers.map((o, i) =>
+      `<span class="legend-item"><span class="swatch" style="background:${col(o, i)}"></span>${esc(o.store_name)}</span>`
+    ).join("")}</div>`,
+    bind() {
+      const svg = document.getElementById("chart-svg");
+      const cursor = document.getElementById("chart-cursor");
+      const dots = document.getElementById("chart-dots");
+      const tip = document.getElementById("chart-tip");
+
+      // Показываем дату и цены всех магазинов для выбранного индекса (по умолчанию — последний день).
+      const showIdx = idx => {
+        const k = Math.max(0, Math.min(n - 1, idx));
+        const x = xAt(k);
+        cursor.setAttribute("x1", x.toFixed(1));
+        cursor.setAttribute("x2", x.toFixed(1));
+        dots.innerHTML = offers.map((o, i) =>
+          `<circle cx="${x.toFixed(1)}" cy="${yAt(o.history[k].price).toFixed(1)}" r="4" fill="${col(o, i)}" stroke="#fff" stroke-width="1.2"/>`
+        ).join("");
+        const dt = offers[0].history[k].ts.replace("T", " ").slice(0, 16) + " UTC";
+        tip.innerHTML = `<div class="tooltip-head">Sana: ${esc(dt)} (grafik ustida bosing yoki suring)</div>` +
+          `<div class="tooltip-items">${offers.map((o, i) =>
+            `<span class="legend-item"><span class="swatch" style="background:${col(o, i)}"></span>${esc(o.store_name)}: <b>${fmt(o.history[k].price)} so'm</b></span>`
+          ).join("")}</div>`;
+      };
+
+      const pickFromEvent = e => {
+        const rect = svg.getBoundingClientRect();
+        const relX = ((e.clientX - rect.left) / rect.width) * W;
+        const frac = (relX - PAD_L) / (W - PAD_L - PAD_R);
+        showIdx(Math.round(frac * (n - 1)));
+      };
+
+      svg.addEventListener("pointermove", pickFromEvent);
+      svg.addEventListener("pointerdown", pickFromEvent);
+      showIdx(n - 1);
+    }
+  };
+}
+
+async function openP(id) {
+  const sheet = document.getElementById("sheet");
+  sheet.innerHTML = `<div class="sheet-head"><h1 id="modal-title">Yuklanmoqda…</h1><button type="button" class="x" aria-label="Yopish">×</button></div><p class="empty">Mahsulot ma'lumotlari yuklanmoqda…</p>`;
+  sheet.querySelector(".x").addEventListener("click", () => modalEl.close());
+  if (!modalEl.open) modalEl.showModal();
+
+  try {
+    const p = await fetchJson("/demo/products/" + encodeURIComponent(id));
+    const chart = renderChartWithTooltip(p);
+    const first = p.offers[0].history[0].ts.slice(0, 10);
+    const last = p.offers[0].history.at(-1).ts.slice(0, 10);
+    sheet.innerHTML = `
+      <div class="sheet-head">
+        <div>
+          <h1 id="modal-title">${esc(p.name)}, ${esc(p.pack)}</h1>
+          <div class="unit">So'nggi 30 kun narxi · ${first} → ${last}</div>
+        </div>
+        <button type="button" class="x" aria-label="Yopish" autofocus>×</button>
+      </div>
+      ${chart.html}
+      ${p.offers.map(o => `<div class="row">
+        <span><b>${esc(o.store_name)}</b> ${tag(o.badge)}${o.old_price ? ` <span class="unit">eski narx ${fmt(o.old_price)} so'm</span>` : ""}</span>
+        <span class="row-price"><b>${fmt(o.price)} so'm</b> <span class="unit">(${fmt(o.unit_price)}/${esc(o.unit)})</span></span>
+      </div>${o.badge === "FAKE_DISCOUNT" ? `<div class="unit" style="padding:0 0 8px;color:var(--err)">${esc(o.verdict.reasons.find(r => r.severity === "FACT")?.text || "")}</div>` : ""}`).join("")}`;
+    sheet.querySelector(".x").addEventListener("click", () => modalEl.close());
+    chart.bind();
+  } catch (e) {
+    sheet.innerHTML = `<div class="sheet-head"><h1 id="modal-title">Xatolik</h1><button type="button" class="x" aria-label="Yopish" autofocus>×</button></div>
+      <div class="state-box err" role="alert"><p>Mahsulot tarixini yuklab bo'lmadi (${esc(e.message)}).</p><button type="button" class="retry">Qayta urinish</button></div>`;
+    sheet.querySelector(".x").addEventListener("click", () => modalEl.close());
+    sheet.querySelector(".retry").addEventListener("click", () => openP(id));
+  }
+}
+
+document.getElementById("cats").addEventListener("click", e => {
+  const openBtn = e.target.closest("[data-open]");
+  if (openBtn) { openP(openBtn.dataset.open); return; }
+  const toggleBtn = e.target.closest("[data-toggle]");
+  if (toggleBtn) toggle(toggleBtn.dataset.toggle);
+});
+document.getElementById("q").addEventListener("input", render);
+init();
+</script>
+</body>
+</html>

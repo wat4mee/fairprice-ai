@@ -9,3 +9,7 @@ dist/
 .DS_Store
 *.log
 data/
+logs/
+
+# резервное демо-видео (pitch/record_demo.py) — большие файлы, не в git
+demo/

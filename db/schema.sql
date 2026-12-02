@@ -35,7 +35,14 @@ CREATE TABLE IF NOT EXISTS snapshots (
     in_carts             INT,                     -- «N kishining savatida»
     source               TEXT NOT NULL,           -- search_api | product_page
     raw_json             JSONB NOT NULL,          -- сырые данные = доказательство
-    sha256               TEXT NOT NULL            -- хеш raw_json
+    sha256               TEXT NOT NULL,           -- хеш raw_json
+    -- доверенные поля (пишет сборщик в момент наблюдения; те же ALTER — в collector/store.py::ensure_schema)
+    seller_id                   TEXT,
+    sku_id                      TEXT,
+    terms                       JSONB,
+    discount_started_at         TIMESTAMPTZ,
+    discount_start_confirmed    BOOLEAN,
+    history_complete_confirmed  BOOLEAN
 );
 CREATE INDEX IF NOT EXISTS snapshots_product_ts ON snapshots(product_id, ts DESC);
 
@@ -63,4 +70,13 @@ CREATE TABLE IF NOT EXISTS reviews (
     decision  TEXT NOT NULL CHECK (decision IN ('confirm', 'reject')),
     comment   TEXT,
     ts        TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS labels (
+    case_id    TEXT NOT NULL REFERENCES cases(id),
+    labeler    TEXT NOT NULL DEFAULT 'team',
+    decision   TEXT NOT NULL,                 -- soxta | halol | skip (ручная разметка, backend/app/labels.py)
+    comment    TEXT,
+    ts         TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (case_id, labeler)
 );

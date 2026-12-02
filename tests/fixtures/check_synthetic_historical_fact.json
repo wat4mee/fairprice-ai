@@ -1,0 +1,51 @@
+{
+  "_fixture_note": "SYNTHETIC_TEST_FIXTURE: синтетическая проверяемая история одного предложения (не реальные данные)",
+  "request_url": "https://uzum.uz/uz/product/synthetic-phone-900001?skuId=9000011",
+  "existing_snapshots": [
+    {
+      "id": 101,
+      "snapshot_id": "101",
+      "snapshot_ref": "test://snapshots/101",
+      "ts": "2026-11-15T10:00:00Z",
+      "price": 4000000,
+      "old_price": null,
+      "card_price": null,
+      "installment_monthly": null,
+      "installment_months": null,
+      "stock_left": 12,
+      "in_carts": 3,
+      "source": "product_page",
+      "seller_id": "uzum:test_seller_1",
+      "sku_id": "uzum:9000011",
+      "terms": "test_standard",
+      "sha256": "test_sha_pre_101",
+      "raw_json": {
+        "fixture": true,
+        "note": "synthetic pre-discount snapshot"
+      }
+    }
+  ],
+  "collected_page": {
+    "url": "https://uzum.uz/uz/product/synthetic-phone-900001?skuId=9000011",
+    "title": "Synthetic Test Phone 256GB",
+    "page_title": "Synthetic Test Phone 256GB 3990000 so'mga 39% chegirma bilan. Uzum Market",
+    "price": 3990000,
+    "old_price": 6500000,
+    "card_price": null,
+    "shown_discount_pct": 39,
+    "installment_monthly": null,
+    "installment_months": null,
+    "stock_left": 12,
+    "in_carts": 3,
+    "ts": "2026-12-02T10:00:00Z",
+    "seller_id": "uzum:test_seller_1",
+    "sku_id": "uzum:9000011",
+    "terms": "test_standard",
+    "discount_started_at": "2026-12-01T00:00:00Z",
+    "discount_start_confirmed": true,
+    "raw": {
+      "fixture": true,
+      "note": "synthetic discounted snapshot"
+    }
+  }
+}
