@@ -126,7 +126,8 @@ def _catalog() -> tuple[list[tuple], dict[str, str], dict[str, list[str]], list[
     rng = random.Random(f"{SEED}:listing")
     products, images, listing, meta = [], {}, {}, {}
     for p in raw:
-        meta[p["id"]] = {"category": p["category"], "brand": p["brand"], "quality_score": p["quality_score"]}
+        meta[p["id"]] = {"category": p["category"], "brand": p["brand"], "base": p["base"],
+                         "quality_score": p["quality_score"]}
         name, _, pack = p["title"].rpartition(", ")
         unit, qty = _unit_qty(pack) if p["category"] == "food" else ("dona", 1)   # цена за кг/л — только для еды
         products.append((p["id"], name, pack, unit, qty, p["ref_price"], p["subcategory"]))
@@ -311,7 +312,8 @@ def build() -> dict:
         for g in N.detect_sync_increases(incs):
             viol("SYNC_INCREASE", "SIGNAL", None, pid,
                  f"{products[pid][1]}: {len(g['stores'])} ta do'kon {g['pct_min']}–{g['pct_max']}% oshirgan, 24 soat ichida.",
-                 {"stores": g["stores"], "from": _iso(g["from"]), "to": _iso(g["to"])}, "SYNC")
+                 {"stores": g["stores"], "from": _iso(g["from"]), "to": _iso(g["to"]),
+                  "pct_min": g["pct_min"], "pct_max": g["pct_max"]}, "SYNC")
     for pid in products:
         cur_prices = {k.split("|")[1]: o["prices"][-1] for k, o in offers.items() if k.startswith(pid + "|")}
         for out in N.detect_outliers(cur_prices):

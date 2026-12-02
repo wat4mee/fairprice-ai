@@ -53,26 +53,31 @@
 
 ## Iste'molchi API (`/consumer/*`) — sintetik baza
 
-Ma'lumot uydirma (`docs/synthetic-data-spec.md`). Ishlaydi Postgres'siz va `MOCK_MODE`siz: `uvicorn backend.app.main:app`.
-Har javobda `"note": "DEMO MA'LUMOT — sintetik"` bor, UI'da doim ko'rsatilsin. Real javob namunalari: `backend/mocks/synthetic/consumer_*.json`.
+Ma'lumot uydirma, yagona demo bazasi (`demodata/generate.py`, 420 tovar × 15 do'kon): Xaridor ilovasi, Qo'mita paneli va PDF bir xil narx va buzilishlarni ko'rsatadi. Ishlaydi Postgres'siz: `uvicorn backend.app.main:app`.
+Har javobda `"note": "DEMO MA'LUMOT — sintetik"` bor, UI'da doim ko'rsatilsin. Namunalar: `backend/mocks/synthetic/consumer_*.json` (`python -m backend.app.export_mocks`).
+
+**Oila (family).** Bir xil tovar (nom + brend) bitta «oila»: ichida qadoq variantlari (0,5 l / 1 l ...). Narx faqat bir xil qadoq ichida solishtiriladi. `id` oilasi: `sut-mehr`. Variant id — eski tovar id (`p0035`). Hamma matn maydonlari `I18n` = `{uz, ru, en}`; brend va do'kon nomlari tarjima qilinmaydi.
 
 | Метод | Путь | Что возвращает |
 | --- | --- | --- |
-| GET | `/consumer/categories` | `[{code, name_uz, products, offers}]` — `food`, `electronics`, `medicine` |
-| GET | `/consumer/search?q=&category=&limit=` | `{total, items:[{id,title,category,category_uz,subcategory,brand,unit,quality_score, offers_count,min_price,max_price,savings_pct,cheapest_store,has_real_deal}]}`, limit ≤ 100 |
-| GET | `/consumer/products/{id}/offers` | `{product, offers:[offer]}`, narx bo'yicha o'sish tartibida |
-| GET | `/consumer/products/{id}/history` | `{product, series:[{offer_id, store, min_30d, points:[{date,price,old_price}]}]}` (30 kun, sutkasiga bitta nuqta; `old_price` faqat oxirgi nuqtada) |
-| GET | `/consumer/deals?category=&limit=` | faqat `promo_verdict = real` aksiyalar, chegirma bo'yicha kamayish tartibida |
+| GET | `/consumer/categories` | `[{code, name:I18n, families, products, offers}]` — `food`, `electronics`, `medicine` |
+| GET | `/consumer/search?q=&category=&limit=` | `{total, items:[family + {variants[], offers_count, min_price, max_price, savings_pct, cheapest_store, has_real_deal}]}`; `q` uz/ru/en nomlari, brend va kategoriya bo'yicha qidiradi; limit ≤ 100; narxlar — birinchi (kichik) variant uchun |
+| GET | `/consumer/families/{id}` | `{family, variants[], selected}`; `id` — oila yoki variant id (variant bo'lsa `selected` = shu variant) |
+| GET | `/consumer/products/{variantId}/offers` | `{family, product:{id,pack,unit,qty}, offers:[offer]}`, narx bo'yicha o'sish tartibida |
+| GET | `/consumer/products/{variantId}/history` | `{family, product, series:[{offer_id, store, min_30d, points:[{date,price,old_price}]}]}` (30 kun, sutkasiga bitta nuqta; `old_price` faqat oxirgi nuqtada) |
+| GET | `/consumer/deals?category=&limit=` | `{items:[{family, product:{id,pack}, offer_id, store, price, old_price, discount_pct}]}` — faqat `promo_verdict = real`, chegirma bo'yicha kamayish tartibida |
 
-`offer`: `offer_id, store{id,name,type,city,rating}, price, old_price, shown_discount_pct, promo_label, promo_verdict, rating, stock_left, installment{monthly,months,total,overpay_pct}|null, price_vs_median, flags[{code,layer,severity,text}], badges[]`.
+`family`: `{id, name:I18n, base:I18n, brand, category:{code,name:I18n}, subcategory:I18n, quality_score, image}`.
+`variant`: `{id, pack:I18n, unit, qty, offers_count, min_price, unit_price:{value,unit}|null}`.
+`offer`: `{offer_id, store:{id,name,type,city:I18n,rating}, price, old_price, shown_discount_pct, promo_verdict, rating, unit_price:{value,unit}|null, price_vs_median, flags[], badges[]}`; `flag`: `{code, layer, severity, text, params}`.
 
 - `promo_verdict`: `none` — aksiya yo'q; `real` — tekshiruvdan o'tdi; `suspicious` — signal (shubhali); `fake` — qoida buzilishi (FACT).
 - `badges`: `cheapest`, `best_quality` (eng yuqori reyting), `best_value` (reyting / nisbiy narx).
-- `price_vs_median` — narx / shu tovarning do'konlardagi medianasi (≥ 1.25 bo'lsa «bozordan qimmat» belgisi mumkin).
-- `flags[].text` — o'zbekcha tushuntirish, UI'da to'g'ridan-to'g'ri ko'rsatish mumkin.
-- Manba: yagona demo bazasi (`demodata/generate.py`, 420 tovar × 15 do'kon) — Xaridor, Qo'mita paneli va PDF bir xil narx va buzilishlarni ko'rsatadi. `flags` = shu bazadagi buzilishlar (`/demo/violations`), `offer_id` = `"<tovar>|<do'kon>"`.
-- `stock_left` va `installment` hozir har doim `null` (demo bazasida bunday ma'lumot yo'q); `product.image` — rasm yo'li (fayl bo'lmasa `placeholder.svg`).
-- Demo tovar `p0035`: haqiqiy aksiya, soxta aksiya va yuqori narx bitta tovarda.
+- `price_vs_median` — narx / shu variantning do'konlardagi medianasi (≥ 1.25 bo'lsa «bozordan qimmat» belgisi mumkin).
+- `unit_price` — faqat oziq-ovqat (kg / L), qolganlarda `null`.
+- `flags[].text` — o'zbekcha zaxira matn; ilova `code` + `params` (`increase_pct`, `old_price`, `new_price`, `lead_hours`, `deviation_pct`, `median`, `pre_discount_min`, `pct_min`, `pct_max`, `n`, `store`) bo'yicha matnni foydalanuvchi tilida yasaydi.
+- `offer_id` = `"<variant>|<do'kon>"`. `product.image`/`family.image` — rasm yo'li (`/consumer/img/<slug>.jpg`, fayl bo'lmasa `placeholder.svg`).
+- Demo tovar `p0035` (oila `shokolad-yashil-vodiy`): haqiqiy aksiya, soxta aksiya va yuqori narx bitta tovarda.
 
 ## PDF-протокол — поля
 

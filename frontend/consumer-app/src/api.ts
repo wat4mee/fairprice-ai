@@ -1,8 +1,10 @@
-import type { Category, DealsResp, HistoryResp, OffersResp, SearchResp } from './types'
+import type { Category, DealsResp, FamilyResp, HistoryResp, OffersResp, SearchResp } from './types'
 
-const API = (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:8000'
+export const API = (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:8000'
 export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === '1'
-export const DEMO_NOTE = "DEMO MA'LUMOT — sintetik"
+
+// Путь к фото из API ("/consumer/img/sut.jpg") -> полный адрес
+export const imgUrl = (path: string) => (path.startsWith('/') ? API + path : path)
 
 async function get<T>(path: string): Promise<T> {
   const r = await fetch(API + path)
@@ -25,7 +27,7 @@ export async function search(q: string, category: string, limit = 30): Promise<S
     const d = await mock<SearchResp>('consumer_search')
     const s = q.trim().toLowerCase()
     const items = d.items.filter(
-      (i) => (!s || i.title.toLowerCase().includes(s)) && (!category || i.category === category),
+      (i) => (!s || [...Object.values(i.name), i.brand].join(' ').toLowerCase().includes(s)) && (!category || i.category.code === category),
     )
     return { ...d, query: q, total: items.length, items: items.slice(0, limit) }
   }
@@ -34,10 +36,19 @@ export async function search(q: string, category: string, limit = 30): Promise<S
   return get(`/consumer/search?${p}`)
 }
 
+export async function getFamily(id: string): Promise<FamilyResp> {
+  if (USE_MOCKS) {
+    const d = await mock<FamilyResp>('consumer_family')
+    if (id !== d.family.id && !d.variants.some((v) => v.id === id)) throw new Error('API 404')
+    return { ...d, selected: d.variants.some((v) => v.id === id) ? id : d.selected }
+  }
+  return get(`/consumer/families/${encodeURIComponent(id)}`)
+}
+
 export async function getOffers(id: string): Promise<OffersResp> {
   if (USE_MOCKS) {
     const d = await mock<OffersResp>('consumer_product_offers')
-    if (d.product.id !== id) throw new Error('Mock rejimida faqat p0035 mavjud')
+    if (d.product.id !== id) throw new Error('API 404')
     return d
   }
   return get(`/consumer/products/${id}/offers`)
@@ -46,7 +57,7 @@ export async function getOffers(id: string): Promise<OffersResp> {
 export async function getHistory(id: string): Promise<HistoryResp> {
   if (USE_MOCKS) {
     const d = await mock<HistoryResp>('consumer_product_history')
-    if (d.product.id !== id) throw new Error('Mock rejimida faqat p0035 mavjud')
+    if (d.product.id !== id) throw new Error('API 404')
     return d
   }
   return get(`/consumer/products/${id}/history`)
@@ -55,7 +66,7 @@ export async function getHistory(id: string): Promise<HistoryResp> {
 export async function getDeals(category = '', limit = 8): Promise<DealsResp> {
   if (USE_MOCKS) {
     const d = await mock<DealsResp>('consumer_deals')
-    const items = d.items.filter((i) => !category || i.product.category === category)
+    const items = d.items.filter((i) => !category || i.family.category.code === category)
     return { ...d, items: items.slice(0, limit) }
   }
   const p = new URLSearchParams({ limit: String(limit) })

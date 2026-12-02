@@ -1,8 +1,10 @@
 """Iste'molchi API (/consumer/*). Kontrakt: docs/api-contract.md (bo'lim «Iste'molchi API»).
 
-Ma'lumot — yagona sintetik baza demodata/generate.py (demodata.build, backend.app.demo.D()), shuning uchun
-Xaridor ilovasi, Qo'mita paneli va PDF bir xil narx va buzilishlarni ko'rsatadi. Postgres shart emas.
-Aksiya verdikti va ogohlantirishlar — shu bazadagi buzilishlar (D()["violations"]) va ml.analyze natijasi.
+Ma'lumot — yagona sintetik baza demodata/generate.py (backend.app.demo.D()), shuning uchun Xaridor ilovasi,
+Qo'mita paneli va PDF bir xil narx va buzilishlarni ko'rsatadi. Postgres shart emas.
+
+Bir xil tovar (nom + brend) bitta «oila» (family): ichida qadoq variantlari (0,5 l / 1 l ...). Har variantning
+do'konlardagi narxi alohida (bir xil qadoqni solishtirish to'g'ri). Matnlar uz / ru / en obyekti ({uz, ru, en}).
 """
 from __future__ import annotations
 
@@ -14,28 +16,44 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 
 from backend.app.demo import D, _image
+from demodata import i18n
+from demodata.generate import image_slug
 
 router = APIRouter(prefix="/consumer", tags=["consumer"])
 
-CATEGORY_UZ = {"food": "Oziq-ovqat", "electronics": "Texnika", "medicine": "Dori-darmon"}
 SYNTHETIC_NOTE = "DEMO MA'LUMOT — sintetik"
 MAX_LIMIT = 100
 _LAYER = {"FAKE_DISCOUNT": "A", "PRICE_GOUGING": "B", "PRICE_ANOMALY": "B"}   # остальное — правило уведомлений («N»)
+_PARAM_KEYS = ("increase_pct", "old_price", "new_price", "lead_hours", "deviation_pct", "median", "price",
+               "pre_discount_min", "pct_min", "pct_max", "old", "new")
 
 
 def _limit(n: int) -> int:
     return max(1, min(n, MAX_LIMIT))
 
 
+def _slug(text: str) -> str:
+    return image_slug(text)
+
+
 @lru_cache(maxsize=1)
 def _index_for(data_id: int) -> dict[str, Any]:
-    """Индексы поверх D(): товары, магазины, предложения по товару, нарушения по (товар, магазин)."""
+    """Индексы поверх D(): товары, семьи (название + бренд), магазины, нарушения по (товар, магазин)."""
     d = D()
     products = {p[0]: p for p in d["products"]}
     by_product: dict[str, list[str]] = defaultdict(list)
     for key in d["offers"]:
         pid, sid = key.split("|")
         by_product[pid].append(sid)
+    families: dict[str, list[str]] = defaultdict(list)
+    family_of: dict[str, str] = {}
+    for pid, p in products.items():
+        m = d["product_meta"][pid]
+        fid = f"{_slug(m['base'])}-{_slug(m['brand'])}"
+        families[fid].append(pid)
+        family_of[pid] = fid
+    for pids in families.values():
+        pids.sort(key=lambda x: (products[x][5], x))          # маленькая фасовка первой
     viol: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for v in d["violations"]:
         if not v["product_id"]:
@@ -43,26 +61,51 @@ def _index_for(data_id: int) -> dict[str, Any]:
         stores = v["evidence"].get("stores") if v["kind"] == "SYNC_INCREASE" else [v["store_id"]]
         for sid in stores or []:
             viol[(v["product_id"], sid)].append(v)
-    return {"products": products, "stores": {s["id"]: s for s in d["stores"]}, "by_product": dict(by_product),
-            "viol": dict(viol)}
+    return {"products": products, "families": dict(families), "family_of": family_of,
+            "stores": {s["id"]: s for s in d["stores"]}, "by_product": dict(by_product), "viol": dict(viol)}
 
 
 def _ix() -> dict[str, Any]:
-    d = D()
-    return _index_for(id(d))
+    return _index_for(id(D()))
 
 
-def _product(pid: str) -> dict[str, Any]:
-    p = _ix()["products"][pid]
-    meta = D()["product_meta"][pid]
-    return {"id": pid, "title": f"{p[1]}, {p[2]}", "category": meta["category"],
-            "category_uz": CATEGORY_UZ[meta["category"]], "subcategory": p[6], "brand": meta["brand"],
-            "unit": p[3], "quality_score": meta["quality_score"], "image": _image(pid)}
+def _current(pid: str, sid: str) -> int:
+    return D()["offers"][f"{pid}|{sid}"]["prices"][-1]
+
+
+def _family_base(fid: str) -> dict[str, Any]:
+    ix, d = _ix(), D()
+    pids = ix["families"][fid]
+    meta = d["product_meta"][pids[0]]
+    base, brand = i18n.base_i18n(meta["base"]), meta["brand"]
+    sub = ix["products"][pids[0]][6]
+    q = [d["product_meta"][p]["quality_score"] for p in pids]
+    return {"id": fid, "name": {k: f"{v} «{brand}»" for k, v in base.items()}, "base": base, "brand": brand,
+            "category": {"code": meta["category"], "name": i18n.category_i18n(meta["category"])},
+            "subcategory": i18n.subcategory_i18n(sub), "quality_score": round(sum(q) / len(q)),
+            "image": _image(pids[0])}
+
+
+def _variant(pid: str) -> dict[str, Any]:
+    ix = _ix()
+    p = ix["products"][pid]
+    prices = [_current(pid, s) for s in ix["by_product"][pid]]
+    unit, qty = p[3], p[4]
+    return {"id": pid, "pack": i18n.pack_i18n(p[2]), "unit": unit, "qty": qty, "offers_count": len(prices),
+            "min_price": min(prices), "unit_price": _unit_price(min(prices), unit, qty)}
+
+
+def _unit_price(price: float, unit: str, qty: float) -> dict[str, Any] | None:
+    """Цена за кг/л — только для еды (у остальных единица «dona», сравнение по штуке бессмысленно)."""
+    if unit in ("kg", "L") and qty:
+        return {"value": round(price / qty), "unit": unit}
+    return None
 
 
 def _store(sid: str) -> dict[str, Any]:
     s = _ix()["stores"][sid]
-    return {k: s[k] for k in ("id", "name", "type", "city", "rating")}
+    return {"id": s["id"], "name": s["name"], "type": s["type"], "city": i18n.city_i18n(s["city"]),
+            "rating": s["rating"]}
 
 
 def _verdict(pid: str, sid: str) -> str:
@@ -77,25 +120,33 @@ def _verdict(pid: str, sid: str) -> str:
 
 
 def _flags(pid: str, sid: str) -> list[dict[str, Any]]:
-    return [{"code": v["kind"], "layer": _LAYER.get(v["kind"], "N"), "severity": v["severity"], "text": v["summary_uz"]}
-            for v in _ix()["viol"].get((pid, sid), [])]
+    """Ogohlantirishlar: kod + parametrlar (matnni ilova o'z tilida yasaydi) + o'zbekcha zaxira matn."""
+    out = []
+    for v in _ix()["viol"].get((pid, sid), []):
+        params = {k: v["evidence"][k] for k in _PARAM_KEYS if isinstance(v["evidence"].get(k), (int, float))}
+        params["store"] = _ix()["stores"][sid]["name"]
+        if v["kind"] == "SYNC_INCREASE":
+            params["n"] = len(v["evidence"].get("stores", []))
+        out.append({"code": v["kind"], "layer": _LAYER.get(v["kind"], "N"), "severity": v["severity"],
+                    "text": v["summary_uz"], "params": params})
+    return out
 
 
 def _offer_view(pid: str, sid: str, median_price: float) -> dict[str, Any]:
     o = D()["offers"][f"{pid}|{sid}"]
+    p = _ix()["products"][pid]
     price = o["prices"][-1]
-    shown = o["verdict"].get("shown_discount_pct") if o["old_price"] else None
     return {
         "offer_id": f"{pid}|{sid}", "store": _store(sid), "price": price, "old_price": o["old_price"],
-        "shown_discount_pct": shown, "promo_label": f"Chegirma −{shown:.0f}%" if shown else None,
-        "promo_verdict": _verdict(pid, sid), "rating": o["rating"], "stock_left": None, "installment": None,
+        "shown_discount_pct": o["verdict"].get("shown_discount_pct") if o["old_price"] else None,
+        "promo_verdict": _verdict(pid, sid), "rating": o["rating"], "unit_price": _unit_price(price, p[3], p[4]),
         "price_vs_median": round(price / median_price, 2), "flags": _flags(pid, sid), "badges": [],
     }
 
 
 def _product_offers(pid: str) -> list[dict[str, Any]]:
     sids = _ix()["by_product"][pid]
-    med = median(D()["offers"][f"{pid}|{s}"]["prices"][-1] for s in sids)
+    med = median(_current(pid, s) for s in sids)
     views = [_offer_view(pid, s, med) for s in sids]
     views.sort(key=lambda v: (v["price"], v["store"]["name"]))
     min_price = views[0]["price"]
@@ -105,69 +156,104 @@ def _product_offers(pid: str) -> list[dict[str, Any]]:
     return views
 
 
+def _resolve(any_id: str) -> tuple[str, str]:
+    """Принимает id семьи или id варианта; возвращает (семья, выбранный вариант)."""
+    ix = _ix()
+    if any_id in ix["families"]:
+        return any_id, ix["families"][any_id][0]
+    if any_id in ix["family_of"]:
+        return ix["family_of"][any_id], any_id
+    raise HTTPException(404, "Tovar topilmadi")
+
+
+def _haystack(fid: str) -> str:
+    fb = _family_base(fid)
+    parts = [*fb["name"].values(), fb["brand"], *fb["subcategory"].values(), *fb["category"]["name"].values()]
+    return " ".join(parts).lower()
+
+
 @router.get("/categories")
 def categories() -> list[dict[str, Any]]:
-    meta, by_product = D()["product_meta"], _ix()["by_product"]
+    ix = _ix()
     out = []
-    for code, name in CATEGORY_UZ.items():
-        pids = [p for p, m in meta.items() if m["category"] == code]
-        out.append({"code": code, "name_uz": name, "products": len(pids),
-                    "offers": sum(len(by_product[p]) for p in pids)})
+    for code in i18n.CATEGORY:
+        fids = [f for f, pids in ix["families"].items() if D()["product_meta"][pids[0]]["category"] == code]
+        pids = [p for f in fids for p in ix["families"][f]]
+        out.append({"code": code, "name": i18n.category_i18n(code), "families": len(fids), "products": len(pids),
+                    "offers": sum(len(ix["by_product"][p]) for p in pids)})
     return out
 
 
 @router.get("/search")
 def search(q: str = "", category: str | None = None, limit: int = 20) -> dict[str, Any]:
-    ix, d = _ix(), D()
+    ix = _ix()
     qn = q.strip().lower()
     items = []
-    for pid, p in ix["products"].items():
-        pr = _product(pid)
-        if category and pr["category"] != category:
+    for fid in ix["families"]:
+        fb = _family_base(fid)
+        if category and fb["category"]["code"] != category:
             continue
-        if qn and qn not in f"{pr['title']} {pr['brand']} {pr['subcategory']}".lower():
+        if qn and qn not in _haystack(fid):
             continue
-        sids = ix["by_product"][pid]
-        prices = {s: d["offers"][f"{pid}|{s}"]["prices"][-1] for s in sids}
+        variants = [_variant(p) for p in ix["families"][fid]]
+        d0 = variants[0]
+        prices = {s: _current(d0["id"], s) for s in ix["by_product"][d0["id"]]}
         cheapest = min(prices, key=prices.get)
-        items.append({**pr, "offers_count": len(sids), "min_price": min(prices.values()),
-                      "max_price": max(prices.values()),
+        names = " ".join(fb["name"].values()).lower()
+        items.append({**fb, "variants": variants, "offers_count": sum(v["offers_count"] for v in variants),
+                      "min_price": min(prices.values()), "max_price": max(prices.values()),
                       "savings_pct": round((max(prices.values()) - min(prices.values())) / max(prices.values()) * 100),
                       "cheapest_store": ix["stores"][cheapest]["name"],
-                      "_rank": (0 if pr["title"].lower().startswith(qn) else 1, pr["title"])})
+                      "_rank": (0 if any(n.lower().startswith(qn) for n in fb["name"].values()) else 1,
+                                0 if qn in names else 1, fb["name"]["uz"])})
     items.sort(key=lambda x: x["_rank"])
     total = len(items)
     items = items[:_limit(limit)]
     for it in items:
         it.pop("_rank")
-        it["has_real_deal"] = any(_verdict(it["id"], s) == "real" for s in ix["by_product"][it["id"]])
+        it["has_real_deal"] = any(_verdict(v["id"], s) == "real" for v in it["variants"]
+                                  for s in ix["by_product"][v["id"]])
     return {"note": SYNTHETIC_NOTE, "query": q, "total": total, "items": items}
+
+
+@router.get("/families/{family_id}")
+def family(family_id: str) -> dict[str, Any]:
+    """Семья товара и её варианты (фасовки). Можно передать и id варианта — он станет выбранным."""
+    fid, selected = _resolve(family_id)
+    return {"note": SYNTHETIC_NOTE, "family": _family_base(fid),
+            "variants": [_variant(p) for p in _ix()["families"][fid]], "selected": selected}
 
 
 @router.get("/products/{product_id}/offers")
 def product_offers(product_id: str) -> dict[str, Any]:
-    if product_id not in _ix()["products"]:
+    if product_id not in _ix()["family_of"]:
         raise HTTPException(404, "Tovar topilmadi")
-    return {"note": SYNTHETIC_NOTE, "product": _product(product_id), "offers": _product_offers(product_id)}
+    p = _ix()["products"][product_id]
+    return {"note": SYNTHETIC_NOTE, "family": _family_base(_ix()["family_of"][product_id]),
+            "product": {"id": product_id, "pack": i18n.pack_i18n(p[2]), "unit": p[3], "qty": p[4]},
+            "offers": _product_offers(product_id)}
 
 
 @router.get("/products/{product_id}/history")
 def product_history(product_id: str) -> dict[str, Any]:
     """Дневные точки (последний снимок каждых суток) за 30 дней; «старая цена» известна только в текущем снимке."""
-    if product_id not in _ix()["products"]:
+    if product_id not in _ix()["family_of"]:
         raise HTTPException(404, "Tovar topilmadi")
     from demodata.generate import _iso, _ts
 
     d = D()
     series = []
-    for s in sorted(_ix()["by_product"][product_id], key=lambda x: d["offers"][f"{product_id}|{x}"]["prices"][-1]):
+    for s in sorted(_ix()["by_product"][product_id], key=lambda x: _current(product_id, x)):
         o = d["offers"][f"{product_id}|{s}"]
-        idx = list(range(0, len(o["prices"]), 2))            # шаг 12 ч -> по одной точке в сутки (12:00)
-        pts = [{"date": _iso(_ts(i))[:10], "price": o["prices"][i], "old_price": None} for i in idx]
+        pts = [{"date": _iso(_ts(i))[:10], "price": o["prices"][i], "old_price": None}
+               for i in range(0, len(o["prices"]), 2)]          # шаг 12 ч -> по одной точке в сутки (12:00)
         pts[-1]["old_price"] = o["old_price"]
         series.append({"offer_id": f"{product_id}|{s}", "store": _store(s), "min_30d": min(o["prices"]),
                        "points": pts})
-    return {"note": SYNTHETIC_NOTE, "product": _product(product_id), "series": series}
+    p = _ix()["products"][product_id]
+    return {"note": SYNTHETIC_NOTE, "family": _family_base(_ix()["family_of"][product_id]),
+            "product": {"id": product_id, "pack": i18n.pack_i18n(p[2]), "unit": p[3], "qty": p[4]},
+            "series": series}
 
 
 @router.get("/deals")
@@ -179,11 +265,12 @@ def deals(category: str | None = None, limit: int = 20) -> dict[str, Any]:
         pid, sid = key.split("|")
         if not o["old_price"] or _verdict(pid, sid) != "real":
             continue
-        pr = _product(pid)
-        if category and pr["category"] != category:
+        fb = _family_base(ix["family_of"][pid])
+        if category and fb["category"]["code"] != category:
             continue
-        price = o["prices"][-1]
-        items.append({"product": pr, "offer_id": key, "store": _store(sid), "price": price,
-                      "old_price": o["old_price"], "discount_pct": round((o["old_price"] - price) / o["old_price"] * 100)})
+        price, p = o["prices"][-1], ix["products"][pid]
+        items.append({"family": fb, "product": {"id": pid, "pack": i18n.pack_i18n(p[2])}, "offer_id": key,
+                      "store": _store(sid), "price": price, "old_price": o["old_price"],
+                      "discount_pct": round((o["old_price"] - price) / o["old_price"] * 100)})
     items.sort(key=lambda x: (-x["discount_pct"], x["offer_id"]))
     return {"note": SYNTHETIC_NOTE, "total": len(items), "items": items[:_limit(limit)]}
