@@ -25,7 +25,7 @@ function Trend({ data }: { data: InsightsData['trend'] }) {
       <text x="44" y="127">{data[0].date}</text><text x="388" y="127" textAnchor="end">{data[data.length-1].date}</text>
     </svg>
     <div className="trend-key">{categories.map((c, i) => <span key={c} style={{borderColor: colors[i]}}>{t(`cat.${c}`)}</span>)}</div>
-    <details><summary>{t('ins.table')}</summary><div className="table-scroll"><table><thead><tr><th scope="col">{t('ins.date')}</th>{categories.map(c => <th scope="col" key={c}>{t(`cat.${c}`)}</th>)}</tr></thead><tbody>
+    <details><summary>{t('ins.table')}</summary><div className="table-scroll" tabIndex={0}><table><thead><tr><th scope="col">{t('ins.date')}</th>{categories.map(c => <th scope="col" key={c}>{t(`cat.${c}`)}</th>)}</tr></thead><tbody>
       {data.map(d => <tr key={d.date}><th scope="row">{d.date}</th>{categories.map(c => <td key={c}>{d[c]}%</td>)}</tr>)}
     </tbody></table></div></details>
   </>
@@ -65,7 +65,7 @@ export default function Insights() {
         })}</ul>
         <small>{t('drivers.caution')}</small></section>
     </div>
-    {d.matching && <section className="quality"><h2>{t('ins.quality')}</h2><p>{t('ins.eval', {n:d.matching.examples,g:d.matching.groups})}</p><div className="table-scroll">
+    {d.matching && <section className="quality"><h2>{t('ins.quality')}</h2><p>{t('ins.eval', {n:d.matching.examples,g:d.matching.groups})}</p><div className="table-scroll" tabIndex={0}>
       <table><thead><tr><th scope="col">{t('ins.method')}</th><th scope="col">{t('ins.precision')}</th><th scope="col">{t('ins.recall')}</th><th scope="col">F1</th><th scope="col">{t('ins.coverage')}</th></tr></thead><tbody>
         {d.matching.metrics.map(r => <tr key={r.method}><th scope="row">{r.method}</th>{r.status === 'measured' ? [r.precision,r.recall,r.f1,r.coverage].map((v,i) => <td key={i}>{v?.toFixed(3)}</td>) : <td colSpan={4}>{t('ins.unmeasured')}</td>}</tr>)}
       </tbody></table></div></section>}

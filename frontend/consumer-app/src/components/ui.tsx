@@ -74,7 +74,7 @@ export function LangSwitch() {
   return (
     <div className="seg langs" role="group" aria-label={t('nav.language')} style={{ '--active': LANGS.findIndex(l => l.code === lang) } as CSSProperties}>
       {LANGS.map((l) => (
-        <button key={l.code} lang={l.code} aria-label={l.name} className={lang === l.code ? 'on' : ''} aria-pressed={lang === l.code} onClick={() => setLang(l.code)}>
+        <button key={l.code} lang={l.code} aria-label={`${l.label} · ${l.name}`} className={lang === l.code ? 'on' : ''} aria-pressed={lang === l.code} onClick={() => setLang(l.code)}>
           {l.label}
         </button>
       ))}

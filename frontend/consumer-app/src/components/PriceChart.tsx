@@ -34,7 +34,7 @@ export default function PriceChart({ s }: { s: HistorySeries }) {
         <li><i className="minimum" aria-hidden />{t('chart.min30')} · {money(s.min_30d)}</li>
         {promoPeriods.length > 0 && <li><i className="promo" aria-hidden />{t('chart.promo')}</li>}
       </ul>
-      <details><summary>{t('ins.table')}</summary><div className="table-scroll"><table>
+      <details><summary>{t('ins.table')}</summary><div className="table-scroll" tabIndex={0}><table>
         <caption className="sr-only">{s.store.name} · {t('product.history')}</caption>
         <thead><tr><th scope="col">{t('ins.date')}</th><th scope="col">{t('chart.price')}</th><th scope="col">{t('chart.old')}</th></tr></thead>
         <tbody>{s.points.map(point => <tr key={point.date}><th scope="row"><time dateTime={point.date}>{formatDay(point.date)}</time></th><td>{money(point.price)}</td><td>{point.old_price == null ? '—' : money(point.old_price)}</td></tr>)}</tbody>

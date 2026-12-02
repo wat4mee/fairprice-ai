@@ -43,6 +43,18 @@ export default function Assistant({ context }: { context?: AssistantContext }) {
       <span aria-hidden className="chat-icon" />
     </button>
     <dialog className="assistant-panel" ref={panel} aria-labelledby="assistant-title"
+      onKeyDown={event => {
+        if (event.key !== 'Tab') return
+        const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), a[href], [tabindex="0"]'))
+        const first = controls[0], last = controls[controls.length - 1]
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last?.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first?.focus()
+        }
+      }}
       onClose={() => { setOpen(false); launcher.current?.focus({ preventScroll: true }) }}>
       <header><div><h2 id="assistant-title">{t('assistant.title')}</h2><small>{t('ins.synthetic')}</small></div>
         <button className="close-btn" aria-label={t('assistant.close')} onClick={() => panel.current?.close()}>×</button></header>
@@ -52,7 +64,7 @@ export default function Assistant({ context }: { context?: AssistantContext }) {
           {m.error && <p role="alert">{t(m.error)}</p>}
           {m.answer && <>
             {m.answer.text && <p>{m.answer.text}</p>}
-            {m.answer.rows.length > 0 && <div className="table-scroll"><table><thead><tr><th scope="col">{t('assistant.item')}</th><th scope="col">{t('assistant.fact')}</th></tr></thead><tbody>
+            {m.answer.rows.length > 0 && <div className="table-scroll" tabIndex={0}><table><thead><tr><th scope="col">{t('assistant.item')}</th><th scope="col">{t('assistant.fact')}</th></tr></thead><tbody>
               {m.answer.rows.map((r,n) => <tr key={n}><th scope="row">{r.name}{r.pack && <small> · {r.pack}</small>}</th><td>
                 {r.store && <b>{r.store} </b>}{r.price != null && money(r.price)}{r.detail && <small>{r.detail}</small>}</td></tr>)}
             </tbody></table></div>}
