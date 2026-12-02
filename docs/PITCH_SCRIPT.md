@@ -41,15 +41,15 @@ Slayd 8 ("Real ham ishlaydi") demo ichida, 2:35-qadamda aytiladi (20 soniya).
 | 0:45–1:45 | **Qo'mita** `/regulator/` | Xabarnomalar lentasi va taymer (komissiya 11→14%, 47 soat qoldi). Buzilish: Demo Hyper shakar narxini xabarsiz +10% oshirgan, dalil kartochkasi. AI tavsiya: "sababini so'rash". **Jonli lahza (20 soniya):** sahifa pastidagi "Do'kon portali: xabarnoma yuborish (namuna)" formasi orqali xabarnoma yuboring (Turi: Narx oshirish, 48 soat), u lentada taymer bilan paydo bo'lishini ko'rsating, AI tavsiyani o'qing, keyin **Tasdiqlash** yoki **Rad etish** bosing. Demoni oldindan bir marta sinab ko'ring (forma serverga yozadi). |
 | 1:45–2:15 | **Kartel** | Shakar: 3 ta do'kon 24 soatda 7,4–10,0% oshirgan. "Bu SIGNAL, ayblov emas." |
 | 2:15–2:35 | **Komissiya so'rovi** | Demo Marketplace 11→14% xabarnomasi, komissiya tarixi. "Marketplace ham oldindan xabar beradi: bizning taklif." |
-| 2:35–2:55 | **Real Uzum** (Mac, `localhost:8000/panel/`) | "Real ma'lumot bilan ham ishlaydi": 2 557 tovar, iPhone SIGNAL, PDF-bayonnoma, bot. Faqat Mac'da; serverda bu sahifalar yopiq. |
+| 2:35–2:55 | **Real Uzum** (Mac, `localhost:8000/panel/`) | "Real ma'lumot bilan ham ishlaydi": 2 557 tovar, 78 SIGNAL, bitta SIGNAL kartochkasini oching. Faqat Mac'da, serverda bu sahifalar yopiq. **Botni va real PDF'ni ko'rsatma** (bot yangi havolada "tekshirib bo'lmadi" beradi, real PDF-havola o'lik tunnelga ketgan). PDF-bayonnomani `/regulator/` dagi demo buzilishdan oching (`/demo/violations/{id}/protocol.pdf`, ishlaydi). |
 | 2:55–3:00 | **Yo'l xaritasi** | Slayd 9'ga o'tish. |
 
-Final (7+5): demo 4 daqiqagacha (real panel + PDF + bot 1 daqiqa ko'proq), slayd 10 "Nega biz" va 11 "Jamoa" qo'shiladi. Demoni sahnada kim boshqarishini kapitan hal qiladi.
+Final (7+5): demo 4 daqiqagacha (real panel + demo PDF 1 daqiqa ko'proq; bot faqat tilga olinadi), slayd 10 "Nega biz" va 11 "Jamoa" qo'shiladi. Demoni sahnada kim boshqarishini kapitan hal qiladi.
 
 ## Demo qoidalari
 - Brauzerda tablar oldindan ochiq: `/consumer/`, `/regulator/` (server) va `localhost:8000/panel/` (Mac). Internet: telefon hotspot.
 - Zaxira: `FairPrice_demo.webm` (Downloads) va skrinshotlar.
-- Real Uzumga yangi havola qo'ymang: serverdan Uzum ochilmaydi (Cloudflare). Faqat bazada bor "Misol"lar.
+- Real Uzumga yangi havola qo'ymang va botga yangi havola tashlama: serverdan Uzum ochilmaydi (Cloudflare), bot "hozir tekshirib bo'lmadi" deydi. Botning real PDF-havolasi ham ishlamaydi (o'lik tunnel).
 
 ## Hakamlar savollari (20–30 soniyalik javoblar)
 
