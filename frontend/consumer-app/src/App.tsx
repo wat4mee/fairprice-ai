@@ -6,43 +6,63 @@ import Compare from './pages/Compare'
 import { DEMO_ID } from './format'
 import { useI18n } from './i18n'
 import { ErrorBoundary, LangSwitch } from './components/ui'
-import { useEffect } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { State } from './components/ui'
+
+import Assistant from './components/Assistant'
+import type { AssistantContext } from './types'
+import { usePageReveal } from './components/motion'
+
+const Insights = lazy(() => import('./pages/Insights'))
 
 function ScrollTop() {
   const { pathname } = useLocation()
-  useEffect(() => window.scrollTo(0, 0), [pathname])
+  const previous = useRef(pathname)
+  useEffect(() => {
+    if (previous.current !== pathname) {
+      document.getElementById('content')?.focus({ preventScroll: true })
+      previous.current = pathname
+    }
+    window.scrollTo(0, 0)
+  }, [pathname])
   return null
 }
 
 export default function App() {
   const { t } = useI18n()
+  const [context, setContext] = useState<AssistantContext>()
   const { pathname } = useLocation()
+  usePageReveal(pathname)
   return (
     <>
       <ScrollTop />
+      <a href="#content" className="skip">{t('nav.skip')}</a>
       {/* Полоса на каждой странице: данные синтетические */}
       <div className="demo-banner"><i className="dot" aria-hidden />{t('demo.banner')}</div>
       <header className="top">
         <div className="wrap bar">
-          <Link to="/" className="logo">FairPrice</Link>
-          <nav aria-label="Main">
+          <Link to="/" className="logo" aria-current={pathname === '/' ? 'page' : undefined}>FairPrice</Link>
+          <nav aria-label={t('nav.main')}>
+            <Link to="/insights" aria-current={pathname === '/insights' ? 'page' : undefined}>{t('ins.title')}</Link>
             <Link to="/compare" aria-current={pathname === '/compare' ? 'page' : undefined}>{t('nav.compare')}</Link>
             <Link to={`/product/${DEMO_ID}`} className="accent">{t('nav.demo')}</Link>
-            <LangSwitch />
           </nav>
+          <LangSwitch />
         </div>
       </header>
-      <main className="wrap">
+      <main key={pathname} className="wrap" id="content" tabIndex={-1}>
         <ErrorBoundary key={pathname}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/search" element={<Results />} />
-            <Route path="/product/:id" element={<ProductPage />} />
+            <Route path="/product/:id" element={<ProductPage onSelection={setContext} />} />
+            <Route path="/insights" element={<Suspense fallback={<State loading error={null} />}><Insights /></Suspense>} />
             <Route path="/compare" element={<Compare />} />
             <Route path="*" element={<div className="state"><p>{t('page.notfound')}</p><Link className="btn" to="/">{t('page.home')}</Link></div>} />
           </Routes>
         </ErrorBoundary>
       </main>
+      <Assistant context={context} />
       <footer className="foot wrap"><small>{t('footer.note')}</small></footer>
     </>
   )

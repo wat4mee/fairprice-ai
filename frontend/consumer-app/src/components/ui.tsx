@@ -1,4 +1,4 @@
-import { Component, ReactNode, useCallback, useEffect, useState } from 'react'
+import { Component, CSSProperties, KeyboardEvent, ReactNode, useCallback, useEffect, useState } from 'react'
 import { imgUrl } from '../api'
 import { LANGS, useI18n } from '../i18n'
 import type { Verdict } from '../types'
@@ -11,7 +11,9 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
   const [tick, setTick] = useState(0)
   useEffect(() => {
     let off = false
-    setLoading(true); setError(null)
+    setLoading(true)
+    setError(null)
+    setData(null)
     fn().then((d) => !off && setData(d)).catch((e) => !off && setError(String(e.message || e))).finally(() => !off && setLoading(false))
     return () => { off = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -20,9 +22,12 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
   return { data, error, loading, reload }
 }
 
-export function State({ loading, error, empty, onRetry }: { loading: boolean; error: string | null; empty?: boolean; onRetry?: () => void }) {
+export function State({ loading, error, empty, emptyText, onRetry }: { loading: boolean; error: string | null; empty?: boolean; emptyText?: string; onRetry?: () => void }) {
   const { t } = useI18n()
-  if (loading) return <p className="state" role="status"><span className="spin" /> {t('state.loading')}</p>
+  if (loading) return <div className="skeleton" role="status">
+    <span className="sr-only">{t('state.loading')}</span>
+    <i className="shimmer" aria-hidden /><i className="shimmer" aria-hidden /><i className="shimmer" aria-hidden />
+  </div>
   if (error) {
     const nf = error.includes('404')
     const net = error === 'network'
@@ -33,7 +38,7 @@ export function State({ loading, error, empty, onRetry }: { loading: boolean; er
       </div>
     )
   }
-  if (empty) return <div className="state"><p>{t('state.empty')}</p><p className="muted">{t('search.empty.hint')}</p></div>
+  if (empty) return <div className="state" role="status"><p>{emptyText ?? t('state.empty')}</p></div>
   return null
 }
 
@@ -45,19 +50,31 @@ export function VerdictBadge({ v }: { v: Verdict }) {
 }
 
 // Фото товара; нет файла — сервер отдаёт заглушку, а если и она не загрузилась — нейтральный блок
-export function Thumb({ src, alt = '', className = '' }: { src: string; alt?: string; className?: string }) {
-  const [bad, setBad] = useState(false)
+export function Thumb({ src, alt = '', className = '', priority = false }: { src: string; alt?: string; className?: string; priority?: boolean }) {
+  const [failedSrc, setFailedSrc] = useState('')
   // заглушка сервера (placeholder.svg) заменена спокойным нейтральным блоком: интерфейс остаётся чистым
-  if (bad || src.endsWith('placeholder.svg')) return <div className={`thumb ph ${className}`} aria-hidden />
-  return <img className={`thumb ${className}`} src={imgUrl(src)} alt={alt} loading="lazy" onError={() => setBad(true)} />
+  if (failedSrc === src || src.endsWith('placeholder.svg')) return <div className={`thumb ph ${className}`} aria-hidden />
+  return <img className={`thumb ${className}`} src={imgUrl(src)} alt={alt} loading={priority ? 'eager' : 'lazy'} decoding="async" onError={() => setFailedSrc(src)} />
+}
+
+// Стандартная клавиатурная навигация по вкладкам с автоматической активацией.
+export function moveTab(event: KeyboardEvent<HTMLButtonElement>) {
+  const tabs = Array.from(event.currentTarget.parentElement!.querySelectorAll<HTMLButtonElement>('[role="tab"]'))
+  const index = tabs.indexOf(event.currentTarget)
+  const next = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length,
+    Home: 0, End: tabs.length - 1 }[event.key]
+  if (next == null) return
+  event.preventDefault()
+  tabs[next].focus()
+  tabs[next].click()
 }
 
 export function LangSwitch() {
-  const { lang, setLang } = useI18n()
+  const { lang, setLang, t } = useI18n()
   return (
-    <div className="seg" role="group" aria-label="Language">
+    <div className="seg langs" role="group" aria-label={t('nav.language')} style={{ '--active': LANGS.findIndex(l => l.code === lang) } as CSSProperties}>
       {LANGS.map((l) => (
-        <button key={l.code} className={lang === l.code ? 'on' : ''} aria-pressed={lang === l.code} onClick={() => setLang(l.code)}>
+        <button key={l.code} lang={l.code} aria-label={`${l.label} · ${l.name}`} className={lang === l.code ? 'on' : ''} aria-pressed={lang === l.code} onClick={() => setLang(l.code)}>
           {l.label}
         </button>
       ))}

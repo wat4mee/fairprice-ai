@@ -120,3 +120,38 @@ Har javobda `"note": "DEMO MA'LUMOT — sintetik"` bor, UI'da doim ko'rsatilsin.
 ### Покрытие D (скачок обычной цены)
 
 Необязательное поле `coverage.D` для ответов анализатора: `status` (`EVALUATED` / `INSUFFICIENT_DATA`), `reason` (nullable), `snapshots`, `hours_observed`, `required_snapshots`, `required_hours`. `PRICE_SPIKE_BEFORE_DISCOUNT` отражает устойчивое повышение обычной цены с возвратом около начала скидки и является сигналом, а не доказательством нарушения.
+
+### Xaridor uchun dalilli tushuntirishlar
+
+`GET /consumer/products/{id}/offers` javobidagi har bir `flags[]` elementida ixtiyoriy
+`explain: {uz, ru, en}` bor. Matn shu buzilish dalilining joriy xeshiga tegishli.
+Model ishlamasa tekshirilgan shablon ko‘rsatiladi. PDF’dagi «Tizim tushuntirishi (AI)»
+bo‘limi faqat haqiqiy, joriy Gemini keshi mavjud bo‘lganda chiqadi. Asosiy manba dalillar jadvali.
+
+`python -m ml.gen_explanations` va `python -m ml.insights` natijalarni har paketdan so‘ng
+atomar saqlaydi; qayta ishga tushirilganda joriy kesh saqlanadi. `--retry-templates`
+faqat shablon yozuvlarni qayta yaratadi. Har til va har dalil alohida tekshiriladi.
+Model `ListModels` orqali tanlanadi: matn uchun barqaror Flash Lite ustuvor,
+moslashtirish uchun `embedContent` qobiliyati talab qilinadi. Kalitlar navbat bilan
+ishlatiladi, ammo 429 dagi kutish barcha kalitlarga umumiy qo‘llanadi; kalit almashtirish
+kvota kutishini bekor qilmaydi. Hech qanday test haqiqiy Gemini API’ga murojaat qilmaydi.
+
+### Bozor tahlili va narx omillari
+
+- `GET /consumer/insights` sintetik kuzatuvlardan hisoblangan `price_index, store_risk, kinds, trend, commissions, narratives, drivers_summary, matching` maydonlarini beradi. Indeks har bir qadoqning do‘kon narxini o‘sha qadoqning bozor medianasiga nisbatan hisoblaydi (mediana = 100). Dinamika doimiy takliflar savatidagi boshlang‘ich narxga nisbatan o‘rtacha foiz o‘zgarishidir. Xavf reytingi signal sonining taklif soniga nisbati bo‘yicha. Sinxron signal har ishtirokchiga bir marta, komissiya signali o‘z platformasiga yoziladi.
+- `GET /consumer/products/{id}/drivers?store={id}` aniq qadoq va do‘kon uchun vaqt qatoridagi **eng katta kuzatilgan ketma-ket o‘sish**ni beradi (teng bo‘lsa oxirgisi). Do‘kon berilmasa eng arzon taklif olinadi. Noma’lum qadoq yoki taklif — 404. Javobda `offer_id, status, observed_at, old_price, new_price, change_pct, factors[{code,share_pct,evidence}], unexplained_pct, text, sources` bor. `status=unknown` o‘sish kuzatilmaganini yoki ma’lumot yetishmasligini bildiradi.
+- Ulushlar — o‘sishga mos kelgan kuzatuvlarning hisobiy taqsimoti. Komissiya uchun sotuvchining sof tushumi o‘zgarmagan ssenariy olinadi. Sinxron va kategoriya qismlarida avval hisoblangan o‘sish takror hisoblanmaydi. Do‘konga xos qism boshqa taqqoslanuvchi do‘konlardagi eng katta o‘sishdan ortgan qismdir. Qoldiq ochiq beriladi. Qoldiq ko‘rsatkichi, muddatli to‘lov va aksiya oldi belgilariga pul ta’siri tasdiqlanmagani uchun ulush ajratilmaydi.
+
+### Xaridor yordamchisi
+
+`POST /consumer/assistant` uchun kirish `{message, lang, product_id?, store?}`. Xabar 1–500 belgi,
+til `uz | ru | en`. Joriy jarayonda har IP uchun harakatlanuvchi bir daqiqalik oynada 10 so‘rov.
+Javob `{source:"demo", mode:"gemini"|"simple"|"facts", text, rows[], links[]}`.
+`rows[]` elementlari `{product_id?, name, pack?, store?, price?, detail?}`; narx so‘mda. Havolalar
+server topgan tovar variantlariga tegishli. Dalil nazoratidan o‘tmagan javobda `mode=facts` va faqat
+jadval beriladi. 422 — kiritma yaroqsiz, 429 — tezlik chegarasi. So‘rov yozishmalari saqlanmaydi.
+
+`/consumer/insights.matching` sintetik taklif nomlarini ma’lum katalog oilalariga bog‘lash tajribasidir.
+`examples, groups, metrics[{method,status,precision,recall,f1,coverage}]`. Har ikkala usul bir xil
+nom va katalogni oladi. Noaniq takliflar mustaqil guruhlar hisoblanadi. Embedding hisoblanmagan
+bo‘lsa, uning metrikalari `null`, `status: "unavailable"`.

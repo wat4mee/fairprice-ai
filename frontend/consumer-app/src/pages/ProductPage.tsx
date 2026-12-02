@@ -2,8 +2,10 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getFamily, getHistory, getOffers } from '../api'
 import { useI18n } from '../i18n'
-import { State, Thumb, VerdictBadge, useAsync } from '../components/ui'
-import type { Offer } from '../types'
+import { State, Thumb, VerdictBadge, useAsync, moveTab } from '../components/ui'
+import DriversPanel from '../components/DriversPanel'
+import { useSearchParams } from 'react-router-dom'
+import type { AssistantContext, Offer } from '../types'
 
 // Графики грузим лениво — Recharts тяжёлый
 const PriceChart = lazy(() => import('../components/PriceChart'))
@@ -36,15 +38,27 @@ function OfferRow({ o, sel, onSel }: { o: Offer; sel: boolean; onSel: () => void
         <VerdictBadge v={o.promo_verdict} />
       </div>
       {o.flags.length > 0 && (
-        <ul className="o-flags">{o.flags.map((f) => <li key={f.code}>{flagText(f)}</li>)}</ul>
+        <ul className="o-flags">{o.flags.map((f) => <li key={f.code}>{flagText(f)}
+          {f.explain && <details><summary>{t('flag.more')}</summary><p>{tr(f.explain)}</p></details>}
+        </li>)}</ul>
       )}
     </li>
   )
 }
 
-export default function ProductPage() {
+type Selection = { onSelection: (value?: AssistantContext) => void }
+function SelectedOffer({ pid, store, onSelection }: Selection & { pid: string; store: string }) {
+  useEffect(() => {
+    onSelection({ product_id: pid, store })
+    return () => onSelection(undefined)
+  }, [pid, store, onSelection])
+  return null
+}
+
+export default function ProductPage({ onSelection }: Selection) {
   const { t, tr, money, unit } = useI18n()
   const { id = '' } = useParams()
+  const [query] = useSearchParams()
   const fam = useAsync(() => getFamily(id), [id])
   const [pick, setPick] = useState<string | null>(null)
   const [selOffer, setSelOffer] = useState<string | null>(null)
@@ -64,13 +78,14 @@ export default function ProductPage() {
   const list = offers.data?.offers ?? []
   const best = list[0]
   const pack = offers.data ? tr(offers.data.product.pack) : ''
-  const series = hist.data?.series.find((s) => s.offer_id === (selOffer ?? best?.offer_id))
+  const selected = list.find(o => o.offer_id === selOffer) ?? list.find(o => o.store.id === query.get('store')) ?? best
+  const series = hist.data?.series.find(s => s.offer_id === selected?.offer_id)
 
   return (
     <>
       <Link to="/" className="back">{t('product.back')}</Link>
       <div className="phead">
-        <Thumb src={family.image} alt={tr(family.name)} className="lg" />
+        <Thumb src={family.image} className="lg" priority />
         <div>
           <h1>{tr(family.name)}</h1>
           <p className="muted">{tr(family.category.name)} · {tr(family.subcategory)} · {t('product.quality', { q: family.quality_score })}</p>
@@ -82,7 +97,7 @@ export default function ProductPage() {
           <small className="lbl">{t('product.pack')}</small>
           <div className="seg wide" role="tablist" aria-label={t('product.pack')}>
             {variants.map((v) => (
-              <button key={v.id} role="tab" aria-selected={v.id === pid} className={v.id === pid ? 'on' : ''} onClick={() => setPick(v.id)}>
+              <button key={v.id} role="tab" id={`pack-${v.id}`} aria-controls="pack-panel" tabIndex={v.id === pid ? 0 : -1} onKeyDown={moveTab} aria-selected={v.id === pid} className={v.id === pid ? 'on' : ''} onClick={() => setPick(v.id)}>
                 {tr(v.pack)}<small> · {money(v.min_price)}</small>
               </button>
             ))}
@@ -90,7 +105,8 @@ export default function ProductPage() {
         </div>
       )}
 
-      <State loading={offers.loading} error={offers.error} onRetry={offers.reload} />
+      <div id="pack-panel" role={variants.length > 1 ? 'tabpanel' : undefined} aria-labelledby={variants.length > 1 ? `pack-${pid}` : undefined}>
+      <State loading={offers.loading} error={offers.error} empty={!!offers.data && list.length === 0} emptyText={t('product.noOffers')} onRetry={offers.reload} />
       {best && (
         <section className="best" aria-label={t('product.cheapest')}>
           <small className="lbl">{variants.length > 1 ? t('product.cheapestFor', { pack }) : t('product.cheapest')}</small>
@@ -105,18 +121,21 @@ export default function ProductPage() {
 
       {list.length > 0 && <h2>{t('product.stores', { n: list.length })}</h2>}
       <ul className="offers">
-        {list.map((o) => <OfferRow key={o.offer_id} o={o} sel={o.offer_id === (selOffer ?? best?.offer_id)} onSel={() => setSelOffer(o.offer_id)} />)}
+        {list.map((o) => <OfferRow key={o.offer_id} o={o} sel={o.offer_id === selected?.offer_id} onSel={() => setSelOffer(o.offer_id)} />)}
       </ul>
 
+      {selected && !offers.loading && <SelectedOffer pid={pid} store={selected.store.id} onSelection={onSelection} />}
+      {selected && !offers.loading && <DriversPanel key={selected.offer_id} product={pid} store={selected.store} />}
       <h2>{t('product.history')}</h2>
       <p className="muted">{t('product.history.hint')}</p>
-      <State loading={hist.loading} error={hist.error} onRetry={hist.reload} />
-      {series && (
+      <State loading={hist.loading} error={hist.error} empty={!!hist.data && !!selected && !series?.points.length} emptyText={t('product.noHistory')} onRetry={hist.reload} />
+      {!!series?.points.length && (
         <>
           <p className="series-name"><b>{series.store.name}</b></p>
           <Suspense fallback={<State loading error={null} />}><PriceChart s={series} /></Suspense>
         </>
       )}
+      </div>
     </>
   )
 }

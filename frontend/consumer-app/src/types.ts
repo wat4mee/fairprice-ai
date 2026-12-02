@@ -19,7 +19,7 @@ export interface SearchResp { note: string; query: string; total: number; items:
 export interface FamilyResp { note: string; family: Family; variants: Variant[]; selected: string }
 
 export interface Store { id: string; name: string; type: string; city: I18n; rating: number }
-export interface Flag { code: string; layer: string; severity: string; text: string; params: Record<string, number | string> }
+export interface Flag { explain?: I18n; code: string; layer: string; severity: string; text: string; params: Record<string, number | string> }
 export interface Installment { monthly: number; months: number; total: number; overpay_pct: number }
 export interface Offer {
   offer_id: string; store: Store; price: number; old_price: number | null; shown_discount_pct: number | null
@@ -37,3 +37,31 @@ export interface Deal {
   price: number; old_price: number; discount_pct: number
 }
 export interface DealsResp { note: string; total: number; items: Deal[] }
+
+export type Sources = Record<Lang, 'gemini' | 'template'>
+export interface Drivers {
+  offer_id: string; status: 'unknown' | 'observed'; change_pct: number | null; unexplained_pct: number
+  old_price: number | null; new_price: number | null; observed_at: string | null
+  factors: { code: string; share_pct: number; evidence: Record<string, unknown> }[]
+  text: I18n; sources: Sources
+}
+export type Section = 'price_index' | 'store_risk' | 'kinds' | 'trend' | 'commissions'
+export interface MatchMetrics { method: string; status: string; precision: number | null; recall: number | null; f1: number | null; coverage: number | null }
+export interface InsightsData {
+  source: 'demo'; history_days: number
+  price_index: { category: string; type: string; index: number; offers: number }[]
+  store_risk: { store_id: string; name: string; signals: number; offers: number; share_pct: number; rank: number }[]
+  kinds: { code: string; count: number }[]
+  trend: { date: string; food: number; electronics: number; medicine: number }[]
+  commissions: { name: string; history: { at: string; rate: number }[] }[]
+  narratives: Record<Section, { text: I18n; sources: Sources }>
+  drivers_summary: { observed: number; without_rise: number; counts: Record<string, number>; examples: { offer_id: string; change_pct: number; product: I18n; pack: I18n; store: string }[] }
+  matching?: { examples: number; groups: number; metrics: MatchMetrics[] }
+}
+
+export interface AssistantContext { product_id: string; store?: string }
+export interface AssistantAnswer {
+  source: 'demo'; mode: 'gemini' | 'simple' | 'facts'; text: string
+  rows: { name: string; pack?: string; store?: string; price?: number; detail?: string }[]
+  links: { label: string; href: string }[]
+}

@@ -21,6 +21,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
+from backend.app.assistant import router as _assistant_router
 from backend.app.consumer import router as _consumer_router
 from backend.app.demo import D, router as _demo_router
 
@@ -54,6 +55,7 @@ app = FastAPI(title="FairPrice AI", version="0.3.0", lifespan=lifespan)
 app.add_middleware(GZipMiddleware, minimum_size=1000)           # /demo/products ~640 КБ -> ~70 КБ
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 app.include_router(_demo_router)
+app.include_router(_assistant_router)
 app.include_router(_consumer_router)  # /consumer/* — sintetik baza API; mount'dan OLDIN, statik sahifa uni yopib qo'ymasin
 
 for _mod in ("demo_protocol", "demo_import"):  # демо-роутеры в отдельных файлах: есть файл — подключаем
