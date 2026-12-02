@@ -88,3 +88,19 @@ def test_search_no_strikethrough_when_full_equals_sell():
     payload = {"data": {"makeSearch": {"items": [item]}}}
     for c in parse_search_response(payload):
         assert c.get("old_price") in (None,) or c["old_price"] > c["price"]
+
+
+def test_product_without_discount():
+    # Реальный текст Uzum 2 декабря: товар без зачёркнутой цены
+    from collector.parsers import parse_product_text
+    text = "ish imkon beradi.\n\n10 995 000\n\xa0so'm\n3 oy\n6 oy\n12 oy\n24 oy\n4\xa0104\xa0800 so'm\n× 3 oy\n1 klikda xarid qilish\n5 dona xarid qilish mumkin\n11 kishining savatida\n"
+    f = parse_product_text(text, "Smartfon Apple iPhone 16 128 ГБ, ko‘k 10995000 so'mga eng yaxshi narxda. Uzum Market")
+    assert f["price"] == 10_995_000 and f["old_price"] is None and f["shown_discount_pct"] is None
+    assert f["installment_monthly"] == 4_104_800 and f["stock_left"] == 5 and f["in_carts"] == 11
+
+
+def test_product_with_discount_still_parsed():
+    from collector.parsers import parse_product_text
+    text = "x\n\n12 399 000\n\xa0so'm\n18 500 000\n\xa0\n3 oy\n4\xa0628\xa0960 so'm\n× 3 oy\n"
+    f = parse_product_text(text, "Apple iPhone 15 Pro 12399000 so'mga 33% chegirma bilan. Uzum Market")
+    assert f["price"] == 12_399_000 and f["old_price"] == 18_500_000 and f["shown_discount_pct"] == 33

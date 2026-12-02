@@ -72,7 +72,9 @@ def parse_search_response(payload: dict) -> list[dict]:
 
 # ------------------------------------------------------------ страница товара (innerText)
 _TITLE_RE = re.compile(r"(\d+)\s*so'mga\s*(\d+)%\s*chegirma", re.I)
-_PRICE_BLOCK_RE = re.compile(rf"({NUM})\s*\n\s*so'm\s*\n\s*({NUM})?\s*\n", re.I)
+# Зачёркнутая цена после «so'm» — необязательна: у товара без скидки её нет (иначе цена не читалась)
+_PRICE_BLOCK_RE = re.compile(rf"({NUM})\s*\n\s*so'm(?:\s*\n\s*({NUM})\s*\n)?", re.I)
+_TITLE_PRICE_RE = re.compile(r"(\d+)\s*so'mga", re.I)  # «10995000 so'mga eng yaxshi narxda» — без скидки
 _INSTALLMENT_RE = re.compile(rf"({NUM})\s*so'm\s*\n?\s*[×x]\s*(\d+)\s*oy", re.I)
 _STOCK_RE = re.compile(rf"({NUM})\s*dona\s+xarid\s+qilish\s+mumkin", re.I)
 _CARTS_RE = re.compile(rf"({NUM})\s*kishining\s+savatida", re.I)
@@ -87,6 +89,10 @@ def parse_product_text(text: str, title: str = "") -> dict:
     if m:
         out["price"] = int(m.group(1))
         out["shown_discount_pct"] = float(m.group(2))
+    if out["price"] is None:
+        m = _TITLE_PRICE_RE.search(title or "")
+        if m:
+            out["price"] = int(m.group(1))
     m = _PRICE_BLOCK_RE.search(text)
     if m:
         out["price"] = out["price"] or to_int(m.group(1))
