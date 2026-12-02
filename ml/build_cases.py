@@ -65,6 +65,15 @@ def build(conn=None) -> dict[str, int]:
                  JOIN products o ON o.id = m.other_product_id
                 WHERE m.product_id = %s ORDER BY m.other_product_id, s.ts DESC""", (p["id"],)).fetchall()
         market = [r["price"] for r in mrows]
+        official = None
+        if p["category"] == "smartphones":
+            try:  # официальные магазины (taqqoz.uz, кеш 1 ч на модель)
+                from collector.taqqoz import offers_for
+                official = offers_for(p["title"])
+            except Exception as e:  # noqa: BLE001
+                log.warning("taqqoz failed for %s: %s", p["id"], e)
+        if official and official["offers"]:
+            market = market + [o["price"] for o in official["offers"]]
         result = analyze(snaps, shown_discount_pct=_shown_pct(snaps[-1]), market_prices=robust_market(market))
         row = conn.execute("SELECT id FROM cases WHERE product_id = %s ORDER BY created_at DESC LIMIT 1",
                            (p["id"],)).fetchone()
@@ -88,6 +97,7 @@ def build(conn=None) -> dict[str, int]:
             "seller": seller,
             **result,
             "protocol_url": f"/cases/{case_id}/protocol.pdf",
+            "official_offers": official,
         }
         if response.get("market") and response["market"].get("matches"):
             response["market"]["stores"] = sorted({r["store"] for r in mrows})  # откуда рыночная цена

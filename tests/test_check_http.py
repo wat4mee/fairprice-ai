@@ -41,6 +41,8 @@ class _FakeConn:
             return _FakeResult([])
         if q.startswith("SELECT count(*) AS n FROM cases"):
             return _FakeResult({"n": len(self.cases)})
+        if q.startswith("SELECT COALESCE(MAX(") and "FROM cases" in q:  # следующий номер кейса (max+1)
+            return _FakeResult({"n": len(self.cases) + 1})
         if q.startswith("SELECT title, store, url, category FROM products WHERE id ="):
             p = self.products[params[0]]
             return _FakeResult({

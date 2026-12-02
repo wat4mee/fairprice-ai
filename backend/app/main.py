@@ -117,6 +117,15 @@ async def check(body: CheckIn) -> dict:
             WHERE m.product_id = %s ORDER BY m.other_product_id, s.ts DESC""", (pid,)).fetchall()
     from ml.build_cases import robust_market  # те же правила, что в пакетной проверке: ≥3 предложения, без выбросов
     market_prices = robust_market([r["price"] for r in market_rows])
+    # Цены официальных магазинов (taqqoz.uz): список «от дешёвого к дорогому» + рынок для слоя B
+    official = None
+    try:
+        from collector.taqqoz import offers_for
+        official = offers_for(page["title"])
+    except Exception:  # noqa: BLE001 — taqqoz недоступен: проверка идёт без него
+        official = None
+    if official and official["offers"]:
+        market_prices = robust_market([r["price"] for r in market_rows] + [o["price"] for o in official["offers"]])
 
     # АДАПТЕР (не полная интеграция): постоянное хранение seller_id, sku_id, terms и
     # подтверждённых флагов в БД/collector ещё не реализовано; живую БД не мигрирует.
@@ -129,7 +138,8 @@ async def check(body: CheckIn) -> dict:
         discount_start_confirmed=discount_start_confirmed,
         history_complete_confirmed=history_complete_confirmed,
     )
-    case_no = conn.execute("SELECT count(*) AS n FROM cases").fetchone()["n"] + 1
+    case_no = conn.execute(  # max, а не count: id пакетных кейсов (ml.build_cases) не должны совпасть
+        "SELECT COALESCE(MAX(NULLIF(regexp_replace(id, '\\D', '', 'g'), '')::int), 0) + 1 AS n FROM cases").fetchone()["n"]
     case_id = f"c_{case_no}"
     product = conn.execute("SELECT title, store, url, category FROM products WHERE id = %s", (pid,)).fetchone()
     response = {
@@ -141,6 +151,7 @@ async def check(body: CheckIn) -> dict:
         **result,
         "summary_uz": "",
         "protocol_url": f"/cases/{case_id}/protocol.pdf",
+        "official_offers": official,
     }
     response["summary_uz"] = summary_uz(response)
     from psycopg.types.json import Jsonb

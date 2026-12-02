@@ -170,6 +170,17 @@ function chart(history, old) {
     <div style="font-size:.8em;color:var(--muted)"><span style="color:#2563EB">━</span> kuzatilgan narx &nbsp; <span style="color:#D92D20">╌</span> eʼlon qilingan “eski” narx · ${pts.length} ta snapshot</div>`;
 }
 
+function offersBlock(c) {
+  const o = c.official_offers, list = (o && o.offers) || [];
+  if (!list.length) return "";
+  const cur = (c.prices || {}).current, min = list[0].price;
+  return `<div class="sect"><h3>Rasmiy doʻkonlarda narx · arzondan qimmatga</h3>
+    <table style="font-size:.9em"><tbody>${list.map((x, i) => `<tr><td style="padding:4px 6px;width:24px">${i + 1}</td>
+      <td style="padding:4px 6px"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.store)}</a></td>
+      <td class="r num" style="padding:4px 6px${i === 0 ? ";color:var(--ok-ink);font-weight:600" : ""}">${som(x.price)}</td></tr>`).join("")}</tbody></table>
+    <div style="font-size:.85em;color:var(--muted);margin-top:4px">${cur > min ? `Bu kartochka eng arzon taklifdan <b>${som(cur - min)}</b> qimmat · ` : ""}${o.memory_gb ? o.memory_gb + " GB · " : ""}manba: <a href="${esc(o.source)}" target="_blank" rel="noopener">taqqoz.uz</a></div></div>`;
+}
+
 function renderCase(c) {
   const p = c.prices || {}, cov = c.coverage || {}, m = c.market || {}, s = c.seller;
   const pct = Math.max(1, Math.min(100, (cov.days_observed || 0) / (cov.days_required || 30) * 100));
@@ -190,6 +201,7 @@ function renderCase(c) {
         <div><div>${esc(r.text)}</div><div class="ev">${esc(LAYER[r.layer] || "")} · ${esc(r.code)}${r.evidence ? " · " + esc(Object.entries(r.evidence).map(([k, v]) => k + "=" + v).join(", ")) : ""}</div></div></div>`).join("")
       : `<div style="color:var(--muted);font-size:.9em">Qoidabuzarlik belgisi topilmadi.</div>`}</div>
     <div class="sect"><h3>Bozor</h3><div class="num" style="font-size:.92em">${m.matches ? `min ${som(m.min)} · median ${som(m.median)} · max ${som(m.max)} (${m.matches} ta mos tovar)` : "Maʼlumot yoʻq — ishonchli moslik topilmadi"}</div></div>
+    ${offersBlock(c)}
     <div class="sect"><h3>Sotuvchi</h3><div style="font-size:.92em">${s ? `${esc(s.name || s.id)}${s.on_platform_since ? ` · Uzum'da ${esc(s.on_platform_since)} dan beri` : ""}` : "aniqlanmadi"}</div></div>
     <div class="actions">
       <textarea id="comment" placeholder="Izoh (ixtiyoriy)"></textarea>

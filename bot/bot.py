@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import asyncio
+import html
 import os
 import re
 
@@ -73,8 +74,17 @@ async def check(m: Message) -> None:
              f"Narx: {d['prices']['current']:,} so'm".replace(",", " ")]
     if d["prices"].get("old"):
         lines.append(f"Chizilgan narx: {d['prices']['old']:,} so'm".replace(",", " "))
-    lines += ["", *[f"• {x['text']}" for x in d["reasons"][:3]], "",
-              f"Kuzatildi: {cov['days_observed']} kun / {cov['days_required']}",
+    lines += ["", *[f"• {x['text']}" for x in d["reasons"][:3]]]
+    off = (d.get("official_offers") or {}).get("offers") or []
+    if off:  # цены официальных магазинов (taqqoz.uz), от дешёвого к дорогому
+        lines += ["", f"<b>Rasmiy do'konlarda narx ({len(off)} ta, arzondan qimmatga):</b>"]
+        lines += [f"{i}. {html.escape(o['store'])} — {o['price']:,} so'm".replace(",", " ")
+                  for i, o in enumerate(off[:7], 1)]
+        diff = d["prices"]["current"] - off[0]["price"]
+        if diff > 0:
+            lines.append(f"Uzum'dagi narx eng arzonidan {diff:,} so'm qimmat".replace(",", " "))
+        lines.append("Manba: taqqoz.uz")
+    lines += ["", f"Kuzatildi: {cov['days_observed']} kun / {cov['days_required']}",
               f"Bayonnoma (PDF): {PUBLIC_URL.rstrip('/')}{d['protocol_url']}"]
     await wait.edit_text(
         "\n".join(lines),
