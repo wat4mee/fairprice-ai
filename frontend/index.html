@@ -221,7 +221,13 @@ async function loadStats() {
     ["FAKT", s.FACT, "raqam bilan isbot", "fact"], ["SIGNAL", s.SIGNAL, "tekshirish kerak", "sig"]];
   $("kpis").innerHTML = k.map(([l, v, sub, c]) => `<div class="kpi ${c}"><div class="l">${c ? `<span class="dot" style="background:var(--${c})"></span>` : ""}${l}</div>
       <div class="v num">${fmt(v ?? 0)}</div><div class="s">${sub}</div></div>`).join("")
-    + `<div class="kpi idx"><div class="l">Halol chegirmalar indeksi</div><div class="v">tez orada</div><div class="s">bozor boʻyicha umumiy koʻrsatkich</div></div>`;
+    + `<div class="kpi idx" id="mkpi"><div class="l">Aniqlik (qoʻlda belgilangan)</div><div class="v">belgilash kutilmoqda</div><div class="s"><a href="label.html" style="color:#CFE0FF">Belgilash sahifasi →</a></div></div>`;
+  try {  // precision/recall по ручной разметке (/metrics)
+    const m = await api("/metrics");
+    if (m.labeled) $("mkpi").innerHTML = `<div class="l">Aniqlik · ${m.labeled} ta qoʻlda belgilangan</div>
+      <div class="v num" style="font-size:24px">Precision ${m.precision == null ? "—" : Math.round(m.precision * 100) + "%"}</div>
+      <div class="s">Recall ${m.recall == null ? "—" : Math.round(m.recall * 100) + "%"} · <a href="label.html" style="color:#CFE0FF">belgilash →</a></div>`;
+  } catch {}
 }
 
 async function loadCases() {
