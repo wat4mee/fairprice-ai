@@ -142,3 +142,8 @@ Javob `{source:"demo", mode:"gemini"|"simple"|"facts", text, rows[], links[]}`.
 `rows[]` elementlari `{product_id?, name, pack?, store?, price?, detail?}`; narx so‘mda. Havolalar
 server topgan tovar variantlariga tegishli. Dalil nazoratidan o‘tmagan javobda `mode=facts` va faqat
 jadval beriladi. 422 — kiritma yaroqsiz, 429 — tezlik chegarasi. So‘rov yozishmalari saqlanmaydi.
+
+`/consumer/insights.matching` sintetik taklif nomlarini ma’lum katalog oilalariga bog‘lash tajribasidir.
+`examples, groups, metrics[{method,status,precision,recall,f1,coverage}]`. Har ikkala usul bir xil
+nom va katalogni oladi. Noaniq takliflar mustaqil guruhlar hisoblanadi. Embedding hisoblanmagan
+bo‘lsa, uning metrikalari `null`, `status: "unavailable"`.
