@@ -18,6 +18,21 @@ from .parsers import clean_title, parse_product_text, parse_search_response, par
 log = logging.getLogger("collector")
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 PAUSE_S = 2.0
+NAV_TIMEOUT_MS = 60_000   # Uzum постоянно шлёт фоновые запросы, поэтому "networkidle" не наступает; ждём конкретные элементы
+READY_TIMEOUT_MS = 30_000
+
+
+async def _goto(page, url: str) -> None:
+    await page.goto(url, wait_until="domcontentloaded", timeout=NAV_TIMEOUT_MS)
+
+
+async def _diagnose(page) -> str:
+    """Что видит браузер, если нужного элемента нет (блокировка, капча, пустая страница)."""
+    try:
+        text = (await page.evaluate("document.body ? document.body.innerText : ''"))[:300].replace("\n", " | ")
+        return f"title={await page.title()!r} url={page.url!r} text={text!r}"
+    except Exception as e:  # noqa: BLE001
+        return f"diagnose failed: {e}"
 
 
 async def collect_search(query: str, loads: int = 3, headless: bool = True) -> list[dict]:
@@ -41,7 +56,11 @@ async def collect_search(query: str, loads: int = 3, headless: bool = True) -> l
                 log.warning("response parse failed: %s", e)
 
         page.on("response", on_response)
-        await page.goto(f"https://uzum.uz/uz/search?query={quote(query)}", wait_until="networkidle")
+        await _goto(page, f"https://uzum.uz/uz/search?query={quote(query)}")
+        try:
+            await page.wait_for_selector('a[href*="/product/"]', timeout=READY_TIMEOUT_MS)
+        except Exception as e:  # noqa: BLE001
+            raise RuntimeError(f"Uzum qidiruv sahifasi ochilmadi: {await _diagnose(page)}") from e
         await asyncio.sleep(PAUSE_S)
         for _ in range(loads):
             btn = page.get_by_role("button", name="Yana koʻrsatish").first
@@ -51,8 +70,7 @@ async def collect_search(query: str, loads: int = 3, headless: bool = True) -> l
                 break
             await btn.scroll_into_view_if_needed()
             await btn.click()
-            await page.wait_for_load_state("networkidle")
-            await asyncio.sleep(PAUSE_S)
+            await asyncio.sleep(PAUSE_S * 2)  # ждём ответ GraphQL; on_response сам соберёт карточки
         await browser.close()
 
     log.info("query=%r cards=%d", query, len(cards))
@@ -64,9 +82,13 @@ async def collect_product(url: str, headless: bool = True) -> dict:
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=headless)
         page = await browser.new_page(user_agent=UA, locale="uz-UZ")
-        await page.goto(url, wait_until="networkidle")
-        await page.wait_for_function("document.title.includes(\"so'm\") || document.body.innerText.includes(\"so'm\")",
-                                     timeout=15000)
+        await _goto(page, url)
+        try:
+            await page.wait_for_function(
+                "document.title.includes(\"so'm\") || (document.body && document.body.innerText.includes(\"so'm\"))",
+                timeout=READY_TIMEOUT_MS)
+        except Exception as e:  # noqa: BLE001
+            raise RuntimeError(f"Uzum mahsulot sahifasida narx topilmadi: {await _diagnose(page)}") from e
         title = await page.title()
         text = await page.evaluate("document.body.innerText")
         final_url = page.url
@@ -79,8 +101,9 @@ async def collect_product(url: str, headless: bool = True) -> dict:
             # Дата регистрации — только на странице магазина. Одна короткая загрузка, с паузой.
             await asyncio.sleep(PAUSE_S)
             try:
-                await page.goto(f"https://uzum.uz/uz/shop/{seller['slug']}", wait_until="networkidle")
-                await page.wait_for_function("document.body.innerText.includes('Sotuvchi Uzumda')", timeout=10000)
+                await _goto(page, f"https://uzum.uz/uz/shop/{seller['slug']}")
+                await page.wait_for_function("document.body && document.body.innerText.includes('Sotuvchi Uzumda')",
+                                             timeout=READY_TIMEOUT_MS)
                 shop_text = await page.evaluate("document.body.innerText")
                 seller.update(parse_shop_text(shop_text))
             except Exception as e:  # noqa: BLE001 — продавец не должен ломать проверку товара
@@ -95,9 +118,11 @@ async def collect_product(url: str, headless: bool = True) -> dict:
 if __name__ == "__main__":
     import sys
     logging.basicConfig(level=logging.INFO)
-    target = sys.argv[1] if len(sys.argv) > 1 else "iphone 15"
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    headed = "--headed" in sys.argv  # python -m collector.browser <url> --headed — увидеть окно браузера
+    target = args[0] if args else "iphone 15"
     if target.startswith("http"):
-        print(json.dumps(asyncio.run(collect_product(target)), ensure_ascii=False, indent=1)[:3000])
+        print(json.dumps(asyncio.run(collect_product(target, headless=not headed)), ensure_ascii=False, indent=1)[:3000])
     else:
-        res = asyncio.run(collect_search(target, loads=1))
+        res = asyncio.run(collect_search(target, loads=1, headless=not headed))
         print(len(res), json.dumps([{k: v for k, v in c.items() if k != "raw"} for c in res[:3]], ensure_ascii=False, indent=1))
