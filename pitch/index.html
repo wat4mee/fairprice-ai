@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FairPrice AI — JSON jamoasi</title>
+<!-- Управление: ← → / пробел, F — полный экран, ?final=1 — 7-минутная версия (+2 слайда) -->
+<style>
+  :root { --navy:#0B2545; --blue:#2563EB; --fact:#D92D20; --signal:#F79009; --ok:#12B76A; --gray:#667085; --bg:#F6F7F9; --ink:#101828; --muted:#475467; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--navy); font-family: "Inter", "Segoe UI", system-ui, sans-serif; color: var(--ink); overflow: hidden; }
+  .deck { position: relative; width: 100vw; height: 100vh; }
+  .slide { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 6vh 8vw; background: var(--bg);
+           opacity: 0; transform: scale(1.06); transition: opacity .6s ease, transform .8s cubic-bezier(.2,.7,.2,1); pointer-events: none; }
+  .slide.on { opacity: 1; transform: scale(1); pointer-events: auto; }
+  .slide.prev { transform: scale(.94); }
+  .slide.dark { background: var(--navy); color: #fff; }
+  .slide.dark .muted { color: #B9C3D3; }
+  .kicker { font-size: 1.6vw; letter-spacing: .08em; text-transform: uppercase; color: var(--blue); font-weight: 600; margin-bottom: 2vh; }
+  .dark .kicker { color: #7FB0FF; }
+  h1 { font-size: 5.4vw; line-height: 1.08; font-weight: 700; }
+  h2 { font-size: 3.8vw; line-height: 1.12; font-weight: 700; margin-bottom: 4vh; }
+  p, li { font-size: 2vw; line-height: 1.45; }
+  .muted { color: var(--muted); }
+  .row { display: flex; gap: 3vw; align-items: stretch; }
+  .card { flex: 1; background: #fff; border: 1px solid #E4E7EC; border-radius: 14px; padding: 3vh 2vw; }
+  .dark .card { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.15); }
+  .card h3 { font-size: 2.2vw; margin-bottom: 1.2vh; }
+  .card p { font-size: 1.6vw; }
+  .big { font-size: 7vw; font-weight: 800; line-height: 1; }
+  .tag { display: inline-block; padding: .4vh 1vw; border-radius: 6px; color: #fff; font-weight: 700; font-size: 1.5vw; }
+  .fact { background: var(--fact); } .signal { background: var(--signal); } .ok { background: var(--ok); } .unk { background: var(--gray); }
+  .strike { text-decoration: line-through; color: var(--gray); }
+  .red { color: var(--fact); } .blue { color: var(--blue); }
+  .anim > * { opacity: 0; transform: translateY(3vh); transition: opacity .6s ease, transform .6s ease; }
+  .on .anim > * { opacity: 1; transform: none; }
+  .on .anim > *:nth-child(2) { transition-delay: .25s; } .on .anim > *:nth-child(3) { transition-delay: .5s; }
+  .on .anim > *:nth-child(4) { transition-delay: .75s; } .on .anim > *:nth-child(5) { transition-delay: 1s; }
+  .on .anim > *:nth-child(6) { transition-delay: 1.25s; }
+  /* Карточка товара в стиле маркетплейса */
+  .product { background: #fff; border-radius: 18px; border: 1px solid #E4E7EC; padding: 3vh 2.5vw; width: 34vw; }
+  .product .title { font-size: 1.8vw; font-weight: 600; margin-bottom: 1.5vh; }
+  .product .price { font-size: 3.6vw; font-weight: 800; }
+  .product .old { font-size: 2vw; }
+  .badge-pct { background: #7C3AED; color: #fff; border-radius: 8px; padding: .3vh .8vw; font-weight: 700; font-size: 1.6vw; margin-left: .8vw; vertical-align: middle; }
+  .stamp { position: absolute; right: 8vw; top: 18vh; border: .5vw solid var(--fact); color: var(--fact); font-size: 4vw; font-weight: 800; padding: 1vh 2vw; border-radius: 12px;
+           transform: rotate(-12deg) scale(2); opacity: 0; transition: all .5s cubic-bezier(.3,1.6,.5,1) 1.6s; }
+  .on .stamp { transform: rotate(-12deg) scale(1); opacity: 1; }
+  .layers { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1vw; margin: 2vh 0 4vh; }
+  .layer { background: #fff; border: 1px solid #E4E7EC; border-radius: 12px; padding: 2vh 1vw; text-align: center; }
+  .layer b { display: block; font-size: 3vw; color: var(--navy); }
+  .layer span { font-size: 1.3vw; color: var(--muted); }
+  .flow { display: flex; align-items: center; gap: 1.2vw; font-size: 1.8vw; flex-wrap: wrap; }
+  .flow .arrow { color: var(--blue); font-weight: 700; }
+  .quote { font-size: 3.2vw; line-height: 1.3; font-weight: 600; max-width: 75vw; }
+  .bar { position: fixed; left: 0; bottom: 0; height: .6vh; background: var(--blue); transition: width .5s ease; z-index: 5; }
+  .num { position: fixed; right: 2vw; bottom: 2vh; font-size: 1.2vw; color: var(--gray); z-index: 5; }
+  .logo { position: fixed; left: 2vw; bottom: 2vh; font-size: 1.2vw; font-weight: 700; color: var(--gray); z-index: 5; }
+  .final-only { }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <!-- 0. Хук -->
+  <section class="slide">
+    <div class="kicker">FairPrice AI · JSON jamoasi · AI-12</div>
+    <div class="row" style="align-items:center">
+      <div class="product anim">
+        <div class="title">Apple iPhone 15 Pro · Uzum Market</div>
+        <div><span class="price">12 399 000 soʻm</span></div>
+        <div class="old"><span class="strike">18 500 000 soʻm</span><span class="badge-pct">−33%</span></div>
+        <p class="muted" style="font-size:1.5vw;margin-top:1.5vh">95 kishining savatida</p>
+      </div>
+      <h1 style="flex:1">Bu chegirma<br>haqiqiymi?</h1>
+    </div>
+  </section>
+
+  <!-- 1. Проблема -->
+  <section class="slide">
+    <div class="kicker">Muammo</div>
+    <h2>Chegirma — eng koʻp aldanadigan joy</h2>
+    <div class="row anim">
+      <div class="card"><div class="big blue">500 000+</div><p class="muted">11.11 kuni Uzum'da chegirmadagi tovarlar — bir yil oldingidan 3 baravar koʻp</p></div>
+      <div class="card"><div class="big red">×3</div><p class="muted">Bitta inspektor buncha kartochkani qoʻlda tekshira olmaydi</p></div>
+      <div class="card"><h3>Murojaatlar</h3><p class="muted">Qoʻmitaga kelayotgan murojaatlarning koʻp qismi chegirma va aksiyalar haqida</p></div>
+    </div>
+  </section>
+
+  <!-- 2. Правило -->
+  <section class="slide dark">
+    <div class="kicker">Qoida allaqachon bor</div>
+    <h2>Qoidani siz yozdingiz</h2>
+    <div class="row anim">
+      <div class="card"><h3>VMQ № 75 · Chakana savdo qoidalari</h3><p class="muted">Chegirmagacha narx = oxirgi 30 kundagi eng past narx. Sotuvchi buni isbotlashi shart.</p></div>
+      <div class="card"><h3>PQ-294 · muddatli toʻlov</h3><p class="muted">Ustama va yakuniy narx aniq koʻrsatilishi shart.</p></div>
+    </div>
+    <p class="muted" style="margin-top:4vh">Muammo qoidada emas — uni minglab kartochkada tekshirishda.</p>
+  </section>
+
+  <!-- 3. Решение -->
+  <section class="slide">
+    <div class="kicker">Yechim</div>
+    <h2>FairPrice AI — FAIR TECH uchun marketplace moduli</h2>
+    <div class="row anim">
+      <div class="card"><span class="tag fact">1</span><h3 style="margin-top:1.5vh">Soxta chegirma</h3><p class="muted">Hech qachon sotilmagan “eski” narx</p></div>
+      <div class="card"><span class="tag signal">2</span><h3 style="margin-top:1.5vh">Yashirin ustama</h3><p class="muted">“Muddatli toʻlov” jami narxdan qimmat</p></div>
+      <div class="card"><span class="tag unk">3</span><h3 style="margin-top:1.5vh">Soxta tanqislik</h3><p class="muted">“N dona qoldi”, “N kishining savatida” oʻzgarmaydi</p></div>
+    </div>
+  </section>
+
+  <!-- 4. Живой кейс -->
+  <section class="slide">
+    <div class="kicker">Jonli keys · Uzum · 2-dekabr</div>
+    <h2>iPhone 15 Pro: tizim nimani topdi</h2>
+    <div class="anim" style="max-width:60vw">
+      <p>Narx: <b>12 399 000 soʻm</b> · chizilgan: <span class="strike">18 500 000</span> (−33%)</p>
+      <p>Muddatli toʻlov: <b>4 628 960 × 3 = 13 886 880 soʻm</b></p>
+      <p class="red"><b>Narxdan 1 487 880 soʻm (+12%) qimmat</b> — arifmetika bilan isbot</p>
+      <p class="muted">“95 kishining savatida” — vaqt boʻyicha kuzatuvda</p>
+    </div>
+    <div class="stamp">FAKT</div>
+  </section>
+
+  <!-- 5. Как работает -->
+  <section class="slide">
+    <div class="kicker">Qanday ishlaydi</div>
+    <h2>6 ta tekshiruv → 1 ta halol xulosa</h2>
+    <div class="layers anim">
+      <div class="layer"><b>A</b><span>Qoida arifmetikasi</span></div>
+      <div class="layer"><b>B</b><span>Bozor narxi (embedding)</span></div>
+      <div class="layer"><b>C</b><span>Sotuvchi (Isolation Forest)</span></div>
+      <div class="layer"><b>D</b><span>Vaqt (ruptures)</span></div>
+      <div class="layer"><b>E</b><span>Muddatli toʻlov</span></div>
+      <div class="layer"><b>F</b><span>Soxta tanqislik</span></div>
+    </div>
+    <div class="flow anim">
+      <span class="tag fact">FAKT</span><span>raqam bilan isbot</span>
+      <span class="tag signal">SIGNAL</span><span>inspektor tekshiradi</span>
+      <span class="tag unk">MAʼLUMOT YETARLI EMAS</span><span>qamrov halol: “kuzatildi: N kun / 30”</span>
+    </div>
+  </section>
+
+  <!-- 6. Кто что получает -->
+  <section class="slide">
+    <div class="kicker">Kim nima oladi</div>
+    <h2>Bitta API — uchta natija</h2>
+    <div class="row anim">
+      <div class="card"><h3>Inspektor</h3><p class="muted">Holatlar navbati, sotuvchi reytingi, SHA-256 xeshli PDF-bayonnoma</p></div>
+      <div class="card"><h3>Xaridor</h3><p class="muted">Telegram-bot: havola → 5 soniyada javob → “Shikoyat yuborish”</p></div>
+      <div class="card"><h3>Rahbariyat</h3><p class="muted">“Halol chegirmalar indeksi” — bozor holati bir qarashda</p></div>
+    </div>
+    <p class="muted" style="margin-top:4vh">Tizim sotuvchini aybdor demaydi — nimani va qaysi dalil bilan tekshirishni koʻrsatadi.</p>
+  </section>
+
+  <!-- 7. Почему мы -->
+  <section class="slide">
+    <div class="kicker">Nega aynan biz</div>
+    <h2>Narx solishtiruvchi emas — regulyator vositasi</h2>
+    <div class="row anim">
+      <div class="card"><h3>farq.uz</h3><p class="muted">Xaridor uchun narx tarixi. Soxta chegirmani avtomatik belgilamaydi.</p></div>
+      <div class="card" style="border:2px solid var(--blue)"><h3>FairPrice AI</h3><p class="muted">Qoida boʻyicha tekshiruv · 3 manipulyatsiya · sotuvchi tahlili · xeshli dalil · bir tugmada shikoyat</p></div>
+      <div class="card"><h3>Qonuniy</h3><p class="muted">Faqat ochiq narxlar, shaxsiy maʼlumot yoʻq. Pilotda — platformadan Qoʻmita soʻrovi orqali.</p></div>
+    </div>
+  </section>
+
+  <!-- 8. (Final) Масштаб -->
+  <section class="slide final-only">
+    <div class="kicker">Masshtab va yoʻl xaritasi</div>
+    <h2>Yangi doʻkon = yangi adapter</h2>
+    <div class="flow anim">
+      <span>Uzum</span><span class="arrow">→</span><span>Texnomart / Asaxiy / Olcha</span><span class="arrow">→</span>
+      <span>Platformadan toʻgʻridan-toʻgʻri maʼlumot</span><span class="arrow">→</span><span>“Isteʼmolchi murojaati” bilan integratsiya</span>
+    </div>
+    <p class="muted" style="margin-top:4vh">Aniqlash mexanizmi va API oʻzgarmaydi.</p>
+  </section>
+
+  <!-- 9. (Final) Команда -->
+  <section class="slide final-only">
+    <div class="kicker">Jamoa JSON</div>
+    <h2>4 kishi · 4 blok</h2>
+    <div class="row anim">
+      <div class="card"><h3>Muhammadshahzod</h3><p class="muted">Backend, yigʻuvchilar, bot, deploy</p></div>
+      <div class="card"><h3>Umarxoʻja</h3><p class="muted">ML: aniqlash qatlamlari, moslashtirish, metrikalar</p></div>
+      <div class="card"><h3>Asomiddin</h3><p class="muted">Inspektor paneli, demo</p></div>
+      <div class="card"><h3>Temurbek</h3><p class="muted">Dizayn, PDF-bayonnoma, pitch</p></div>
+    </div>
+  </section>
+
+  <!-- 10. Финал -->
+  <section class="slide dark">
+    <div class="kicker">FairPrice AI</div>
+    <p class="quote">FAIR TECH apteka boʻyicha 14,2 mlrd soʻm ortiqcha daromadni aniqladi. FairPrice — marketplace uchun xuddi shunday modul.</p>
+    <p class="quote" style="margin-top:4vh;color:#7FB0FF">Qoidani siz yozdingiz — biz uni avtomatik tekshiramiz.</p>
+  </section>
+</div>
+<div class="logo">FairPrice AI</div>
+<div class="bar" id="bar"></div>
+<div class="num" id="num"></div>
+
+<script>
+  // Полуфинал: слайды с .final-only скрыты; ?final=1 — показываем все
+  const final = new URLSearchParams(location.search).get("final") === "1";
+  const slides = [...document.querySelectorAll(".slide")].filter(s => final || !s.classList.contains("final-only"));
+  document.querySelectorAll(".final-only").forEach(s => { if (!final) s.remove(); });
+  let i = Math.min(+(location.hash.slice(1) || 0), slides.length - 1);
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => { s.classList.toggle("on", k === i); s.classList.toggle("prev", k < i); });
+    document.getElementById("bar").style.width = ((i + 1) / slides.length * 100) + "%";
+    document.getElementById("num").textContent = (i + 1) + " / " + slides.length;
+    history.replaceState(null, "", location.search + "#" + i);
+  }
+  document.addEventListener("keydown", e => {
+    if (["ArrowRight", " ", "PageDown", "Enter"].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    if (e.key === "f" || e.key === "F") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  });
+  document.addEventListener("click", e => show(e.clientX > innerWidth / 3 ? i + 1 : i - 1));
+  show(i);
+</script>
+</body>
+</html>

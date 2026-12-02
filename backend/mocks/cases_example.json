@@ -1,0 +1,17 @@
+[
+  {
+    "case_id": "c_1",
+    "status": "FACT",
+    "coverage_days": 0.0,
+    "created_at": "2026-12-02T09:30:00",
+    "title": "Apple iPhone 15 Pro / 15 Pro Max smartfoni, SIM+eSIM",
+    "store": "uzum",
+    "category": "smartphones",
+    "prices": {
+      "current": 12399000,
+      "old": 18500000,
+      "card": null,
+      "shown_discount_pct": 33
+    }
+  }
+]

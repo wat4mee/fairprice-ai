@@ -1,0 +1,53 @@
+{
+  "case_id": "c_1",
+  "product": {
+    "title": "Apple iPhone 15 Pro / 15 Pro Max smartfoni, SIM+eSIM",
+    "store": "uzum",
+    "url": "https://uzum.uz/uz/product/apple-iphone-15-3431729?skuId=13365235",
+    "category": "smartphones"
+  },
+  "seller": {
+    "id": "uzum:max007",
+    "name": "MAXPOWER",
+    "on_platform_since": "2024-05-05",
+    "rating": 4.8,
+    "orders": 8049
+  },
+  "status": "FACT",
+  "coverage": {
+    "days_observed": 0.0,
+    "days_required": 30,
+    "snapshots": 1
+  },
+  "reasons": [
+    {
+      "layer": "E",
+      "code": "INSTALLMENT_MARKUP",
+      "severity": "FACT",
+      "text": "Muddatli to'lov: 4 628 960 × 3 oy = 13 886 880 so'm — narxdan 1 487 880 so'm (12.0%) qimmat. Ustama aniq ko'rsatilganini tekshiring.",
+      "evidence": {
+        "monthly": 4628960,
+        "months": 3,
+        "total": 13886880,
+        "price": 12399000,
+        "overpay": 1487880,
+        "overpay_pct": 12.0
+      }
+    }
+  ],
+  "market": {
+    "min": null,
+    "median": null,
+    "max": null,
+    "matches": 0
+  },
+  "prices": {
+    "current": 12399000,
+    "old": 18500000,
+    "card": null,
+    "shown_discount_pct": 33
+  },
+  "summary_uz": "Qoidabuzarlik raqamlar bilan tasdiqlandi. Kuzatildi: 0.0 kun / 30. Muddatli to'lov: 4 628 960 × 3 oy = 13 886 880 so'm — narxdan 1 487 880 so'm (12.0%) qimmat. Ustama aniq ko'rsatilganini tekshiring.",
+  "protocol_url": "/cases/c_1/protocol.pdf",
+  "_note": "MOCK: реальные данные карточки Uzum от 2 декабря 2026 (один снимок)"
+}
