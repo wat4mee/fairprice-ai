@@ -53,6 +53,11 @@ export const uz = {
   'flag.PRICE_ANOMALY': "Narx boshqa do'konlar medianasidan ({median}) {dev}% farq qiladi.",
   'flag.PRICE_GOUGING': "Narx boshqa do'konlar medianasidan ({median}) {dev}% baland va hammadan qimmat.",
 
+  'flag.INSTALLMENT_MARKUP': "Muddatli to'lov: {months} oy × {monthly} = {total}, bu narxdan {over}% qimmat. Ustama aniq ko'rsatilganini tekshiring.",
+  'flag.FAKE_SCARCITY': "«{stock} dona qoldi» yozuvi {hours} soat o'zgarmagan — sun'iy tanqislik bo'lishi mumkin.",
+  'offer.installment': "Muddatli to'lov: {months} oy × {monthly} = {total}",
+  'offer.lowStock': 'Oz qoldi: {n} dona',
+
   'chart.min30': '30 kunlik minimum',
   'chart.promo': 'Aksiya',
   'chart.price': 'Narx',

@@ -78,7 +78,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const f=n=>Math.round(n).toLocaleString('ru-RU').replace(/ /g,' ');
 const J=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()});
 const COL=['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#6250d6'];
-const KIND={NO_NOTICE_INCREASE:'Xabarnomasiz oshish',FAKE_DISCOUNT:'Soxta chegirma',NOTICE_TOO_LATE:'Kech xabarnoma',NO_NOTICE_COMMISSION:'Komissiya xabarnomasiz',SYNC_INCREASE:'Sinxron oshish',PRICE_ANOMALY:'Narx anomaliyasi',PRICE_GOUGING:'Yuqori narx'};
+const KIND={NO_NOTICE_INCREASE:'Xabarnomasiz oshish',FAKE_DISCOUNT:'Soxta chegirma',NOTICE_TOO_LATE:'Kech xabarnoma',NO_NOTICE_COMMISSION:'Komissiya xabarnomasiz',SYNC_INCREASE:'Sinxron oshish',PRICE_ANOMALY:'Narx anomaliyasi',PRICE_GOUGING:'Yuqori narx',INSTALLMENT_MARKUP:'Rassrochka ustamasi',FAKE_SCARCITY:"Sun'iy tanqislik"};
 const tip=$('tip');
 function showTip(e,t){tip.textContent=t;tip.style.display='block';tip.style.left=Math.min(e.clientX+12,innerWidth-250)+'px';tip.style.top=(e.clientY+12)+'px'}
 function hideTip(){tip.style.display='none'}

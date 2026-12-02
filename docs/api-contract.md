@@ -27,12 +27,12 @@ Har javobda `"note": "DEMO MA'LUMOT — sintetik"` bor, UI'da doim ko'rsatilsin.
 
 `family`: `{id, name:I18n, base:I18n, brand, category:{code,name:I18n}, subcategory:I18n, quality_score, image}`.
 `variant`: `{id, pack:I18n, unit, qty, offers_count, min_price, unit_price:{value,unit}|null}`.
-`offer`: `{offer_id, store:{id,name,type,city:I18n,rating}, price, old_price, shown_discount_pct, promo_verdict, rating, unit_price:{value,unit}|null, price_vs_median, flags[], badges[]}`; `flag`: `{code, layer, severity, text, params}`.
+`offer`: `{offer_id, store:{id,name,type,city:I18n,rating}, price, old_price, shown_discount_pct, promo_verdict, rating, unit_price:{value,unit}|null, price_vs_median, installment:{monthly,months,total,overpay_pct}|null, stock_left:int|null, flags[], badges[]}`; `flag`: `{code, layer, severity, text, params}`.
 
 - `promo_verdict`: `none` — aksiya yo'q; `real` — tekshiruvdan o'tdi; `suspicious` — signal (shubhali); `fake` — qoida buzilishi (FACT).
 - `badges`: `cheapest`, `best_quality` (eng yuqori reyting), `best_value` (reyting / nisbiy narx).
 - `price_vs_median` — narx / shu variantning do'konlardagi medianasi (≥ 1.25 bo'lsa «bozordan qimmat» belgisi mumkin).
-- `unit_price` — faqat oziq-ovqat (kg / L), qolganlarda `null`.
+- `unit_price` — faqat oziq-ovqat (kg / L), qolganlarda `null`. `installment` — faqat muddatli to'lov bor takliflarda; `stock_left` — do'kon ko'rsatgan qoldiq.
 - `flags[].text` — o'zbekcha zaxira matn; ilova `code` + `params` (`increase_pct`, `old_price`, `new_price`, `lead_hours`, `deviation_pct`, `median`, `pre_discount_min`, `pct_min`, `pct_max`, `n`, `store`) bo'yicha matnni foydalanuvchi tilida yasaydi.
 - `offer_id` = `"<variant>|<do'kon>"`. `product.image`/`family.image` — rasm yo'li (`/consumer/img/<slug>.jpg`, fayl bo'lmasa `placeholder.svg`).
 - Demo tovar `p0035` (oila `shokolad-yashil-vodiy`): haqiqiy aksiya, soxta aksiya va yuqori narx bitta tovarda.
@@ -59,9 +59,9 @@ Har javobda `"note": "DEMO MA'LUMOT — sintetik"` bor, UI'da doim ko'rsatilsin.
 | GET | `/demo/index` | `score` = доля предложений без нарушений |
 | POST | `/demo/import/validate` | проверка прайс-листа (JSON или `text/csv`, ≤1000 строк, без сохранения) |
 
-`badge` предложения: `FAKE_DISCOUNT`, `HONEST_DISCOUNT`, `NO_NOTICE_INCREASE`, `NOTICE_TOO_LATE`, `SYNC_INCREASE`, `PRICE_GOUGING`, `PRICE_ANOMALY`, `OK`.
+`badge` предложения: `FAKE_DISCOUNT`, `HONEST_DISCOUNT`, `NO_NOTICE_INCREASE`, `NOTICE_TOO_LATE`, `SYNC_INCREASE`, `PRICE_GOUGING`, `PRICE_ANOMALY`, `INSTALLMENT_MARKUP`, `FAKE_SCARCITY`, `OK`.
 `status` уведомления: `PENDING`, `APPROVED`, `SUSPICIOUS`, `REJECTED`.
-Виды нарушений: `FAKE_DISCOUNT` (FACT, слой A, тот же `ml.analyze`), `NO_NOTICE_INCREASE`, `NOTICE_TOO_LATE`, `NO_NOTICE_COMMISSION` (FACT по предложенному правилу), `SYNC_INCREASE`, `PRICE_GOUGING`, `PRICE_ANOMALY` (SIGNAL).
+Виды нарушений: `FAKE_DISCOUNT` (FACT, слой A, тот же `ml.analyze`), `NO_NOTICE_INCREASE`, `NOTICE_TOO_LATE`, `NO_NOTICE_COMMISSION` (FACT по предложенному правилу), `SYNC_INCREASE`, `PRICE_GOUGING`, `PRICE_ANOMALY` (SIGNAL). Также SIGNAL: `INSTALLMENT_MARKUP` (слой E) и `FAKE_SCARCITY` (слой F).
 Рекомендация (`recommendation.action`: `approve` / `review` / `reject`) формируется правилами в `ml/notices.py`; это подсказка инспектору, не решение.
 
 ### Сопоставление уведомлений и сигналы (только синтетическое демо)
@@ -88,6 +88,10 @@ Har javobda `"note": "DEMO MA'LUMOT — sintetik"` bor, UI'da doim ko'rsatilsin.
   магазинов на 25% и более, но менее чем на 50% (от +50% — `PRICE_ANOMALY`), и выше
   самой дорогой из остальных не менее чем на 10%. Два дорогих магазина сразу не обвиняются.
   В `evidence`: `store`, `price`, `median` (остальных), `deviation_pct`.
+- `INSTALLMENT_MARKUP` (слой E) — только SIGNAL: платёж × месяцы больше цены более чем на 1%. Наценка законна, если указана явно, поэтому это подсказка инспектору проверить раскрытие. В `evidence`: `price`, `monthly`, `months`, `total`, `overpay`, `overpay_pct`.
+- `FAKE_SCARCITY` (слой F) — только SIGNAL: «осталось N» не менялось ≥ 24 ч (не менее 10 замеров, шаг 4 ч за 72 ч), и остаток ≤ 10. Неизменный большой остаток — обычный склад, не сигнал. В `evidence`: `stock`, `carts`, `hours`, `points`.
+- `INSTALLMENT_MARKUP` (слой E) — только SIGNAL: платёж × месяцы больше цены более чем на 1%. Наценка законна, если указана явно, поэтому это подсказка инспектору проверить раскрытие. В `evidence`: `price`, `monthly`, `months`, `total`, `overpay`, `overpay_pct`.
+- `FAKE_SCARCITY` (слой F) — только SIGNAL: «осталось N» не менялось ≥ 24 ч (не менее 10 замеров, шаг 4 ч за 72 ч), и остаток ≤ 10. Неизменный большой остаток — обычный склад, не сигнал. В `evidence`: `stock`, `carts`, `hours`, `points`.
 - `PRICE_ANOMALY` — только SIGNAL: не менее четырёх сопоставимых положительных
   цен от разных магазинов. Пустая/невалидная выборка не даёт сигнала. Нулевой MAD
   сам по себе недостаточен; допустимо сигнализировать при трёх одинаковых

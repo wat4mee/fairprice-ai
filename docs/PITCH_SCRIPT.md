@@ -1,6 +1,6 @@
 # Pitch matni va hakamlar savollari
 
-Raqamlar — `python -m demodata.generate` chiqishidan (sintetik, uydirma doʻkonlar, `SEED = 42`): **420 tovar × 15 uydirma doʻkon** (4 marketplace), **2 219 taklif**, **31 kunlik tarix** (12 soatlik qadam), **52 xabarnoma**, **164 buzilish** (110 FAKT, 54 SIGNAL: xabarnomasiz oshirish 69, soxta chegirma 25, kech xabarnoma 15, komissiya xabarnomasiz 1, yuqori narx `PRICE_GOUGING` 25, narx anomaliyasi 20, kartel signali 8), Halol takliflar indeksi — **94,1%**.
+Raqamlar — `python -m demodata.generate` chiqishidan (sintetik, uydirma doʻkonlar, `SEED = 42`): **420 tovar × 15 uydirma doʻkon** (4 marketplace), **2 219 taklif**, **31 kunlik tarix** (12 soatlik qadam), **52 xabarnoma**, **204 buzilish** (110 FAKT, 94 SIGNAL: xabarnomasiz oshirish 69, soxta chegirma 25, kech xabarnoma 15, komissiya xabarnomasiz 1, yuqori narx `PRICE_GOUGING` 26, narx anomaliyasi 20, muddatli to'lov ustamasi 18, sun'iy tanqislik 22, kartel signali 8), Halol takliflar indeksi — **92,4%**.
 Slaydlar: ← → yoki bosish, **F** — toʻliq ekran. Final: `index.html?final=1`.
 
 ## Yarim final — 5 daqiqa
@@ -14,7 +14,7 @@ Slaydlar: ← → yoki bosish, **F** — toʻliq ekran. Final: `index.html?final
 | 5 | Demo 1: Xaridor | 1:30–2:15 | Serverdagi `/consumer/` sahifasini ochamiz: eng arzon doʻkon, soxta chegirma (`FAKT`) belgisi, 30 kunlik narx grafigi va aqlli savat. → **QR'ni koʻrsating:** “Telefoningiz bilan skanerlang — `/consumer/` da oʻzingiz sinab koʻring.” |
 | 6 | Demo 2: Qoʻmita | 2:15–3:05 | Serverdagi `/regulator/` sahifasini ochamiz: xabarnomalar lentasi va 48 soat taymeri, komissiya soʻrovi, kartel signali, AI tavsiyasi, inspektorning «Tasdiqlash / Rad etish» qarori va tayyor PDF-bayonnoma. |
 | 7 | Qanday ishlaydi | 3:05–3:40 | “Tizim bir nechta qatlamda ishlaydi: 30 kunlik qoida arifmetikasi (A), bozor medianasi va MAD boʻyicha anomaliya hamda yuqori narx (B / `PRICE_GOUGING`), sotuvchi statistikasi (C), narx sakrashi (D), 48 soat xabarnoma qoidasi (N) va 24 soat ichida 3+ doʻkon kartel signali (K). Dalil yetmasa — tizim ayblamaydi.” |
-| 8 | Sintetik baza natijalari | 3:40–4:15 | “Namoyish maʼlumoti ochiq: **420 tovar × 15 uydirma doʻkon**, **2 219 taklif**, **31 kunlik tarix**. Jami **164 ta buzilish** topildi: xabarnomasiz oshirish 69, soxta chegirma 25, yuqori narx (`PRICE_GOUGING`) 26, narx anomaliyasi 20, kech xabarnoma 15, kartel signali 8, komissiya xabarnomasiz 1; Halol takliflar indeksi **94,1%**. Sintetik bazada ataylab joylangan buzilishlarning hammasi topildi, halol takliflar ayblanmadi.” |
+| 8 | Sintetik baza natijalari | 3:40–4:15 | “Namoyish maʼlumoti ochiq: **420 tovar × 15 uydirma doʻkon**, **2 219 taklif**, **31 kunlik tarix**. Jami **204 ta buzilish** topildi: xabarnomasiz oshirish 69, soxta chegirma 25, yuqori narx (`PRICE_GOUGING`) 26, narx anomaliyasi 20, muddatli to'lov ustamasi 18, sun'iy tanqislik 22, kech xabarnoma 15, kartel signali 8, komissiya xabarnomasiz 1; Halol takliflar indeksi **92,4%**. Sintetik bazada ataylab joylangan buzilishlarning hammasi topildi, halol takliflar ayblanmadi.” |
 | 9 | Yoʻl xaritasi | 4:15–4:45 | “Haqiqiy ishga tushirishda maʼlumotni doʻkonlar va platformalar Qoʻmita soʻrovi bilan oʻzlari yuklaydi — `/demo/import/validate` koʻrinishidagi tekshiruv interfeysi tayyor. Aniqlash mexanizmi va API oʻzgarmaydi.” |
 | — | Yakun | 4:45–5:00 | “Narx oshgach emas, oshishidan oldin: 48 soat va komissiya xabarnomasi. Bu bizning taklif. Platforma esa tayyor — `/consumer/` va `/regulator/` hozir ishlayapti.” |
 
@@ -49,5 +49,5 @@ Slaydlar: ← → yoki bosish, **F** — toʻliq ekran. Final: `index.html?final
     “Bir xil tovar narxi 24 soat ichida 3 va undan ortiq doʻkonda kamida 5% ga sinxron oshsa, tizim `SIGNAL` beradi (demo bazada 8 ta holat). Bu ayblov emas — inspektorga kelishuv ehtimolini tekshirish uchun ishora.”
 11. **“PDF-bayonnoma nimaga kerak?”**
     “`/regulator/` ekranidan bir bosishda har bir buzilish uchun A4 PDF-bayonnoma (`/demo/violations/{id}/protocol.pdf`) yaratiladi: dalillar jadvali, tizim tavsiyasi, 30 kunlik narx grafigi, inspektor imzosi joyi va namoyish maʼlumoti haqida ochiq izoh bilan.”
-12. **“Halol takliflar indeksi (94,1%) qanday hisoblanadi?”**
-    “Oddiy va shaffof formula: `100 × (buzilishsiz takliflar) / (barcha takliflar)`. Sintetik bazada 2 219 ta taklif boʻyicha 94,1% chiqadi — bu rahbariyatga bozor holatini dinamikada kuzatish koʻrsatkichi boʻlib xizmat qiladi.”
+12. **“Halol takliflar indeksi (92,4%) qanday hisoblanadi?”**
+    “Oddiy va shaffof formula: `100 × (buzilishsiz takliflar) / (barcha takliflar)`. Sintetik bazada 2 219 ta taklif boʻyicha 92,4% chiqadi — bu rahbariyatga bozor holatini dinamikada kuzatish koʻrsatkichi boʻlib xizmat qiladi.”

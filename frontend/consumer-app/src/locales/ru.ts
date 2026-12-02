@@ -54,6 +54,11 @@ export const ru: Record<Key, string> = {
   'flag.PRICE_ANOMALY': 'Цена отличается от медианы других магазинов ({median}) на {dev}%.',
   'flag.PRICE_GOUGING': 'Цена на {dev}% выше медианы других магазинов ({median}) и самая высокая.',
 
+  'flag.INSTALLMENT_MARKUP': 'Рассрочка: {months} мес. × {monthly} = {total}, это на {over}% дороже цены. Проверьте, указана ли наценка явно.',
+  'flag.FAKE_SCARCITY': 'Надпись «осталось {stock}» не меняется {hours} ч — возможен искусственный дефицит.',
+  'offer.installment': 'Рассрочка: {months} мес. × {monthly} = {total}',
+  'offer.lowStock': 'Осталось: {n} шт.',
+
   'chart.min30': 'Минимум за 30 дней',
   'chart.promo': 'Акция',
   'chart.price': 'Цена',

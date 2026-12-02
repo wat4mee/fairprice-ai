@@ -54,6 +54,11 @@ export const en: Record<Key, string> = {
   'flag.PRICE_ANOMALY': 'Price differs from the median of other stores ({median}) by {dev}%.',
   'flag.PRICE_GOUGING': 'Price is {dev}% above the median of other stores ({median}) and the highest.',
 
+  'flag.INSTALLMENT_MARKUP': 'Installments: {months} × {monthly} = {total}, which is {over}% above the price. Check that the markup is disclosed.',
+  'flag.FAKE_SCARCITY': 'The “{stock} left” notice has not changed for {hours} h — possible artificial scarcity.',
+  'offer.installment': 'Installments: {months} × {monthly} = {total}',
+  'offer.lowStock': 'Only {n} left',
+
   'chart.min30': '30-day minimum',
   'chart.promo': 'Promo',
   'chart.price': 'Price',

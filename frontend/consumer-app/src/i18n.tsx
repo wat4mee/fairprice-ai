@@ -51,6 +51,8 @@ export function LangProvider({ children }: { children: ReactNode }) {
         pct: p.increase_pct as number, old: m('old_price'), new: m('new_price'), lead: p.lead_hours as number,
         dev: p.deviation_pct as number, median: m('median'), min: m('pre_discount_min'), n: p.n as number,
         pmin: p.pct_min as number, pmax: p.pct_max as number, store: p.store as string,
+        months: p.months as number, monthly: m('monthly'), total: m('total'), over: p.overpay_pct as number,
+        stock: p.stock as number, hours: p.hours as number,
       })
     }
     return { lang, setLang, t, tr: (o) => o[lang] ?? o.uz, money, unit: (u) => UNIT[u]?.[lang] ?? u, flagText }

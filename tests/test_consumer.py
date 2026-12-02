@@ -90,6 +90,34 @@ def test_product_offers_sorted_with_badges_and_unit_prices():
     assert {x["promo_verdict"] for x in r["offers"]} <= {"none", "real", "suspicious", "fake"}
 
 
+def test_installment_and_scarcity_layers():
+    """E va F qatlamlari: ataylab joylangan rassrochka ustamasi va sun'iy tanqislik topiladi, halollari — yo'q."""
+    gt = D()["ground_truth"]
+
+    def offer(pid, sid):
+        offers = client.get(f"/consumer/products/{pid}/offers").json()["offers"]
+        return next(o for o in offers if o["store"]["id"] == sid)
+
+    bad = next(g for g in gt if g["scenario"] == "installment_bad")
+    o = offer(bad["product_id"], bad["store_id"])
+    assert o["installment"]["overpay_pct"] > 7
+    f = next(f for f in o["flags"] if f["code"] == "INSTALLMENT_MARKUP")
+    assert f["params"]["months"] == o["installment"]["months"] and f["params"]["overpay_pct"] == o["installment"]["overpay_pct"]
+
+    ok = next(g for g in gt if g["scenario"] == "installment_ok")
+    o = offer(ok["product_id"], ok["store_id"])
+    assert o["installment"] and o["installment"]["overpay_pct"] <= 1 and not o["flags"]
+
+    sc = next(g for g in gt if g["scenario"] == "scarcity")
+    o = offer(sc["product_id"], sc["store_id"])
+    f = next(f for f in o["flags"] if f["code"] == "FAKE_SCARCITY")
+    assert f["params"]["hours"] == 72 and o["stock_left"] == f["params"]["stock"] <= 10
+
+    calm = next(g for g in gt if g["scenario"] == "stock_ok")                 # o'zgarmas, lekin katta qoldiq
+    o = offer(calm["product_id"], calm["store_id"])
+    assert o["stock_left"] > 10 and not any(f["code"] == "FAKE_SCARCITY" for f in o["flags"])
+
+
 def test_non_food_has_no_unit_price():
     phone = next(i for i in _search(q="smartfon", limit=5)["items"])
     offers = client.get(f"/consumer/products/{phone['variants'][0]['id']}/offers").json()["offers"]
