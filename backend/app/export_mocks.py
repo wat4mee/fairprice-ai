@@ -3,7 +3,7 @@
     python -m backend.app.export_mocks
 
 Fayllar API javobining aynan o'zi, shuning uchun shakl hech qachon API'dan farq qilmaydi.
-Demo tovar — demodata.generate.HERO_ID (p0035): unda fake va halol aksiya hamda yuqori narx bor.
+Demo tovar — demodata.generate.HERO_ID (p0027): unda fake va halol aksiya hamda yuqori narx bor.
 """
 from __future__ import annotations
 

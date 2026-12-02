@@ -119,9 +119,9 @@ def rows(d: dict) -> dict[str, list[dict]]:
         m = meta[pid]
         b, p, sb = i18n.base_i18n(m["base"]), i18n.pack_i18n(pack), i18n.subcategory_i18n(sub)
         out["products"].append({
-            "id": pid, "family_id": f"{image_slug(m['base'])}-{image_slug(m['brand'])}", "category": m["category"],
+            "id": pid, "family_id": image_slug(m['base']), "category": m["category"],
             "subcategory_uz": sb["uz"], "subcategory_ru": sb["ru"], "subcategory_en": sb["en"],
-            **{f"name_{k}": f"{b[k]} «{m['brand']}»" for k in ("uz", "ru", "en")}, "brand": m["brand"],
+            **{f"name_{k}": b[k] for k in ("uz", "ru", "en")}, "brand": m["brand"],
             **{f"pack_{k}": p[k] for k in ("uz", "ru", "en")}, "unit": unit, "qty": qty, "base_price": base,
             "quality_score": m["quality_score"], "image_key": image_slug(m["base"])})
     for key, o in d["offers"].items():

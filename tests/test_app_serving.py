@@ -16,7 +16,7 @@ def test_spa_fallback_serves_index_for_client_routes_only(tmp_path):
     mini.mount("/app", SPAStaticFiles(directory=tmp_path, html=True), name="app")
     c = TestClient(mini)
     assert "spa" in c.get("/app/").text
-    assert "spa" in c.get("/app/product/p0035").text                 # klient marshruti -> index.html
+    assert "spa" in c.get("/app/product/p0027").text                 # klient marshruti -> index.html
     assert "spa" in c.get("/app/search").text
     assert c.get("/app/assets/a.js").text == "console.log(1)"
     assert c.get("/app/assets/yoq.js").status_code == 404            # yo'q fayl index.html bilan almashtirilmaydi

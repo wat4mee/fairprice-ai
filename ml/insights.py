@@ -131,7 +131,7 @@ def generate(d, client=None, path=PATH, retry_templates=False, progress=False):
     for row in examples:
         pid, sid = row["offer_id"].split("|")
         meta = d["product_meta"][pid]
-        row["product"] = {k: f"{v} «{meta['brand']}»" for k, v in i18n.base_i18n(meta["base"]).items()}
+        row["product"] = dict(i18n.base_i18n(meta["base"]))
         row["pack"] = i18n.pack_i18n(names[pid][2])
         row["store"] = next(s["name"] for s in d["stores"] if s["id"] == sid)
     summary = {"observed": len(rows), "without_rise": len(d["offers"]) - len(rows), "counts": dict(counts), "examples": examples}

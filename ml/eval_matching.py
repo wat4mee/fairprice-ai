@@ -17,11 +17,11 @@ def dataset(data):
     for key, o in sorted(data["offers"].items()):
         pid = o["product_id"]
         m = data["product_meta"][pid]
-        family = image_slug(m["base"]) + "-" + image_slug(m["brand"])
+        family = image_slug(m["base"])
         aliases = list(i18n.base_i18n(m["base"]).values())
-        catalog.update((family, f"{name} {m['brand']}") for name in aliases)
+        catalog.update((family, name) for name in aliases)
         rng = random.Random("fairprice-raw-v1/" + key)
-        name, brand = rng.choice(aliases), m["brand"]
+        name, brand = rng.choice(aliases), ""
         if rng.random() < .30 and len(name) > 4:
             name = name[:max(3, len(name) * 2 // 3)] + "."
         if rng.random() < .30 and len(brand) > 3:
@@ -32,7 +32,7 @@ def dataset(data):
         pack = products[pid][2]
         if rng.random() < .6:
             pack = pack.replace(" l", rng.choice(["l", " л"])).replace(" kg", " кг").replace(" ml", "мл")
-        tokens = [name, brand, pack]
+        tokens = [t for t in (name, brand, pack) if t]
         rng.shuffle(tokens)
         rows.append(" ".join(tokens))
         truth.append(family)

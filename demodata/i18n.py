@@ -158,6 +158,13 @@ _WORD = {
 _NUM_UNIT = re.compile(r"^(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l|dona|tabl\.|kaps\.|paket|m|konforka)$")
 
 
+from demodata.catalog_extra import NEW_SUBCATEGORIES, NEW_WORDS, bases as _extra_bases  # noqa: E402
+
+SUBCATEGORY.update(NEW_SUBCATEGORIES)
+BASE.update(_extra_bases())
+_WORD.update(NEW_WORDS)
+
+
 def _pick(triple: tuple[str, str, str]) -> dict[str, str]:
     return dict(zip(LANGS, triple))
 

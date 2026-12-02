@@ -14,7 +14,7 @@
 Ma'lumot uydirma, yagona demo bazasi (`demodata/generate.py`, 420 tovar × 15 do'kon): Xaridor ilovasi, Qo'mita paneli va PDF bir xil narx va buzilishlarni ko'rsatadi. Ishlaydi Postgres'siz: `uvicorn backend.app.main:app`.
 Har javobda `"note": "DEMO MA'LUMOT — sintetik"` bor, UI'da doim ko'rsatilsin. Namunalar: `backend/mocks/synthetic/consumer_*.json` (`python -m backend.app.export_mocks`).
 
-**Oila (family).** Bir xil tovar (nom + brend) bitta «oila»: ichida qadoq variantlari (0,5 l / 1 l ...). Narx faqat bir xil qadoq ichida solishtiriladi. `id` oilasi: `sut-mehr`. Variant id — eski tovar id (`p0035`). Hamma matn maydonlari `I18n` = `{uz, ru, en}`; brend va do'kon nomlari tarjima qilinmaydi.
+**Oila (family).** Bir xil tovar (nom, brendsiz: «Sut», «Non», «Telefon») bitta «oila»: ichida qadoq variantlari (0,5 l / 1 l ...). Narx faqat bir xil qadoq ichida solishtiriladi. `id` oilasi: `sut-mehr`. Variant id — eski tovar id (`p0027`). Hamma matn maydonlari `I18n` = `{uz, ru, en}`; brend va do'kon nomlari tarjima qilinmaydi.
 
 | Метод | Путь | Что возвращает |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ Har javobda `"note": "DEMO MA'LUMOT — sintetik"` bor, UI'da doim ko'rsatilsin.
 - `unit_price` — faqat oziq-ovqat (kg / L), qolganlarda `null`. `installment` — faqat muddatli to'lov bor takliflarda; `stock_left` — do'kon ko'rsatgan qoldiq.
 - `flags[].text` — o'zbekcha zaxira matn; ilova `code` + `params` (`increase_pct`, `old_price`, `new_price`, `lead_hours`, `deviation_pct`, `median`, `pre_discount_min`, `pct_min`, `pct_max`, `n`, `store`) bo'yicha matnni foydalanuvchi tilida yasaydi.
 - `offer_id` = `"<variant>|<do'kon>"`. `product.image`/`family.image` — rasm yo'li (`/consumer/img/<slug>.jpg`, fayl bo'lmasa `placeholder.svg`).
-- Demo tovar `p0035` (oila `shokolad-yashil-vodiy`): haqiqiy aksiya, soxta aksiya va yuqori narx bitta tovarda.
+- Demo tovar `p0027` (oila `shokolad`): haqiqiy aksiya, soxta aksiya va yuqori narx bitta tovarda.
 
 
 ## Демо-платформа `/demo/*` (синтетические данные)

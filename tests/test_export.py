@@ -40,7 +40,7 @@ def test_sqlite_is_importable_and_consistent(exported):
     con = sqlite3.connect(out / "fairprice.sqlite")
     one = lambda q: con.execute(q).fetchone()[0]          # noqa: E731
     assert one("select count(*) from offers") == len(d["offers"])
-    assert one("select count(distinct family_id) from products") == 250
+    assert one("select count(distinct family_id) from products") == 182
     # narx tarixining oxirgi nuqtasi = joriy narx
     bad = one("""select count(*) from offers o join price_history h on h.offer_id = o.offer_id
                  where h.ts = (select max(ts) from price_history where offer_id = o.offer_id) and h.price <> o.price""")
