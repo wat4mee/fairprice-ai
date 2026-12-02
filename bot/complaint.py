@@ -56,8 +56,16 @@ def _fmt_reason(reason: dict[str, Any]) -> str:
             f"{_fmt_pct(ev['calculated_pct'])}% ni tashkil etadi."
         )
     elif code == "OLD_ABOVE_PRE_DISCOUNT_MIN" and {"pre_discount_min", "claimed_old_price"} <= ev.keys():
+        meta_parts: list[str] = []
+        if ev.get("pre_discount_min_at"):
+            meta_parts.append(str(ev["pre_discount_min_at"]))
+        if ev.get("pre_discount_min_snapshot_id") is not None:
+            meta_parts.append(f"ID: {ev['pre_discount_min_snapshot_id']}")
+        elif ev.get("pre_discount_min_snapshot_ref"):
+            meta_parts.append(f"havola: {ev['pre_discount_min_snapshot_ref']}")
+        meta = f" ({', '.join(meta_parts)})" if meta_parts else ""
         detail = (
-            f"Chegirmadan oldin tovar {_fmt_num(ev['pre_discount_min'])} so'mga sotilgan, "
+            f"Chegirmadan oldin{meta} tovar taklifi {_fmt_num(ev['pre_discount_min'])} so'm narxda qayd etilgan, "
             f"biroq «eski» narx {_fmt_num(ev['claimed_old_price'])} so'm deb ko'rsatilgan."
         )
     elif code == "OLD_ABOVE_MARKET_MAX" and {"old_price", "market_max"} <= ev.keys():
@@ -105,15 +113,24 @@ def _fmt_reason(reason: dict[str, Any]) -> str:
     return f"[{severity}] {detail}"
 
 
+def _is_informational(reason: dict[str, Any]) -> bool:
+    """Информационные пункты (например, E/INFO) не являются доказательством нарушения."""
+    ev = reason.get("evidence") or {}
+    return reason.get("severity") == "INFO" or ev.get("affects_status") is False
+
+
 def _has_installment_reason(reasons: list[dict[str, Any]]) -> bool:
-    """Проверяет, есть ли среди причин нарушение по рассрочке (слой E)."""
-    return any(r.get("layer") == "E" or r.get("code") == "INSTALLMENT_MARKUP" for r in reasons)
+    """Проверяет, есть ли среди значимых (не INFO) причин нарушение по рассрочке (слой E)."""
+    return any(
+        (r.get("layer") == "E" or r.get("code") == "INSTALLMENT_MARKUP") and not _is_informational(r)
+        for r in reasons
+    )
 
 
 def build_complaint_text(case: dict[str, Any]) -> str | None:
     """Строит официальный текст обращения в Raqobat qo'mitasi на узбекском языке (150–250 слов).
 
-    Возвращает None, если статус кейса NORMAL или INSUFFICIENT_DATA (или иной неактивный статус).
+    Возвращает None, если статус кейса NORMAL / INSUFFICIENT_DATA или остались только INFO-пункты.
     """
     status = case.get("status")
     if status not in ACTIONABLE_STATUSES:
@@ -123,7 +140,9 @@ def build_complaint_text(case: dict[str, Any]) -> str | None:
     seller = case.get("seller")
     prices = case.get("prices") or {}
     coverage = case.get("coverage") or {}
-    raw_reasons = list(case.get("reasons") or [])
+    raw_reasons = [r for r in (case.get("reasons") or []) if not _is_informational(r)]
+    if not raw_reasons:
+        return None
 
     # Сортируем причины: сначала FACT, затем SIGNAL (стабильная сортировка сохраняет исходный порядок).
     reasons = sorted(raw_reasons, key=lambda r: 0 if r.get("severity") == "FACT" else 1)
