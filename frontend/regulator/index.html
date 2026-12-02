@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FairPrice · Qo'mita</title>
+<style>
+:root{--bg:#f4f3ee;--card:#fff;--line:#e3e1d8;--t:#1f1f1d;--s:#6b6a64;--accent:#185fa5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:14px/1.5 -apple-system,Helvetica,Arial,sans-serif}
+.top{background:#fff;border-bottom:1px solid var(--line);padding:12px 28px;display:flex;align-items:center;gap:16px}
+.logo{font-weight:700;font-size:19px;color:var(--accent)}.top a{color:#444;text-decoration:none;margin-left:auto}
+.wrap{padding:18px 28px 30px}.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:#e7e5dc;border-radius:10px;padding:10px 12px}.kpi div:first-child{font-size:12px;color:var(--s)}.kpi div:last-child{font-size:24px;font-weight:600}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+h2{font-size:15px;margin:0 0 8px;font-weight:600}.sec{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+select,input,textarea{font:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 6px;border-top:1px solid var(--line);cursor:pointer}.row:hover{background:#faf9f5}.row.sel{background:#e6f1fb}
+.mut{color:var(--s);font-size:12.5px}.tag{font-size:11.5px;padding:2px 8px;border-radius:8px;font-weight:600;white-space:nowrap;display:inline-block}
+.g{background:#eaf3de;color:#27500a}.r{background:#fcebeb;color:#791f1f}.a{background:#faeeda;color:#633806}.b{background:#e6f1fb;color:#0c447c}.n{background:#eeece4;color:#5f5e5a}
+.rec{background:#eeece4;border-radius:8px;padding:9px 11px;margin:10px 0}
+button{font:inherit;border:1px solid #bdbbb0;background:#fff;border-radius:8px;padding:7px 12px;cursor:pointer;margin-right:6px}button.p{background:#185fa5;color:#fff;border-color:#185fa5}
+.kv{display:grid;grid-template-columns:170px 1fr;word-break:break-word;gap:4px 10px;font-size:13px}.kv div:nth-child(odd){color:var(--s)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:8px}.form label{font-size:12px;color:var(--s);display:block}.form input,.form select,.form textarea{width:100%}
+.full{grid-column:1/-1}footer{padding:8px 28px 30px;color:var(--s);font-size:12px}
+@media print{.top,.kpis,.cols>div:first-child,#bottom,footer,.noprint{display:none!important}.cols{display:block}}
+</style></head><body>
+<div class="top"><span class="logo">FairPrice</span><span>Qo'mita platformasi</span><a href="/consumer/">Xaridor platformasi ↗</a></div>
+<div class="wrap">
+<div class="kpis" id="kpis"></div>
+<div class="cols">
+ <div>
+  <div class="card"><div class="sec"><h2>Xabarnomalar lentasi (narx va komissiya)</h2>
+   <span><select id="fs"><option value="">Barcha holat</option><option value="PENDING">Tekshiruvda</option><option value="SUSPICIOUS">Shubhali</option><option value="APPROVED">Tasdiqlangan</option><option value="REJECTED">Rad etilgan</option></select>
+   <select id="fk"><option value="">Narx va komissiya</option><option value="PRICE">Narx</option><option value="COMMISSION">Komissiya</option></select></span></div>
+   <div id="notices"></div></div>
+  <div class="card"><h2>Buzilishlar va signallar</h2><div id="viol"></div></div>
+ </div>
+ <div>
+  <div class="card" id="detail"><h2>Tanlang</h2><div class="mut">Chapdagi ro'yxatdan xabarnoma yoki buzilishni tanlang: dalil, tavsiya va qaror shu yerda.</div></div>
+  <div class="card" id="bottom"><h2>Do'kon portali: xabarnoma yuborish (namuna)</h2>
+   <div class="form">
+    <div><label>Turi</label><select id="fkind"><option value="PRICE">Narx oshirish</option><option value="COMMISSION">Komissiya o'zgartirish</option></select></div>
+    <div><label>Do'kon</label><select id="fstore"></select></div>
+    <div id="fpw" class="full"><label>Tovar</label><select id="fprod"></select></div>
+    <div><label>Eski qiymat</label><input id="fold" type="number" step="any"></div><div><label>Yangi qiymat</label><input id="fnew" type="number" step="any"></div>
+    <div><label>Kuchga kirishigacha (soat)</label><input id="fh" type="number" value="48"></div><div><label>Sabab</label><input id="fr" value="Yetkazib beruvchi narxi oshdi"></div>
+    <div class="full"><button class="p" onclick="submitNotice()">Qo'mitaga yuborish</button><span class="mut" id="fmsg"></span></div>
+   </div>
+   <div class="mut" style="margin-top:8px">48 soat qoidasi hozircha taklif: muddat 48 soatdan kam bo'lsa, tizim "shubhali" deb belgilaydi.</div></div>
+ </div>
+</div></div>
+<footer>Namoyish ma'lumotlari: sintetik, do'konlar to'qima. Haqiqiy do'konlar va narxlar emas. "Tavsiya" qoidalarga asoslangan, qaror inspektorniki.</footer>
+<script>
+const API=location.origin, esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=n=>Math.round(n).toLocaleString("ru-RU").replace(/ /g," ");
+const ST={PENDING:["Tekshiruvda","a"],APPROVED:["Tasdiqlangan","g"],SUSPICIOUS:["Shubhali","r"],REJECTED:["Rad etilgan","n"]};
+const VK={FAKE_DISCOUNT:"Soxta chegirma",NO_NOTICE_INCREASE:"Xabarnomasiz oshirish",NOTICE_TOO_LATE:"Xabar kech",NO_NOTICE_COMMISSION:"Komissiya xabarnomasiz",SYNC_INCREASE:"Kartel signali",PRICE_ANOMALY:"Anomaliya"};
+const REC={approve:["Tasdiqlash tavsiya","g"],review:["Ko'rib chiqish tavsiya","a"],reject:["Buzilish / rad etish tavsiya","r"]};
+let meta,prods,state={sel:null};
+const EVL={pre_discount_min:"30 kunlik minimum narx",pre_discount_min_at:"Minimum qayd etilgan",claimed_old_price:"Chizilgan narx",discount_started_at:"Chegirma boshlangan",window_days:"Oyna (kun)",comparable_snapshots:"Taqqoslangan kuzatuvlar",old_price:"Eski narx",new_price:"Yangi narx",increase_pct:"Oshish, %",observed_at:"Aniqlangan vaqt",lead_hours:"Xabarnoma muddati (soat)",median:"Mediana narx",deviation_pct:"Chetlanish, %",price:"Narx",old:"Eski qiymat",new:"Yangi qiymat",at:"Sana",from:"Boshlanishi",to:"Tugashi",store:"Do'kon",stores:"Do'konlar"};
+const cls=s=>s==="FACT"?"r":"a";
+async function j(u,o){const r=await fetch(API+u,o);if(!r.ok)throw new Error((await r.json().catch(()=>({}))).detail||r.status);return r.json()}
+async function load(){
+  const q=[document.getElementById("fs").value&&"status="+document.getElementById("fs").value,document.getElementById("fk").value&&"kind="+document.getElementById("fk").value].filter(Boolean).join("&");
+  const [n,all,v,idx]=await Promise.all([j("/demo/notices"+(q?"?"+q:"")),j("/demo/notices"),j("/demo/violations"),j("/demo/index")]);
+  window._n=n;window._v=v;
+  document.getElementById("kpis").innerHTML=[["Xabarnomalar",all.length],["Tekshiruvda",all.filter(x=>x.status==="PENDING").length],["Buzilishlar",v.filter(x=>x.severity==="FACT").length],["Kartel / anomaliya signali",v.filter(x=>x.severity==="SIGNAL").length],["Halol takliflar indeksi",idx.score]].map(([a,b])=>`<div class="kpi"><div>${a}</div><div>${b}</div></div>`).join("");
+  document.getElementById("notices").innerHTML=n.map(x=>`<div class="row ${state.sel==="n"+x.id?"sel":""}" onclick="selN('${x.id}')"><span><span class="tag ${x.kind==="PRICE"?"n":"b"}">${x.kind==="PRICE"?"Narx":"Komissiya"}</span> ${esc(x.store_name)}${x.product_name?" · "+esc(x.product_name):""}<br><span class="mut">${fmt(x.old)} → ${fmt(x.new)} ${esc(x.unit)}${x.hours_left!=null?" · "+x.hours_left+" soat qoldi":""}</span></span><span class="tag ${ST[x.status][1]}">${ST[x.status][0]}</span></div>`).join("")||'<div class="mut">Bo\'sh.</div>';
+  document.getElementById("viol").innerHTML=v.map(x=>`<div class="row ${state.sel==="v"+x.id?"sel":""}" onclick="selV('${x.id}')"><span>${esc(x.summary_uz)}</span><span class="tag ${cls(x.severity)}">${VK[x.kind]||x.kind}</span></div>`).join("");
+}
+function recBox(r){const m=REC[r.action];return `<div class="rec"><span class="tag ${m[1]}">${m[0]}</span><div style="margin-top:6px">${esc(r.text)}</div></div>`}
+function selN(id){const x=window._n.find(y=>y.id===id)||{};state.sel="n"+id;load();
+  document.getElementById("detail").innerHTML=`<h2>${x.kind==="PRICE"?"Narx":"Komissiya"} xabarnomasi · ${esc(x.store_name)}</h2><div class="kv">
+  <div>Tovar</div><div>${esc(x.product_name||"—")}</div><div>O'zgarish</div><div>${fmt(x.old)} → ${fmt(x.new)} ${esc(x.unit)}</div><div>Sabab</div><div>${esc(x.reason)}</div>
+  <div>Yuborilgan</div><div>${esc(x.submitted_at)}</div><div>Kuchga kirishi</div><div>${esc(x.effective_at)}${x.hours_left!=null?` (${x.hours_left} soat qoldi)`:""}</div>
+  <div>Holat</div><div><span class="tag ${ST[x.status][1]}">${ST[x.status][0]}</span></div></div>${recBox(x.recommendation)}
+  <div class="noprint"><button class="p" onclick="rv('${x.id}','confirm')">Tasdiqlash</button><button onclick="rv('${x.id}','reject')">Rad etish</button><button onclick="window.print()">Bayonnoma (chop etish)</button></div>`}
+function selV(id){const x=window._v.find(y=>y.id===id);state.sel="v"+id;load();
+  const ev=Object.entries(x.evidence).filter(([k,v])=>EVL[k]&&v!=null&&typeof v!=="object").map(([k,v])=>`<div>${esc(EVL[k])}</div><div>${esc(typeof v==="number"?fmt(v):v)}</div>`).join("")+(x.evidence.stores?`<div>Do'konlar</div><div>${esc(x.evidence.stores.join(", "))}</div>`:"");
+  document.getElementById("detail").innerHTML=`<h2>${VK[x.kind]||x.kind} <span class="tag ${cls(x.severity)}">${x.severity}</span></h2><div>${esc(x.summary_uz)}</div>
+  <div class="kv" style="margin-top:10px">${ev}</div>${recBox(x.recommendation)}<div class="noprint"><button onclick="window.print()">Bayonnoma (chop etish)</button></div>`}
+async function rv(id,decision){await j(`/demo/notices/${id}/review`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({decision})});await load();selN(id)}
+async function initForm(){
+  meta=await j("/demo/meta");prods=await j("/demo/products");
+  const fs=document.getElementById("fstore"),fk=document.getElementById("fkind");
+  const fill=()=>{const price=fk.value==="PRICE";document.getElementById("fpw").style.display=price?"":"none";
+    fs.innerHTML=(price?meta.stores:meta.marketplaces).map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("");updPrice()};
+  const updPrice=()=>{if(fk.value!=="PRICE")return;const p=prods.find(x=>x.id===document.getElementById("fprod").value);const o=p&&p.offers.find(x=>x.store_id===fs.value);
+    document.getElementById("fold").value=o?o.price:"";document.getElementById("fnew").value=o?Math.round(o.price*1.08/100)*100:""};
+  document.getElementById("fprod").innerHTML=prods.map(p=>`<option value="${p.id}">${esc(p.name)} ${esc(p.pack)}</option>`).join("");
+  fk.onchange=()=>{fill();if(fk.value==="COMMISSION"){document.getElementById("fold").value=11;document.getElementById("fnew").value=14}};fs.onchange=updPrice;document.getElementById("fprod").onchange=updPrice;fill();
+}
+async function submitNotice(){
+  const k=document.getElementById("fkind").value,m=document.getElementById("fmsg"),h=+document.getElementById("fh").value||0;
+  const eff=new Date(new Date(meta.now).getTime()+h*3600000).toISOString();
+  try{const x=await j("/demo/notices",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:k,store_id:document.getElementById("fstore").value,product_id:k==="PRICE"?document.getElementById("fprod").value:null,old:+document.getElementById("fold").value,new:+document.getElementById("fnew").value,reason:document.getElementById("fr").value,effective_at:eff})});
+    m.textContent=" Yuborildi: "+ST[x.status][0];await load();selN(x.id)}catch(e){m.textContent=" Xato: "+e.message}
+}
+document.getElementById("fs").onchange=load;document.getElementById("fk").onchange=load;
+load();initForm();
+</script></body></html>
