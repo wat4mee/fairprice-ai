@@ -29,6 +29,7 @@ KIND_UZ: dict[str, str] = {
     "NO_NOTICE_COMMISSION": "Komissiya xabarnomasiz",
     "SYNC_INCREASE": "Kartel signali",
     "PRICE_ANOMALY": "Anomaliya",
+    "PRICE_GOUGING": "Yuqori narx",
 }
 
 REC_ACTION_UZ: dict[str, str] = {
@@ -115,7 +116,7 @@ def _build_evidence_rows(violation: dict[str, Any]) -> list[tuple[str, str]]:
             rows.append(("Oraliq boshi", _fmt_ts_full(ev["from"])))
         if ev.get("to"):
             rows.append(("Oraliq oxiri", _fmt_ts_full(ev["to"])))
-    elif kind == "PRICE_ANOMALY":
+    elif kind in ("PRICE_ANOMALY", "PRICE_GOUGING"):
         if ev.get("store"):
             rows.append(("Doʻkon", _resolve_store_name(ev["store"])))
         if ev.get("price") is not None:

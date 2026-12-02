@@ -117,9 +117,9 @@ Har javobda `"note": "DEMO MA'LUMOT — sintetik"` bor, UI'da doim ko'rsatilsin.
 | GET | `/demo/commissions` | история комиссий маркетплейсов и их уведомления |
 | GET | `/demo/index` | `score` = доля предложений без нарушений |
 
-`badge` предложения: `FAKE_DISCOUNT`, `HONEST_DISCOUNT`, `NO_NOTICE_INCREASE`, `NOTICE_TOO_LATE`, `SYNC_INCREASE`, `PRICE_ANOMALY`, `OK`.
+`badge` предложения: `FAKE_DISCOUNT`, `HONEST_DISCOUNT`, `NO_NOTICE_INCREASE`, `NOTICE_TOO_LATE`, `SYNC_INCREASE`, `PRICE_ANOMALY`, `PRICE_GOUGING`, `OK`.
 `status` уведомления: `PENDING`, `APPROVED`, `SUSPICIOUS`, `REJECTED`. Виды нарушений: `FAKE_DISCOUNT` (FACT, слой A, тот же `ml.analyze`),
-`NO_NOTICE_INCREASE`, `NOTICE_TOO_LATE`, `NO_NOTICE_COMMISSION` (FACT по предложенному правилу), `SYNC_INCREASE`, `PRICE_ANOMALY` (SIGNAL).
+`NO_NOTICE_INCREASE`, `NOTICE_TOO_LATE`, `NO_NOTICE_COMMISSION` (FACT по предложенному правилу), `SYNC_INCREASE`, `PRICE_ANOMALY`, `PRICE_GOUGING` (SIGNAL).
 Рекомендация (`recommendation.action`: `approve` / `review` / `reject`) формируется правилами в `ml/notices.py`; это подсказка инспектору, не решение.
 
 ### Сопоставление уведомлений и сигналы (только синтетическое демо)
@@ -141,6 +141,10 @@ Har javobda `"note": "DEMO MA'LUMOT — sintetik"` bor, UI'da doim ko'rsatilsin.
 - `SYNC_INCREASE` — только SIGNAL: минимум три различных магазина с сопоставимым
   предложением, окно не более 24 часов включительно. Повтор одного магазина не
   увеличивает число участников. Повторный отдельный эпизод возможен.
+- `PRICE_GOUGING` («yuqori narx») — только SIGNAL: не менее четырёх сопоставимых положительных цен;
+  цена магазина выше медианы ДРУГИХ магазинов на 25% и более, но менее чем на 50% (от +50% — `PRICE_ANOMALY`),
+  и выше самой дорогой из остальных не менее чем на 10%. Два дорогих магазина сразу не обвиняются.
+  В `evidence`: `store`, `price`, `median` (остальных), `deviation_pct`.
 - `PRICE_ANOMALY` — только SIGNAL: не менее четырёх сопоставимых положительных
   цен от разных магазинов. Пустая/невалидная выборка не даёт сигнала. Нулевой MAD
   сам по себе недостаточен; допустимо сигнализировать при трёх одинаковых

@@ -27,11 +27,12 @@ T0 = DEMO_NOW - HISTORY_STEPS * STEP    # ровно 30 суток до «сей
 
 # сколько предложений в каждом сценарии
 N_FAKE, N_HONEST, N_NOTICE_OK, N_TOO_LATE, N_NO_NOTICE, N_SYNC, N_OUTLIER, N_PENDING = 24, 40, 30, 15, 20, 8, 20, 4
+N_GOUGING = 25
 
 _PACK = re.compile(r"^(\d+(?:[.,]\d+)?)\s*(kg|g|l|ml|dona)$")
-# для каких товаров есть фото (frontend/consumer/img/<ключ>.jpg)
-_IMAGES = {"kungaboqar yog'i": "yog", "guruch": "guruch", "shakar": "shakar", "tuxum": "tuxum",
-           "makaron": "makaron", "qora choy": "choy", "sut": "sut", "un": "un"}
+# Фото товара: frontend/consumer/img/<slug названия товара>.jpg (kungaboqar-yogi.jpg). Старые файлы названы коротко —
+# для них псевдонимы. Нет файла — заглушка (см. backend/app/demo.py::_image).
+IMAGE_ALIASES = {"kungaboqar-yogi": "yog", "qora-choy": "choy"}
 
 
 def _ts(i: int) -> datetime:
@@ -51,12 +52,9 @@ def _unit_qty(pack: str) -> tuple[str, float]:
     return {"kg": ("kg", q), "g": ("kg", q / 1000), "l": ("L", q), "ml": ("L", q / 1000), "dona": ("dona", q)}[u]
 
 
-def _image_key(name: str) -> str | None:
-    low = name.lower()
-    for needle, key in _IMAGES.items():
-        if low.endswith(" " + needle):
-            return key
-    return None
+def image_slug(base_name: str) -> str:
+    """'Kungaboqar yog'i' -> 'kungaboqar-yogi'; 'Wi-Fi router' -> 'wi-fi-router'."""
+    return re.sub(r"[^a-z0-9]+", "-", base_name.lower().replace("'", "")).strip("-")
 
 
 def _series(pid: str, sid: str, base: int, factor: float, steps: list, const: float) -> list[int]:
@@ -128,10 +126,9 @@ def _catalog() -> tuple[list[tuple], dict[str, str], dict[str, list[str]], list[
     products, images, listing = [], {}, {}
     for p in raw:
         name, _, pack = p["title"].rpartition(", ")
-        unit, qty = _unit_qty(pack)
+        unit, qty = _unit_qty(pack) if p["category"] == "food" else ("dona", 1)   # цена за кг/л — только для еды
         products.append((p["id"], name, pack, unit, qty, p["ref_price"], p["subcategory"]))
-        if (key := _image_key(name)):
-            images[p["id"]] = key
+        images[p["id"]] = image_slug(p["base"])
         eligible = [s["id"] for s in _STORES if p["category"] in s["sells"]]
         listing[p["id"]] = sorted(rng.sample(eligible, rng.randint(3, min(10, len(eligible)))))
     stores = [{"id": s["id"], "name": s["name"], "factor": s["price_level"], "type": s["type"], "city": s["city"]}
@@ -159,7 +156,8 @@ def _plan(listing: dict[str, list[str]]) -> tuple[dict, dict]:
 
     plan: dict[tuple[str, str], dict] = {}
     meta: dict[str, list] = {"fake": [], "honest": [], "notice_ok": [], "too_late": [], "no_notice": [],
-                             "sync": [], "outlier": [], "pending": []}
+                             "sync": [], "outlier": [], "gouging": [], "pending": []}
+    level = {s["id"]: s["price_level"] for s in _STORES}
 
     def one(pid):
         return rng.choice(listing[pid])
@@ -189,6 +187,10 @@ def _plan(listing: dict[str, list[str]]) -> tuple[dict, dict]:
         sid = one(pid)
         plan[(pid, sid)] = {"const": rng.uniform(1.7, 2.1)}
         meta["outlier"].append((pid, sid))
+    for pid in pick(N_GOUGING, min_offers=4):                 # цена +32–42% к базовой, независимо от «уровня» магазина
+        sid = one(pid)
+        plan[(pid, sid)] = {"const": rng.uniform(1.32, 1.42) / level[sid]}
+        meta["gouging"].append((pid, sid))
     for pid in pick(N_PENDING):
         sid = one(pid)
         plan[(pid, sid)] = {"pending": rng.choice([(17, 31), (5, 43)])}
@@ -296,6 +298,12 @@ def build() -> dict:
             viol("PRICE_ANOMALY", "SIGNAL", out["store"], pid,
                  f"{stores[out['store']]['name']}: {products[pid][1]} narxi medianadan {out['deviation_pct']}% farq qiladi.",
                  out, "OUTLIER")
+    for pid in products:
+        cur_prices = {k.split("|")[1]: o["prices"][-1] for k, o in offers.items() if k.startswith(pid + "|")}
+        for out in N.detect_overpriced(cur_prices):
+            viol("PRICE_GOUGING", "SIGNAL", out["store"], pid,
+                 f"{stores[out['store']]['name']}: {products[pid][1]} narxi boshqa do'konlar medianasidan "
+                 f"{out['deviation_pct']}% baland va hammadan qimmat.", out, "GOUGING")
     for sid, hist in commission_history.items():
         for a, b in zip(hist, hist[1:]):
             if b["rate"] <= a["rate"]:
@@ -328,7 +336,8 @@ def build() -> dict:
     # kinds=[] — честные предложения (скидка по правилу, уведомление вовремя): нарушений быть не должно
     truth_kind = {"fake": ["FAKE_DISCOUNT", "NO_NOTICE_INCREASE"], "no_notice": ["NO_NOTICE_INCREASE"],
                   "too_late": ["NOTICE_TOO_LATE"], "sync": ["NO_NOTICE_INCREASE", "SYNC_INCREASE"],
-                  "outlier": ["PRICE_ANOMALY"], "honest": [], "notice_ok": [], "pending": []}
+                  "outlier": ["PRICE_ANOMALY"], "gouging": ["PRICE_GOUGING"],
+                  "honest": [], "notice_ok": [], "pending": []}
     ground_truth = [{"product_id": pid, "store_id": sid, "scenario": sc, "kinds": kinds}
                     for sc, kinds in truth_kind.items() for pid, sid in meta[sc]]
     ground_truth.append({"product_id": None, "store_id": m2["id"], "scenario": "commission_no_notice",

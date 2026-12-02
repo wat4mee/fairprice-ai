@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from math import floor, isfinite
+from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
@@ -31,10 +32,19 @@ def _now() -> datetime:
     return datetime.fromisoformat(D()["now"].replace("Z", "+00:00"))
 
 
+_IMG_DIR = Path(__file__).resolve().parents[2] / "frontend" / "consumer" / "img"
+
+
 def _image(pid: str) -> str:
-    """Фото есть не у всех товаров: нет фото — нейтральная заглушка."""
-    key = D().get("images", {}).get(pid)
-    return f"/consumer/img/{key}.jpg" if key else "/consumer/img/placeholder.svg"
+    """Фото лежит в frontend/consumer/img/<slug>.jpg (или под коротким старым именем). Нет файла — заглушка:
+    новые фото подхватываются без правки кода."""
+    from demodata.generate import IMAGE_ALIASES
+
+    slug = D().get("images", {}).get(pid)
+    for name in (slug, IMAGE_ALIASES.get(slug)):
+        if name and (_IMG_DIR / f"{name}.jpg").exists():
+            return f"/consumer/img/{name}.jpg"
+    return "/consumer/img/placeholder.svg"
 
 
 def _product(pid: str) -> dict:

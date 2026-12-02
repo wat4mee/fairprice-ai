@@ -124,3 +124,21 @@ def test_mad_requires_four_valid_prices_and_consensus_at_zero():
     assert N.detect_outliers({"a": 100, "b": 101, "c": 250, "d": 0, "e": float("nan")}) == []
     assert N.detect_outliers({"a": 100, "b": 100, "c": 100, "d": 149}) == []
     assert [x["store"] for x in N.detect_outliers({"a": 100, "b": 100, "c": 100, "d": 150})] == ["d"]
+
+
+def test_overpriced_flags_one_clearly_highest_store():
+    out = N.detect_overpriced({"a": 100, "b": 101, "c": 99, "d": 102, "e": 135})
+    assert [x["store"] for x in out] == ["e"]
+    assert out[0]["median"] == 100.5 and 34 <= out[0]["deviation_pct"] <= 35
+    assert N.detect_overpriced({"a": 100, "b": 101, "c": 135}) == []                       # меньше четырёх цен
+    assert N.detect_overpriced({"a": 100, "b": 101, "c": 99, "d": 102, "e": 110}) == []     # < +25%
+    assert N.detect_overpriced({"a": 100, "b": 101, "c": 99, "d": 102, "e": 160}) == []     # ≥ +50% — это выброс
+    assert [x["store"] for x in N.detect_outliers({"a": 100, "b": 101, "c": 99, "d": 102, "e": 160})] == ["e"]
+    assert N.detect_overpriced({"a": 100, "b": 101, "c": 99, "d": 135, "e": 134}) == []     # два дорогих сразу — не обвиняем
+    assert N.detect_overpriced({"a": 100, "b": 101, "c": 99, "d": 102, "e": float("nan")}) == []
+    assert N.detect_overpriced({"a": 100, "b": 101, "c": 99, "d": 102, "e": -5}) == []
+
+
+def test_gouging_recommendation_is_review_only():
+    r = N.recommend("GOUGING")
+    assert r["action"] == "review" and r["text"]
