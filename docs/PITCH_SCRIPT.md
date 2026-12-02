@@ -29,7 +29,7 @@ Demo raqamlar har doim "namoyish ma'lumoti" deb aytiladi.
 | 4 Ikki platforma | 1:10–1:25 | "Vengriyadagi Árfigyelő'ga o'xshash milliy narx monitoringi, lekin AI va oldindan nazorat bilan. Ikki ekran, bitta ma'lumot." |
 | 5–6 **DEMO** | 1:25–4:25 | Pastdagi 3 daqiqalik ssenariy. Slaydlar 5 va 6 demo paytida zaxira. |
 | 7 Qanday ishlaydi | 4:25–4:40 | "Qatlamlar: qoida arifmetikasi, bozor medianasi, sotuvchi statistikasi, vaqt (tarix yig'ilmoqda), xabarnoma, kartel. Dalil yetmasa ayblamaymiz." |
-| 9 Yo'l xaritasi | 4:40–5:00 | "Yangi do'konlar, oziq-ovqat, import. Haqiqiy loyihada ma'lumotni platformalar Qo'mita so'rovi bilan o'zlari yuklaydi." |
+| 9 Yo'l xaritasi | 4:40–5:00 | "Yangi do'konlar, oziq-ovqat, import. Haqiqiy loyihada ma'lumotni platformalar Qo'mita so'rovi bilan o'zlari yuklaydi. Keyingi qadam: xaridor uchun to'liq narx taqqoslash platformasi va Qo'mita moduli (48 soat va komissiya xabarnomasi bizning taklif)." |
 
 Slayd 8 ("Real ham ishlaydi") demo ichida, 2:35-qadamda aytiladi (20 soniya).
 
