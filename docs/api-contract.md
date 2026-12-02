@@ -75,3 +75,28 @@
 `discount_observed_at`, `rise_snapshot_id`, `fall_snapshot_id`, `seller_id`,
 `sku_id`, `terms`, `hours_observed`, `snapshots`. Указанные даты — даты
 наблюдений, а не точные даты изменения на площадке.
+
+## Демо-платформа `/demo/*` (синтетические данные)
+
+Данные генерирует `demodata/generate.py` (seed=42, 31 день истории, шаг 12 ч, вымышленные магазины). Всё помечено `"source": "demo"`,
+к реальной БД и `/stats`, `/metrics`, `/index` отношения не имеет. «Правило 48 часов» и уведомления о комиссии — **предложение**
+для Комитета, не действующая норма. «Сейчас» внутри набора фиксировано: `GET /demo/meta` → `now`.
+
+| Метод | Путь | Что возвращает |
+| --- | --- | --- |
+| GET | `/demo/meta` | `now`, магазины, маркетплейсы |
+| GET | `/demo/products?q=` | товары: `offers[]` (по цене за единицу), `cheapest`, `badge` каждого предложения |
+| GET | `/demo/products/{id}` | то же + `history[]` (61 точка, `{ts, price}`) в каждом предложении |
+| GET | `/demo/basket?items=yog,un,...` | магазины с полным набором, `total`, `cheapest`, `saving_vs_next` |
+| GET | `/demo/notices?status=&kind=` | лента уведомлений (`PRICE` / `COMMISSION`), `hours_left`, `recommendation` |
+| POST | `/demo/notices` | магазин подаёт уведомление `{kind, store_id, product_id?, old, new, reason, effective_at?}`; `effective_at` по умолчанию +48 ч |
+| POST | `/demo/notices/{id}/review` | `{decision: confirm\|reject, comment}` → статус `APPROVED` / `REJECTED` |
+| GET | `/demo/violations?kind=&severity=` | нарушения с доказательствами |
+| GET | `/demo/cartels` | синхронные повышения (≥3 магазинов за 24 ч), SIGNAL |
+| GET | `/demo/commissions` | история комиссий маркетплейсов и их уведомления |
+| GET | `/demo/index` | `score` = доля предложений без нарушений |
+
+`badge` предложения: `FAKE_DISCOUNT`, `HONEST_DISCOUNT`, `NO_NOTICE_INCREASE`, `NOTICE_TOO_LATE`, `SYNC_INCREASE`, `PRICE_ANOMALY`, `OK`.
+`status` уведомления: `PENDING`, `APPROVED`, `SUSPICIOUS`, `REJECTED`. Виды нарушений: `FAKE_DISCOUNT` (FACT, слой A, тот же `ml.analyze`),
+`NO_NOTICE_INCREASE`, `NOTICE_TOO_LATE`, `NO_NOTICE_COMMISSION` (FACT по предложенному правилу), `SYNC_INCREASE`, `PRICE_ANOMALY` (SIGNAL).
+Рекомендация (`recommendation.action`: `approve` / `review` / `reject`) формируется правилами в `ml/notices.py`; это подсказка инспектору, не решение.
