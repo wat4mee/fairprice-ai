@@ -4,6 +4,7 @@ MOCK_MODE=1 — отдаёт примеры из backend/mocks, без БД и �
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 from datetime import datetime
@@ -18,6 +19,8 @@ from ml.analyze import analyze
 
 MOCK_MODE = os.getenv("MOCK_MODE", "0") == "1"
 MOCKS = Path(__file__).resolve().parent.parent / "mocks"
+
+CHECK_TIMEOUT_S = float(os.getenv("CHECK_TIMEOUT_S", "75"))  # сбор страницы обычно 30–60 с
 
 app = FastAPI(title="FairPrice AI", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
@@ -84,13 +87,18 @@ async def check(body: CheckIn) -> dict:
         raise HTTPException(400, "Hozircha faqat uzum.uz havolalari qo'llab-quvvatlanadi")
 
     from collector.browser import collect_product
-    from collector.parsers import parse_product_url
+    from collector.parsers import UzumBlocked, parse_product_url
     from collector.store import connect, get_snapshots, insert_snapshot, upsert_product, upsert_seller
 
     product_id, sku_id = parse_product_url(body.url)
     if not product_id:
         raise HTTPException(400, "Havoladan tovar ID topilmadi")
-    page = await collect_product(body.url)
+    try:  # сервер в датацентре: Uzum может блокировать IP — отвечаем быстро и понятно, а не висим
+        page = await asyncio.wait_for(collect_product(body.url), CHECK_TIMEOUT_S)
+    except UzumBlocked:
+        raise HTTPException(503, "Uzum hozir bu serverdan ochilmayapti. Bazadagi tovarlardan birini tanlang.")
+    except asyncio.TimeoutError:
+        raise HTTPException(504, "Uzum sahifasi o'z vaqtida ochilmadi. Birozdan keyin urinib ko'ring.")
     if not page.get("price"):
         raise HTTPException(502, "Sahifadan narx o'qilmadi")
 

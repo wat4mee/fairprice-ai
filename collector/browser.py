@@ -14,7 +14,7 @@ from urllib.parse import quote
 
 from playwright.async_api import async_playwright
 
-from .parsers import clean_title, parse_product_text, parse_search_response, parse_seller_link, parse_shop_text
+from .parsers import UzumBlocked, clean_title, parse_product_text, parse_search_response, parse_seller_link, parse_shop_text
 
 log = logging.getLogger("collector")
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
@@ -88,7 +88,9 @@ async def collect_product(url: str, headless: bool | None = None) -> dict:
         # networkidle на медленной сети не наступает — ждём DOM и цену в заголовке
         # Холодный старт SPA Uzum часто не рисует товар — тогда повторный переход в той же вкладке.
         for attempt in range(3):
-            await page.goto(url, wait_until="domcontentloaded", timeout=60000)
+            resp = await page.goto(url, wait_until="domcontentloaded", timeout=60000)
+            if resp is not None and resp.status in (403, 429):  # блок по IP: повторять бессмысленно
+                raise UzumBlocked(f"HTTP {resp.status}")
             try:
                 await page.wait_for_function("document.title.includes(\"so'm\")", timeout=20000 + 10000 * attempt)
                 break
