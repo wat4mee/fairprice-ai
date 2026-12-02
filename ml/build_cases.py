@@ -53,14 +53,18 @@ def build(conn=None) -> dict[str, int]:
     conn = conn or connect()
     products = conn.execute(
         """SELECT p.id, p.title, p.store, p.url, p.category, p.seller_id
-             FROM products p WHERE EXISTS (SELECT 1 FROM snapshots s WHERE s.product_id = p.id)""").fetchall()
+             FROM products p WHERE p.store = 'uzum'  -- Asaxiy и др. — только рыночная цена, их не проверяем
+              AND EXISTS (SELECT 1 FROM snapshots s WHERE s.product_id = p.id)""").fetchall()
+    conn.execute("DELETE FROM cases WHERE product_id IN (SELECT id FROM products WHERE store <> 'uzum')")
     counts: dict[str, int] = {}
     for p in products:
         snaps = get_snapshots(conn, p["id"])
-        market = [r["price"] for r in conn.execute(
-            """SELECT DISTINCT ON (m.other_product_id) s.price
+        mrows = conn.execute(
+            """SELECT DISTINCT ON (m.other_product_id) s.price, o.store
                  FROM matches m JOIN snapshots s ON s.product_id = m.other_product_id
-                WHERE m.product_id = %s ORDER BY m.other_product_id, s.ts DESC""", (p["id"],)).fetchall()]
+                 JOIN products o ON o.id = m.other_product_id
+                WHERE m.product_id = %s ORDER BY m.other_product_id, s.ts DESC""", (p["id"],)).fetchall()
+        market = [r["price"] for r in mrows]
         result = analyze(snaps, shown_discount_pct=_shown_pct(snaps[-1]), market_prices=robust_market(market))
         row = conn.execute("SELECT id FROM cases WHERE product_id = %s ORDER BY created_at DESC LIMIT 1",
                            (p["id"],)).fetchone()
@@ -85,6 +89,8 @@ def build(conn=None) -> dict[str, int]:
             **result,
             "protocol_url": f"/cases/{case_id}/protocol.pdf",
         }
+        if response.get("market") and response["market"].get("matches"):
+            response["market"]["stores"] = sorted({r["store"] for r in mrows})  # откуда рыночная цена
         response["summary_uz"] = _summary(response)
         conn.execute(
             """INSERT INTO cases (id, product_id, status, reasons_json, coverage_days, result_json)
