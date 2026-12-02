@@ -1,5 +1,7 @@
 # Top-1 uchun qolgan ishlar (2–3-dekabr)
 
+Sahnada `/consumer/` va `/regulator/` faqat sintetik maʼlumot bilan ko‘rsatiladi; eski jonli Uzum ssenariysi faqat zaxira. Taklif etilgan 48 soatlik mezonni amaldagi norma deb aytmaymiz.
+
 Hozir tayyor: sayt (`/`), inspektor paneli (`/panel/`), belgilash (`/panel/label.html`), Telegram-bot,
 PDF-bayonnoma, pitch (`pitch/index.html`, QR bilan), har soatlik yigʻuvchi (Uzum + Asaxiy + taqqoz.uz).
 
@@ -7,7 +9,7 @@ PDF-bayonnoma, pitch (`pitch/index.html`, QR bilan), har soatlik yigʻuvchi (Uzu
 - `/panel/label.html` da **kamida 100 ta** kartochka belgilang (2 kishi, har biri oʻz ismi bilan).
   Klavishlar: `1` soxta · `2` halol · `3` bilmayman. Tizim statusi qaror bergandan keyin koʻrinadi.
 - Natija: `/metrics` → precision / recall. Panel KPI kartasida oʻzi chiqadi.
-- Raqamni pitch'ning “Real natijalar” slaydiga qoʻyish (Temurbek yoki Claude).
+- Pitchga aniqlik raqamini faqat mustaqil, qo‘lda belgilangan namuna tasdiqlansa qo‘yamiz. Sintetik demo aniqlik isboti emas.
 
 ## 2. MENTOR_NOTES (10 ball)
 - Har bir mentor maslahati → `docs/MENTOR_NOTES.md` ga qator + GitHub issue + “nima qildik”.
@@ -23,7 +25,7 @@ PDF-bayonnoma, pitch (`pitch/index.html`, QR bilan), har soatlik yigʻuvchi (Uzu
 3. “PDF bayonnoma” → xeshli hujjat. 4. Botga havola → status + narxlar + “Shikoyat yuborish”.
 
 ## 5. Hakam savollariga tayyor javoblar
-- **“FAKT yoʻq-ku?”** — FAKT 30 kunlik dalil talab qiladi; biz bugundan kuzatyapmiz, shuning uchun halol SIGNAL.
-  Tizim dalilsiz ayblamaydi — bu precision'ni himoya qiladi.
-- **“Aniqlik qancha?”** — `/metrics` dagi raqam (qoʻlda belgilangan N ta kartochka boʻyicha).
-- **“Maʼlumot qonuniymi?”** — faqat ochiq narxlar, robots.txt ga rioya, shaxsiy maʼlumot yoʻq.
+- **Qayerda AI?** Tizim turli do‘konlardagi o‘xshash tovarlarni moslashtiradi, MAD bilan noodatiy narxlarni, PELT bilan vaqt bo‘yicha keskin o‘zgarishlarni ajratadi; faktni tekshirishda ishonchli sotuvchi, SKU, shartlar va sana maydonlaridan foydalanadi.
+- **Nega 30 kunsiz ishlaydi?** Bozor narxlarini solishtirish, birlik narxi va savat hisoblari birinchi kundan ishlaydi; chegirma bo‘yicha FACT esa faqat taqqoslanadigan, tarixga tayangan dalil borida chiqadi.
+- **Halol sotuvchi ayblanib qolmaydimi?** Dalil yetmasa xulosa chiqarmaymiz; SIGNAL, jumladan sinxron oshish, tekshirishga sabab, isbot emas. FACT dalil bilan chiqadi, yakuniy qarorni inspektor qabul qiladi.
+- **48 soat qoidasi amaldami?** Yo‘q, narx va komissiya oshishi haqida oldindan xabar berish bizning taklifimiz; sahnada uni sintetik ssenariyda ko‘rsatamiz.

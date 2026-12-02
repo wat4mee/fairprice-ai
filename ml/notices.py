@@ -6,10 +6,11 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from bisect import bisect_right
+from math import floor, isfinite
 from statistics import median
-from typing import Any
 
-NOTICE_MIN_HOURS = 48        # за сколько часов магазин обязан предупредить
+NOTICE_MIN_HOURS = 48        # срок по предложенному правилу, не действующая норма
 INCREASE_MIN_PCT = 5.0       # с какого роста цены считаем «повышением»
 NOTICE_PRICE_TOLERANCE = 0.03  # заявленная новая цена совпадает с фактической в пределах 3%
 SYNC_WINDOW_HOURS = 24
@@ -25,99 +26,180 @@ def _utc(value: datetime | str) -> datetime:
     return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
 
 
+def _valid_number(value: object, *, allow_zero: bool = False) -> bool:
+    if type(value) not in (int, float):
+        return False
+    try:
+        return isfinite(value) and (value >= 0 if allow_zero else value > 0)
+    except OverflowError:
+        return False
+
+
+def _timestamp(value: object) -> datetime | None:
+    try:
+        return _utc(value) if isinstance(value, (datetime, str)) else None
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
 def detect_increases(series: list[dict], min_pct: float = INCREASE_MIN_PCT) -> list[dict]:
-    """series: [{ts, price}] по возрастанию времени. Возвращает повышения цены между соседними снимками."""
+    """Находим повышения только между последовательными, однозначными снимками."""
+    times = [_timestamp(row.get("ts")) for row in series]
+    duplicates = set()
+    seen = set()
+    for time in times:
+        if time in seen:
+            duplicates.add(time)
+        seen.add(time)
     out = []
-    for a, b in zip(series, series[1:]):
-        if a["price"] and a["price"] > 0:
-            pct = (b["price"] - a["price"]) / a["price"] * 100
-            if pct >= min_pct:
-                out.append({"at": _utc(b["ts"]), "old": a["price"], "new": b["price"], "pct": round(pct, 1)})
+    for i, (a, b) in enumerate(zip(series, series[1:])):
+        prev, at = times[i:i + 2]
+        old, new = a.get("price"), b.get("price")
+        if prev is None or at is None or prev >= at or prev in duplicates or at in duplicates:
+            continue
+        if not _valid_number(old) or not _valid_number(new) or new <= old:
+            continue
+        pct = (new - old) / old * 100
+        if pct >= min_pct:
+            out.append({"at": at, "previous_at": prev, "old": old, "new": new, "pct": round(pct, 1)})
     return out
 
 
-def check_notice(increase: dict, notices: list[dict], min_hours: int = NOTICE_MIN_HOURS) -> dict:
-    """Было ли предупреждение о повышении: NO_NOTICE / TOO_LATE / OK.
+def _check_notice(change: dict, notices: list[dict], min_hours: int, *, commission: bool) -> dict:
+    """Сопоставляем суммы и окно события; время уведомления сверяем с началом."""
+    at = _timestamp(change.get("at"))
+    prev = _timestamp(change.get("previous_at"))
+    old, new = change.get("old"), change.get("new")
+    if (at is None or ("previous_at" in change and (prev is None or prev >= at))
+            or not _valid_number(old, allow_zero=commission) or not _valid_number(new)):
+        return {"result": "INSUFFICIENT"}
+    if (commission and (old > 100 or new > 100)) or new <= old:
+        return {"result": "INSUFFICIENT"}
 
-    notices: [{submitted_at, new_price}] того же товара и магазина.
-    """
-    at = _utc(increase["at"])
-    cands = [n for n in notices
-             if _utc(n["submitted_at"]) <= at
-             and abs(n["new_price"] - increase["new"]) <= increase["new"] * NOTICE_PRICE_TOLERANCE]
-    if not cands:
+    def near(stated, actual):
+        tolerance = COMMISSION_TOLERANCE_PP if commission else actual * NOTICE_PRICE_TOLERANCE
+        return abs(stated - actual) <= tolerance
+
+    candidates = []
+    uncertain = False
+    new_key, old_key = ("new_rate", "old_rate") if commission else ("new_price", "old_price")
+    for row in notices:
+        stated, stated_old = row.get(new_key), row.get(old_key)
+        submitted, effective = _timestamp(row.get("submitted_at")), _timestamp(row.get("effective_at"))
+        if effective is not None and (effective > at or (effective <= prev if prev is not None else effective != at)):
+            continue
+        if _valid_number(stated) and not near(stated, new):
+            continue
+        if _valid_number(stated_old, allow_zero=commission) and not near(stated_old, old):
+            continue
+        strict = prev is not None or "effective_at" in row
+        if (not _valid_number(stated) or submitted is None
+                or (strict and (effective is None or not _valid_number(stated_old, allow_zero=commission)))):
+            uncertain = True
+            continue
+        if _valid_number(stated_old, allow_zero=commission) and stated <= stated_old:
+            uncertain = True
+            continue
+        effective = effective or at  # Совместимость со старыми вызовами без окна снимков.
+        if submitted > effective:
+            continue
+        candidates.append((effective, submitted, row))
+    if uncertain:
+        return {"result": "INSUFFICIENT"}
+    if not candidates:
         return {"result": "NO_NOTICE"}
-    best = min(cands, key=lambda n: _utc(n["submitted_at"]))
-    lead = (at - _utc(best["submitted_at"])).total_seconds() / 3600
-    return {"result": "OK" if lead >= min_hours else "TOO_LATE", "lead_hours": round(lead, 1), "notice": best}
+    if len({e for e, _, _ in candidates}) > 1:
+        return {"result": "INSUFFICIENT"}
+    effective, submitted, best = min(candidates, key=lambda x: (x[1], str(x[2].get("id", ""))))
+    lead = (effective - submitted) / timedelta(hours=1)
+    if lead < min_hours:
+        return {"result": "TOO_LATE", "lead_hours": floor(lead * 10) / 10, "notice": best}
+    return {"result": "OK", "lead_hours": round(lead, 1), "notice": best}
+
+
+def check_notice(increase: dict, notices: list[dict], min_hours: int = NOTICE_MIN_HOURS) -> dict:
+    """Проверка уведомления о цене для одного магазина и товара."""
+    return _check_notice(increase, notices, min_hours, commission=False)
 
 
 def detect_sync_increases(increases: list[dict], window_hours: int = SYNC_WINDOW_HOURS,
                           min_stores: int = SYNC_MIN_STORES) -> list[dict]:
-    """increases: [{store, at, pct}] одного товара у разных магазинов. Возвращает группы синхронных повышений."""
-    items = sorted(increases, key=lambda x: _utc(x["at"]))
-    groups, seen = [], set()
-    for i, first in enumerate(items):
-        end = _utc(first["at"]) + timedelta(hours=window_hours)
-        grp = [x for x in items[i:] if _utc(x["at"]) <= end]
-        stores = {x["store"] for x in grp}
-        key = frozenset(stores)
-        if len(stores) >= min_stores and key not in seen:
-            seen.add(key)
-            groups.append({"stores": sorted(stores), "from": _utc(grp[0]["at"]), "to": _utc(grp[-1]["at"]),
-                           "pct_min": min(x["pct"] for x in grp), "pct_max": max(x["pct"] for x in grp)})
+    """Ищем отдельные окна подтверждённых повышений; это сигнал, не обвинение."""
+    items = []
+    for event in increases:
+        at, store, pct = _timestamp(event.get("at")), event.get("store"), event.get("pct")
+        if at is not None and isinstance(store, str) and store.strip() and _valid_number(pct):
+            items.append((at, store, pct))
+    items.sort()
+    times = [item[0] for item in items]
+    groups, last_right = [], 0
+    end_by_stores: dict[tuple[str, ...], int] = {}
+    for i, start in enumerate(times):
+        right = bisect_right(times, start + timedelta(hours=window_hours))
+        if right <= last_right:
+            continue  # Это окно целиком входит в уже показанное окно.
+        grp = items[i:right]
+        stores = sorted({store for _, store, _ in grp})
+        key = tuple(stores)
+        if len(stores) >= min_stores and i >= end_by_stores.get(key, 0):
+            end_by_stores[key] = right
+            pcts = [pct for _, _, pct in grp]
+            groups.append({"stores": stores, "from": start, "to": grp[-1][0],
+                           "pct_min": min(pcts), "pct_max": max(pcts)})
+            last_right = right
     return groups
 
 
 def check_commission(change: dict, notices: list[dict], min_hours: int = NOTICE_MIN_HOURS) -> dict:
-    """change: {at, old, new}; notices: [{submitted_at, new_rate}] — та же логика, что и для цены."""
-    at = _utc(change["at"])
-    cands = [n for n in notices
-             if _utc(n["submitted_at"]) <= at and abs(n["new_rate"] - change["new"]) <= COMMISSION_TOLERANCE_PP]
-    if not cands:
-        return {"result": "NO_NOTICE"}
-    best = min(cands, key=lambda n: _utc(n["submitted_at"]))
-    lead = (at - _utc(best["submitted_at"])).total_seconds() / 3600
-    return {"result": "OK" if lead >= min_hours else "TOO_LATE", "lead_hours": round(lead, 1), "notice": best}
+    return _check_notice(change, notices, min_hours, commission=True)
 
 
 def commission_jump(old: float, new: float) -> bool:
-    return new - old >= COMMISSION_JUMP_PP
+    return (_valid_number(old, allow_zero=True) and _valid_number(new)
+            and new <= 100 and new - old >= COMMISSION_JUMP_PP)
 
 
 def detect_outliers(prices: dict[str, int]) -> list[dict]:
-    """Выбросы цены среди магазинов по медиане и MAD. Нужно ≥4 предложений."""
-    if len(prices) < 4:
+    """Медиана/MAD; без достаточной опоры не публикуем сигнал."""
+    valid = {key: value for key, value in prices.items()
+             if isinstance(key, str) and key.strip() and _valid_number(value)}
+    if len(valid) < 4:
         return []
-    vals = list(prices.values())
+    vals = list(valid.values())
     med = median(vals)
-    mad = median(abs(v - med) for v in vals) or med * 0.01
+    mad = median(abs(v - med) for v in vals)
+    if mad == 0 and vals.count(med) < 3:
+        return []
+    scale = 1.4826 * mad
     out = []
-    for store, p in prices.items():
-        dev = abs(p - med) / med * 100
-        z = abs(p - med) / (1.4826 * mad)
-        if dev >= OUTLIER_MIN_DEV_PCT and z >= OUTLIER_MAD_K:
-            out.append({"store": store, "price": p, "median": med, "deviation_pct": round(dev, 1)})
+    for store, price in valid.items():
+        delta = abs(price - med)
+        dev = delta / med * 100
+        if dev >= OUTLIER_MIN_DEV_PCT and (not scale or delta / scale >= OUTLIER_MAD_K):
+            out.append({"store": store, "price": price, "median": med, "deviation_pct": round(dev, 1)})
     return out
 
 
 def recommend(kind: str, detail: dict | None = None) -> dict[str, str]:
     """Рекомендация инспектору по правилам (не решение): approve / review / reject."""
     d = detail or {}
-    if kind == "OK":
-        return {"action": "approve", "text": f"Xabarnoma {d.get('lead_hours', 48):.0f} soat oldin berilgan, qoidaga mos. Tasdiqlash tavsiya etiladi."}
+    if kind == "OK" and _valid_number(d.get("lead_hours"), allow_zero=True):
+        return {"action": "approve", "text": f"Xabarnoma {d['lead_hours']:g} soat oldin berilgan. Bu taklif etilgan 48 soatlik mezonga mos."}
     if kind == "NO_NOTICE":
-        return {"action": "reject", "text": "Narx oshirilgan, lekin oldindan xabarnoma berilmagan. Buzilish sifatida rasmiylashtirish tavsiya etiladi."}
-    if kind == "TOO_LATE":
-        return {"action": "review", "text": f"Xabarnoma {d.get('lead_hours', 0):.0f} soat oldin berilgan, 48 soatdan kam. Inspektor ko'rib chiqishi kerak."}
+        subject = "Komissiya" if d.get("kind") == "COMMISSION" else "Narx"
+        return {"action": "review", "text": f"{subject} oshishi uchun mos xabarnoma topilmadi. Taklif etilgan 48 soatlik mezon bo‘yicha hujjatlarni tekshiring."}
+    if kind == "TOO_LATE" and _valid_number(d.get("lead_hours"), allow_zero=True):
+        return {"action": "review", "text": f"Xabarnoma {d['lead_hours']:g} soat oldin berilgan. Bu taklif etilgan 48 soatlik mezondan kam."}
+    if kind == "INSUFFICIENT":
+        return {"action": "review", "text": "Xulosa uchun ma’lumot yetarli emas. Avval narxlar va sanalarni tekshiring."}
     if kind == "SYNC":
-        return {"action": "review", "text": "Bir necha do'kon narxni bir vaqtda oshirgan. Bu kelishuv belgisi bo'lishi mumkin, ayblov emas: tekshirish kerak."}
+        return {"action": "review", "text": "Bir necha do'konda narx 24 soat ichida oshgan. Bu kelishuv isboti emas; umumiy xarajatlar kabi sabablarni tekshiring."}
     if kind == "OUTLIER":
         return {"action": "review", "text": "Narx boshqa do'konlar medianidan keskin farq qiladi. Sabab so'rash tavsiya etiladi."}
     if kind == "FAKE_DISCOUNT":
-        return {"action": "reject", "text": "Chizilgan narx oxirgi 30 kundagi eng past narxdan baland. Bayonnoma tuzish tavsiya etiladi."}
+        return {"action": "reject", "text": "Chizilgan narx chegirmadan oldingi 30 kunda qayd etilgan eng past narxdan baland. Dalillarni inspektor tekshiradi."}
     if kind == "PENDING":
-        return {"action": "review", "text": "Xabarnoma qabul qilindi, 48 soatlik muddat tugamagan. Sababni tekshirish kerak."}
+        return {"action": "review", "text": "Xabarnoma qabul qilindi. Oshirish sababi va boshlanish vaqtini tekshiring."}
     if kind == "COMMISSION_JUMP":
         return {"action": "review", "text": "Komissiya bir martada keskin oshmoqda. Narxga ta'siri mumkin: sababini so'rash tavsiya etiladi."}
     return {"action": "review", "text": "Qo'shimcha tekshiruv kerak."}

@@ -15,6 +15,8 @@ C va D bu jadvalga kirmaydi. E axborot sifatida ishlaydi; indekslar hisoblanadig
 | F siz | — | — | — | — | — | — | — |
 
 **Holat:** qo'lda tasdiqlangan eksport olinmagan; kataklardagi chiziq «o'lchanmagan» degani.
+2026-12-02 kuni `/metrics?labeler=team` 2 ta qo‘lda belgilangan kartochkani ko‘rsatdi.
+Bu agregat qatlamlar hissasini hisoblash uchun yetarli emas; demo yoki AI belgilari bilan to‘ldirmaymiz.
 `docs/STATUS.md` dagi 91% / 91% AI belgilagan 100 ta kartochka bo'yicha dastlabki natija, mustaqil odam bahosi emas.
 Hisoblash uchun maxfiy ma'lumotsiz JSON: har qatorga `case_id`, `decision` va o'sha tekshiruvning
 `reasons` ro'yxati (har sababga `layer`, `severity`). Bu faylni gitga qo'shmang.

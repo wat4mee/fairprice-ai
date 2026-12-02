@@ -47,3 +47,80 @@ def test_outliers_need_four_offers_and_big_deviation():
     out = N.detect_outliers({"a": 100, "b": 101, "c": 99, "d": 102, "e": 220})
     assert [o["store"] for o in out] == ["e"]
     assert N.detect_outliers({"a": 100, "b": 101, "c": 99, "d": 102, "e": 110}) == []
+
+
+def notice_for(change, lead, **overrides):
+    return {"id": "notice", "old_price": change["old"], "new_price": change["new"],
+            "submitted_at": change["at"] - lead, "effective_at": change["at"], **overrides}
+
+
+def test_exactly_48_hours_is_timely_but_one_second_less_is_late():
+    change = N.detect_increases(series(100, 110))[0]
+    exact = notice_for(change, timedelta(hours=48))
+    assert N.check_notice(change, [exact])["result"] == "OK"
+    late = notice_for(change, timedelta(hours=48, seconds=-1))
+    result = N.check_notice(change, [late])
+    assert result["result"] == "TOO_LATE" and result["lead_hours"] < 48
+    assert "48 soat oldin berilgan" not in N.recommend("TOO_LATE", result)["text"]
+
+
+def test_use_declared_start_not_later_observation():
+    change = N.detect_increases(series(100, 110))[0]
+    effective = change["at"] - timedelta(hours=6)
+    row = notice_for(change, timedelta(hours=50), effective_at=effective)
+    result = N.check_notice(change, [row])
+    assert result["result"] == "TOO_LATE" and result["lead_hours"] == 44
+
+
+def test_decreases_bad_data_and_duplicate_timestamps_do_not_create_jumps():
+    assert N.detect_increases(series(100, 99, 99), min_pct=0) == []
+    assert N.detect_increases(series(100, None, 125)) == []
+    ambiguous = series(100, 120, 140)
+    ambiguous[1]["ts"] = ambiguous[0]["ts"]
+    assert N.detect_increases(ambiguous) == []
+
+
+def test_notice_applies_to_its_own_jump_even_after_return_to_old_price():
+    first, second, third = N.detect_increases(series(100, 110, 120, 100, 110))
+    only_first = notice_for(first, timedelta(hours=60))
+    assert N.check_notice(first, [only_first])["result"] == "OK"
+    assert N.check_notice(second, [only_first])["result"] == "NO_NOTICE"
+    assert N.check_notice(third, [only_first])["result"] == "NO_NOTICE"
+
+
+def test_conflicting_or_incomplete_matching_notice_does_not_accuse():
+    ch = N.detect_increases(series(100, 110))[0]
+    n = notice_for(ch, timedelta(hours=48))
+    uncertain = {k: v for k, v in n.items() if k != "effective_at"}
+    assert N.check_notice(ch, [uncertain])["result"] == "INSUFFICIENT"
+    other = dict(n, id="other", effective_at=ch["at"] - timedelta(hours=1))
+    assert N.check_notice(ch, [n, other])["result"] == "INSUFFICIENT"
+    wrong_old = dict(n, old_price=95)
+    assert N.check_notice(ch, [wrong_old])["result"] == "NO_NOTICE"
+    after_start = dict(n, submitted_at=ch["at"] + timedelta(seconds=1))
+    assert N.check_notice(ch, [after_start])["result"] == "NO_NOTICE"
+
+
+def test_commission_drop_and_exact_boundary():
+    increase = {"at": T, "previous_at": T-timedelta(hours=12), "old": 0, "new": 3}
+    n = {"submitted_at": T-timedelta(hours=48), "effective_at": T, "old_rate": 0, "new_rate": 3}
+    assert N.check_commission(increase, [n])["result"] == "OK"
+    assert N.check_commission(dict(increase, old=3, new=2), [])["result"] == "INSUFFICIENT"
+    assert not N.commission_jump(3, 2)
+    rec = N.recommend("NO_NOTICE", {"kind": "COMMISSION"})
+    assert rec["action"] == "review" and rec["text"].startswith("Komissiya")
+
+
+def test_sync_exact_window_duplicate_store_and_disjoint_recurrence():
+    a = [{"store": s, "at": T+timedelta(hours=h), "pct": 9}
+         for s, h in (("a", 0), ("a", 4), ("b", 12), ("c", 24))]
+    assert len(N.detect_sync_increases(a)) == 1
+    assert N.detect_sync_increases(a[:-1]) == []
+    assert N.detect_sync_increases([a[0], a[2], dict(a[3], at=a[3]["at"]+timedelta(seconds=1))]) == []
+    assert len(N.detect_sync_increases(a+[dict(v, at=v["at"]+timedelta(days=3)) for v in a])) == 2
+
+
+def test_mad_requires_four_valid_prices_and_consensus_at_zero():
+    assert N.detect_outliers({"a": 100, "b": 101, "c": 250, "d": 0, "e": float("nan")}) == []
+    assert N.detect_outliers({"a": 100, "b": 100, "c": 100, "d": 149}) == []
+    assert [x["store"] for x in N.detect_outliers({"a": 100, "b": 100, "c": 100, "d": 150})] == ["d"]
