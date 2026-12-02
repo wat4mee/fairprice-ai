@@ -59,3 +59,18 @@ def test_bad_params_do_not_crash():
     assert client.get("/consumer/search", params={"limit": "abc"}).status_code == 422
     assert client.get("/consumer/search", params={"q": "x" * 5000}).json()["items"] == []
     assert client.get("/consumer/products/%00/offers").status_code == 404
+
+
+def test_old_consumer_page_redirects_to_app_when_built():
+    """Eski /consumer/ sahifasi yangi /app/ ga yo'naltiriladi (build bo'lsa); rasmlar va API ishlaydi."""
+    from pathlib import Path
+    from fastapi.testclient import TestClient
+    from backend.app.main import app
+    c = TestClient(app)
+    built = (Path(__file__).resolve().parents[1] / "frontend/consumer-app/dist/index.html").exists()
+    r = c.get("/consumer/", follow_redirects=False)
+    if built:
+        assert r.status_code == 307 and r.headers["location"] == "/app/"
+    else:
+        assert r.status_code == 200
+    assert c.get("/consumer/categories").status_code == 200
