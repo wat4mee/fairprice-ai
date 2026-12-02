@@ -37,8 +37,8 @@ else
   echo "   .env mavjud, o'zgartirilmadi"
 fi
 
-echo "==> 4/5 Yig'ish va ishga tushirish (baza, API, kollektor)"
-$DOCKER compose up -d --build db api collector
+echo "==> 4/5 Yig'ish va ishga tushirish (API; baza va kollektor yo'q — demo sintetik ma'lumotda)"
+$DOCKER compose up -d --build api
 # HTTPS: DOMAIN=fairprice.indiasouthcentral.cloudapp.azure.com bash setup_server.sh
 if [ -n "${DOMAIN:-}" ]; then
   sed -i "s/^DOMAIN=.*/DOMAIN=$DOMAIN/" .env
@@ -52,6 +52,4 @@ $DOCKER compose ps
 curl -s http://localhost:8000/health || echo "API hali ishga tushmadi: sudo docker compose logs api"
 echo
 echo "Tayyor. Foydali buyruqlar (papka: $DIR):"
-echo "  sudo docker compose logs -f collector    # yig'ish jurnali"
-echo "  sudo docker compose --profile bot up -d  # Telegram-botni yoqish (.env da BOT_TOKEN kerak)"
-echo "  sudo docker compose exec db psql -U fairprice -c 'select count(*) from snapshots;'"
+echo "  sudo docker compose logs -f api          # API jurnali"
