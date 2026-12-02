@@ -17,6 +17,11 @@ export default function Compare() {
   const results = selected.data ?? []
   const rows = results.flatMap(r => r.status === 'fulfilled' ? [r.value] : [])
   const missing = results.filter(r => r.status === 'rejected').length
+  // Выбор вариантов загружается раньше карточек: поздние фильтры не сдвигают результат.
+  if (all.loading) return <>
+    <div className="page-heading"><span><Icon name="compare" size={24} /></span><h1>{t('compare.title')}</h1></div>
+    <p className="muted">{t('compare.hint')}</p><State loading error={null} />
+  </>
   return <>
     <div className="page-heading"><span><Icon name="compare" size={24} /></span><h1>{t('compare.title')}</h1></div>
     <p id="compare-hint" className="muted">{t('compare.hint')}</p>
