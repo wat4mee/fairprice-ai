@@ -12,7 +12,7 @@ from typing import Any
 
 from data_gen.generate import build
 
-from .analyze import analyze
+from .analyze_synth import analyze  # eski (setup/foundation) qoidalar: sintetik demo shunga moslangan
 
 # Коды причин, относящиеся к «скидке» (для вердикта по акции)
 FAKE_CODES = {"NO_REAL_DISCOUNT", "PCT_MISMATCH", "OLD_ABOVE_PRE_DISCOUNT_MIN"}
