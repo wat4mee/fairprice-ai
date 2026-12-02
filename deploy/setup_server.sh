@@ -39,6 +39,12 @@ fi
 
 echo "==> 4/5 Yig'ish va ishga tushirish (baza, API, kollektor)"
 $DOCKER compose up -d --build db api collector
+# HTTPS: DOMAIN=fairprice.indiasouthcentral.cloudapp.azure.com bash setup_server.sh
+if [ -n "${DOMAIN:-}" ]; then
+  sed -i "s/^DOMAIN=.*/DOMAIN=$DOMAIN/" .env
+  sed -i "s#^PUBLIC_URL=.*#PUBLIC_URL=https://$DOMAIN#" .env
+  $DOCKER compose --profile https up -d caddy
+fi
 
 echo "==> 5/5 Tekshiruv"
 sleep 10

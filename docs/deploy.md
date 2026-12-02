@@ -12,3 +12,9 @@
 
 Yangilash: `cd ~/fairprice-ai && git pull && sudo docker compose up -d --build db api collector`.
 Baza tashqaridan yopiq (faqat 127.0.0.1). `.env` va `.pem` ni hech qachon commit qilmang.
+
+## HTTPS (kerak: Netlify/https sahifa API'ga murojaat qilishi uchun)
+
+1. Azure'da **fairprice-ip** (Public IP) → **Configuration → DNS name label** ga `fairprice` yozing → Save. Domen: `fairprice.indiasouthcentral.cloudapp.azure.com`.
+2. Serverda: `cd ~/fairprice-ai && git pull && sed -i "s/^DOMAIN=.*/DOMAIN=fairprice.indiasouthcentral.cloudapp.azure.com/" .env && sudo docker compose --profile https up -d caddy` (agar `.env` da DOMAIN qatori yo'q bo'lsa, `echo DOMAIN=... >> .env`).
+3. Tekshiruv: `https://fairprice.indiasouthcentral.cloudapp.azure.com/health`. CORS API'da allow_origins=["*"] — Netlify domeni ishlaydi.

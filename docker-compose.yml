@@ -35,6 +35,20 @@ services:
       db: { condition: service_healthy }
     restart: unless-stopped
 
+  # HTTPS-прокси (Caddy сам получает сертификат Let's Encrypt для DOMAIN из .env).
+  # Нужен, чтобы страница на https (Netlify) могла обращаться к API без mixed-content блокировки.
+  caddy:
+    image: caddy:2
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [api]
+    restart: unless-stopped
+    profiles: ["https"]   # docker compose --profile https up -d
+
   bot:
     build: .
     env_file: .env
@@ -47,3 +61,4 @@ services:
 
 volumes:
   pgdata:
+  caddy_data:
