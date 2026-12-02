@@ -53,13 +53,33 @@ def build_chart(history: list[dict], old_price: int | None) -> dict | None:
     }
 
 
+SEVERITY_ORDER = {"FACT": 0, "SIGNAL": 1, "INFO": 2}
+
+
+def _is_info_reason(reason: dict) -> bool:
+    ev = reason.get("evidence") or {}
+    return reason.get("severity") == "INFO" or ev.get("affects_status") is False
+
+
 def render_html(case: dict, history: list[dict], sha256: str) -> str:
-    reasons = sorted(case.get("reasons") or [], key=lambda r: r.get("severity") != "FACT")  # FAKT сначала
-    installment = next((r["evidence"] for r in reasons if r.get("code") == "INSTALLMENT_MARKUP"), None)
+    reasons = sorted(
+        case.get("reasons") or [],
+        key=lambda r: SEVERITY_ORDER.get(r.get("severity"), 99),
+    )
+    actionable_reasons = [r for r in reasons if not _is_info_reason(r)]
+    info_reasons = [r for r in reasons if _is_info_reason(r)]
+    installment_reason = next((r for r in reasons if r.get("code") == "INSTALLMENT_MARKUP"), None)
+    installment = installment_reason["evidence"] if installment_reason else None
+    installment_is_info = _is_info_reason(installment_reason) if installment_reason else False
+    has_actionable_installment = bool(installment_reason) and not installment_is_info
     return _env.get_template("protocol.html").render(
         case=case,
         reasons=reasons,
+        actionable_reasons=actionable_reasons,
+        info_reasons=info_reasons,
         installment=installment,
+        installment_is_info=installment_is_info,
+        has_actionable_installment=has_actionable_installment,
         chart=build_chart(history, (case.get("prices") or {}).get("old")),
         sha256=sha256,
         generated_at=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"),
