@@ -31,11 +31,17 @@ def _now() -> datetime:
     return datetime.fromisoformat(D()["now"].replace("Z", "+00:00"))
 
 
+def _image(pid: str) -> str:
+    """Фото есть не у всех товаров: нет фото — нейтральная заглушка."""
+    key = D().get("images", {}).get(pid)
+    return f"/consumer/img/{key}.jpg" if key else "/consumer/img/placeholder.svg"
+
+
 def _product(pid: str) -> dict:
     for p in D()["products"]:
         if p[0] == pid:
             return {"id": p[0], "name": p[1], "pack": p[2], "unit": p[3], "qty": p[4], "base_price": p[5],
-                    "category": p[6], "image": f"/consumer/img/{p[0]}.jpg"}
+                    "category": p[6], "image": _image(p[0])}
     raise HTTPException(404, "Tovar topilmadi")
 
 

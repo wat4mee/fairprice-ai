@@ -1,18 +1,23 @@
-"""Генератор демо-набора: 31 день истории (шаг 12 ч), вымышленные магазины, сценарии нарушений.
+"""Генератор демо-набора v3: 420 товаров × 15 вымышленных магазинов, 31 день истории (шаг 12 ч), сценарии нарушений.
 
-Все данные синтетические (source="demo"). Реальные бренды не используются.
+Все данные синтетические (source="demo"). Реальные бренды и магазины не используются.
 Формат снимков совпадает с реальным (seller_id, sku_id, terms, флаги подтверждения),
-поэтому ml.analyze считает их тем же кодом. Запуск: python -m demodata.generate > data.json
+поэтому ml.analyze считает их тем же кодом. Запуск: python -m demodata.generate
+В ответе есть ground_truth — «лист ответов» ТОЛЬКО для оценки качества, детекторам его не передаём.
 """
 from __future__ import annotations
 
 import json
 import random
+import re
 from datetime import datetime, timedelta, timezone
 
 from ml import notices as N
 from ml.analyze import analyze
 from ml.trusted import TERMS_CASH, derive_trusted_fields
+
+from .catalog import build_products, r100 as _r100
+from .stores import STORES as _STORES
 
 SEED = 42
 DEMO_NOW = datetime(2026, 12, 2, 12, 0, tzinfo=timezone.utc)  # «сейчас» внутри демо-набора
@@ -20,44 +25,13 @@ STEP = timedelta(hours=12)
 HISTORY_STEPS = 60                      # 0..59 — история, 60 — текущий снимок (DEMO_NOW)
 T0 = DEMO_NOW - HISTORY_STEPS * STEP    # ровно 30 суток до «сейчас»
 
-STORES = [
-    {"id": "demo_online", "name": "Demo Online", "factor": 0.97},
-    {"id": "demo_market", "name": "Demo Market", "factor": 1.00},
-    {"id": "demo_hyper", "name": "Demo Hyper", "factor": 1.03},
-    {"id": "demo_bozor", "name": "Demo Bozor", "factor": 1.00},
-    {"id": "demo_express", "name": "Demo Express", "factor": 1.06},
-    {"id": "demo_mini", "name": "Demo Mini", "factor": 1.02},
-]
-# (id, название, фасовка, единица, количество в единицах, базовая цена, категория)
-PRODUCTS = [
-    ("yog", "Kungaboqar yog'i", "5 L", "L", 5, 68000, "Yog'"),
-    ("un", "Un, oliy nav", "2 kg", "kg", 2, 17000, "Un va yorma"),
-    ("shakar", "Shakar", "1 kg", "kg", 1, 12600, "Shakar"),
-    ("guruch", "Guruch", "1 kg", "kg", 1, 18400, "Un va yorma"),
-    ("sut", "Sut 2.5%", "1 L", "L", 1, 10200, "Sut mahsulotlari"),
-    ("non", "Non", "1 dona", "dona", 1, 4800, "Non"),
-    ("tuxum", "Tuxum", "10 dona", "dona", 10, 16500, "Tuxum"),
-    ("makaron", "Makaron", "500 g", "kg", 0.5, 6800, "Un va yorma"),
-    ("choy", "Qora choy", "100 g", "kg", 0.1, 14500, "Choy"),
-    ("kartoshka", "Kartoshka", "1 kg", "kg", 1, 7200, "Sabzavot"),
-]
-MINI_SELLS = {"yog", "un", "shakar", "guruch", "sut", "choy"}
+# сколько предложений в каждом сценарии
+N_FAKE, N_HONEST, N_NOTICE_OK, N_TOO_LATE, N_NO_NOTICE, N_SYNC, N_OUTLIER, N_PENDING = 24, 40, 30, 15, 20, 8, 20, 4
 
-# Шаги цены: (product, store) -> [(индекс снимка, множитель)]
-STEPS = {
-    ("yog", "demo_bozor"): [(50, 1.25)],        # сценарий 1: рост за 5 дней до «скидки»
-    ("un", "demo_express"): [(56, 1.09)],       # сценарий 2: рост без уведомления
-    ("guruch", "demo_online"): [(50, 1.06)],    # сценарий 3: уведомление вовремя
-    ("sut", "demo_hyper"): [(56, 1.07)],        # сценарий 4: уведомление поздно
-    ("shakar", "demo_online"): [(58, 1.08)],    # сценарий 5: синхронный рост трёх сетей
-    ("shakar", "demo_market"): [(58, 1.09)],
-    ("shakar", "demo_hyper"): [(59, 1.10)],
-}
-CONST = {("choy", "demo_mini"): 2.2}            # сценарий 6: выброс цены
-
-
-def _r100(x: float) -> int:
-    return int(round(x / 100.0)) * 100
+_PACK = re.compile(r"^(\d+(?:[.,]\d+)?)\s*(kg|g|l|ml|dona)$")
+# для каких товаров есть фото (frontend/consumer/img/<ключ>.jpg)
+_IMAGES = {"kungaboqar yog'i": "yog", "guruch": "guruch", "shakar": "shakar", "tuxum": "tuxum",
+           "makaron": "makaron", "qora choy": "choy", "sut": "sut", "un": "un"}
 
 
 def _ts(i: int) -> datetime:
@@ -68,26 +42,42 @@ def _iso(dt: datetime) -> str:
     return dt.isoformat().replace("+00:00", "Z")
 
 
-def _series(pid: str, sid: str, base: int, factor: float) -> list[int]:
+def _unit_qty(pack: str) -> tuple[str, float]:
+    """'5 kg' -> ('kg', 5), '500 g' -> ('kg', 0.5), прочее -> ('dona', 1)."""
+    m = _PACK.match(pack.strip())
+    if not m:
+        return "dona", 1
+    q, u = float(m.group(1).replace(",", ".")), m.group(2)
+    return {"kg": ("kg", q), "g": ("kg", q / 1000), "l": ("L", q), "ml": ("L", q / 1000), "dona": ("dona", q)}[u]
+
+
+def _image_key(name: str) -> str | None:
+    low = name.lower()
+    for needle, key in _IMAGES.items():
+        if low.endswith(" " + needle):
+            return key
+    return None
+
+
+def _series(pid: str, sid: str, base: int, factor: float, steps: list, const: float) -> list[int]:
     rng = random.Random(f"{SEED}:{pid}:{sid}")
-    const = CONST.get((pid, sid), 1.0)
     out = []
     for i in range(HISTORY_STEPS + 1):
         level = 1.0
-        for at, mult in STEPS.get((pid, sid), []):
+        for at, mult in steps:
             if i >= at:
                 level *= mult
         out.append(_r100(base * factor * const * level * (1 + rng.uniform(-0.004, 0.004))))
     return out
 
 
-def _offer(pid: str, sid: str, base: int, factor: float) -> dict:
-    prices = _series(pid, sid, base, factor)
+def _offer(pid: str, sid: str, base: int, factor: float, plan: dict) -> dict:
+    prices = _series(pid, sid, base, factor, plan.get("steps", []), plan.get("const", 1.0))
     old_price = None
-    if (pid, sid) == ("yog", "demo_bozor"):          # фейковая скидка: «старая» цена = раздутая
+    if plan.get("fake"):                              # фейковая скидка: «старая» цена = раздутая
         pre = _r100(base * factor)
         old_price, prices[-1] = prices[HISTORY_STEPS - 1], _r100(pre * 1.05)
-    elif (pid, sid) == ("tuxum", "demo_market"):     # честная скидка: старая = минимум за 30 дней
+    elif plan.get("honest"):                          # честная скидка: старая = минимум за 30 дней
         old_price = min(prices[:HISTORY_STEPS])
         prices[-1] = _r100(old_price * 0.9)
     seller, sku = f"demo:{sid}", f"demo:{pid}"
@@ -131,48 +121,129 @@ def _match_notice(change: dict, notices: list[dict], *, commission: bool = False
     return matched
 
 
-def build() -> dict:
-    stores = {s["id"]: s for s in STORES}
-    products = {p[0]: p for p in PRODUCTS}
-    offers: dict[str, dict] = {}
-    for pid, name, pack, unit, qty, base, cat in PRODUCTS:
-        for s in STORES:
-            if s["id"] == "demo_mini" and pid not in MINI_SELLS:
+def _catalog() -> tuple[list[tuple], dict[str, str], dict[str, list[str]], list[dict]]:
+    """Товары (кортежи как раньше), фото, у кого что продаётся, магазины."""
+    raw = build_products(random.Random(f"{SEED}:catalog"))
+    rng = random.Random(f"{SEED}:listing")
+    products, images, listing = [], {}, {}
+    for p in raw:
+        name, _, pack = p["title"].rpartition(", ")
+        unit, qty = _unit_qty(pack)
+        products.append((p["id"], name, pack, unit, qty, p["ref_price"], p["subcategory"]))
+        if (key := _image_key(name)):
+            images[p["id"]] = key
+        eligible = [s["id"] for s in _STORES if p["category"] in s["sells"]]
+        listing[p["id"]] = sorted(rng.sample(eligible, rng.randint(3, min(10, len(eligible)))))
+    stores = [{"id": s["id"], "name": s["name"], "factor": s["price_level"], "type": s["type"], "city": s["city"]}
+              for s in _STORES]
+    return products, images, listing, stores
+
+
+def _plan(listing: dict[str, list[str]]) -> tuple[dict, dict]:
+    """Какой сценарий достаётся какому предложению. Один сценарий — один товар (без случайных совпадений)."""
+    rng = random.Random(f"{SEED}:plan")
+    order = sorted(listing)
+    rng.shuffle(order)
+    used: set[str] = set()
+
+    def pick(n: int, min_offers: int = 3) -> list[str]:
+        out = []
+        for pid in order:
+            if pid in used or len(listing[pid]) < min_offers:
                 continue
-            o = _offer(pid, s["id"], base, s["factor"])
-            o.update(product_id=pid, store_id=s["id"])
-            offers[f"{pid}|{s['id']}"] = o
+            used.add(pid)
+            out.append(pid)
+            if len(out) == n:
+                break
+        return out
+
+    plan: dict[tuple[str, str], dict] = {}
+    meta: dict[str, list] = {"fake": [], "honest": [], "notice_ok": [], "too_late": [], "no_notice": [],
+                             "sync": [], "outlier": [], "pending": []}
+
+    def one(pid):
+        return rng.choice(listing[pid])
+
+    for pid in pick(N_FAKE):
+        sid = one(pid)
+        plan[(pid, sid)] = {"fake": True, "steps": [(50, rng.uniform(1.25, 1.40))]}
+        meta["fake"].append((pid, sid))
+    for pid in pick(N_HONEST):
+        sid = one(pid)
+        plan[(pid, sid)] = {"honest": True}
+        meta["honest"].append((pid, sid))
+    for name, n, lo, hi, mlo, mhi in (("notice_ok", N_NOTICE_OK, 42, 58, 1.06, 1.09),
+                                      ("too_late", N_TOO_LATE, 50, 58, 1.06, 1.09),
+                                      ("no_notice", N_NO_NOTICE, 45, 59, 1.07, 1.12)):
+        for pid in pick(n):
+            sid, s = one(pid), rng.randint(lo, hi)
+            lead = {"notice_ok": rng.choice([48, 60]), "too_late": rng.choice([12, 24, 36])}.get(name)
+            plan[(pid, sid)] = {"steps": [(s, rng.uniform(mlo, mhi))], "notice_step": s, "lead": lead}
+            meta[name].append((pid, sid))
+    for pid in pick(N_SYNC, min_offers=4):
+        s = rng.randint(50, 58)
+        for sid, at in zip(rng.sample(listing[pid], 3), (s, s, s + 1)):
+            plan[(pid, sid)] = {"steps": [(at, rng.uniform(1.07, 1.10))]}
+            meta["sync"].append((pid, sid))
+    for pid in pick(N_OUTLIER, min_offers=5):
+        sid = one(pid)
+        plan[(pid, sid)] = {"const": rng.uniform(1.7, 2.1)}
+        meta["outlier"].append((pid, sid))
+    for pid in pick(N_PENDING):
+        sid = one(pid)
+        plan[(pid, sid)] = {"pending": rng.choice([(17, 31), (5, 43)])}
+        meta["pending"].append((pid, sid))
+    return plan, meta
+
+
+def build() -> dict:
+    products_list, images, listing, store_list = _catalog()
+    stores = {s["id"]: s for s in store_list}
+    products = {p[0]: p for p in products_list}
+    plan, meta = _plan(listing)
+
+    offers: dict[str, dict] = {}
+    for pid, name, pack, unit, qty, base, cat in products_list:
+        for sid in listing[pid]:
+            o = _offer(pid, sid, base, stores[sid]["factor"], plan.get((pid, sid), {}))
+            o.update(product_id=pid, store_id=sid)
+            offers[f"{pid}|{sid}"] = o
 
     notices: list[dict] = []
 
     def add(**kw):
         notices.append(_notice(f"n_{len(notices) + 1}", **kw))
 
-    P = lambda pid: products[pid]  # noqa: E731
-    add(kind="PRICE", store=stores["demo_online"], product=P("guruch"),
-        old=offers["guruch|demo_online"]["prices"][49], new=offers["guruch|demo_online"]["prices"][50],
-        reason="Yetkazib beruvchi narxi oshdi", submitted=_ts(46), effective=_ts(50), status="PENDING", unit="so'm")
-    add(kind="PRICE", store=stores["demo_hyper"], product=P("sut"),
-        old=offers["sut|demo_hyper"]["prices"][55], new=offers["sut|demo_hyper"]["prices"][56],
-        reason="Xom ashyo qimmatlashdi", submitted=_ts(54), effective=_ts(56), status="PENDING", unit="so'm")
     cur = lambda pid, sid: offers[f"{pid}|{sid}"]["prices"][-1]  # noqa: E731
-    add(kind="PRICE", store=stores["demo_bozor"], product=P("yog"), old=cur("yog", "demo_bozor"),
-        new=_r100(cur("yog", "demo_bozor") * 1.08), reason="Yetkazib beruvchi narxi oshdi",
-        submitted=DEMO_NOW - timedelta(hours=17), effective=DEMO_NOW + timedelta(hours=31), status="PENDING", unit="so'm")
-    add(kind="PRICE", store=stores["demo_hyper"], product=P("tuxum"), old=cur("tuxum", "demo_hyper"),
-        new=_r100(cur("tuxum", "demo_hyper") * 1.06), reason="Mavsumiy talab",
-        submitted=DEMO_NOW - timedelta(hours=5), effective=DEMO_NOW + timedelta(hours=43), status="PENDING", unit="so'm")
-    # Комиссия маркетплейсов
-    mp = {"id": "demo_marketplace", "name": "Demo Marketplace"}
-    mall = {"id": "demo_mall", "name": "Demo Mall"}
-    add(kind="COMMISSION", store=mp, product=None, old=10.0, new=11.0, reason="Logistika xarajatlari",
-        submitted=_ts(30), effective=_ts(40), status="PENDING", unit="%")
-    add(kind="COMMISSION", store=mp, product=None, old=11.0, new=14.0, reason="Platforma xizmatlari kengaytirildi",
-        submitted=DEMO_NOW - timedelta(hours=1), effective=DEMO_NOW + timedelta(hours=47), status="PENDING", unit="%")
+    for (pid, sid), p in plan.items():
+        if p.get("lead"):                                                    # уведомление к росту цены
+            s, prices = p["notice_step"], offers[f"{pid}|{sid}"]["prices"]
+            add(kind="PRICE", store=stores[sid], product=products[pid], old=prices[s - 1], new=prices[s],
+                reason="Yetkazib beruvchi narxi oshdi", submitted=_ts(s) - timedelta(hours=p["lead"]),
+                effective=_ts(s), status="PENDING", unit="so'm")
+    for (pid, sid), p in plan.items():
+        if p.get("pending"):                                                 # будущее повышение
+            ago, ahead = p["pending"]
+            add(kind="PRICE", store=stores[sid], product=products[pid], old=cur(pid, sid),
+                new=_r100(cur(pid, sid) * 1.08), reason="Mavsumiy talab",
+                submitted=DEMO_NOW - timedelta(hours=ago), effective=DEMO_NOW + timedelta(hours=ahead),
+                status="PENDING", unit="so'm")
+
+    # Комиссия маркетплейсов (первые четыре магазина — маркетплейсы)
+    marketplaces = [{"id": s["id"], "name": s["name"]} for s in _STORES if s["type"] == "marketplace"]
+    m1, m2, m3, m4 = marketplaces
     commission_history = {
-        "demo_marketplace": [{"at": _iso(T0), "rate": 10.0}, {"at": _iso(_ts(40)), "rate": 11.0}],
-        "demo_mall": [{"at": _iso(T0), "rate": 8.0}, {"at": _iso(_ts(54)), "rate": 11.0}],
+        m1["id"]: [{"at": _iso(T0), "rate": 10.0}, {"at": _iso(_ts(40)), "rate": 11.0}],   # с уведомлением вовремя
+        m2["id"]: [{"at": _iso(T0), "rate": 8.0}, {"at": _iso(_ts(54)), "rate": 11.0}],    # без уведомления
+        m3["id"]: [{"at": _iso(T0), "rate": 9.0}, {"at": _iso(_ts(50)), "rate": 12.0}],    # уведомление поздно
+        m4["id"]: [{"at": _iso(T0), "rate": 12.0}],
     }
+    add(kind="COMMISSION", store=m1, product=None, old=10.0, new=11.0, reason="Logistika xarajatlari",
+        submitted=_ts(30), effective=_ts(40), status="PENDING", unit="%")
+    add(kind="COMMISSION", store=m3, product=None, old=9.0, new=12.0, reason="Platforma xizmatlari kengaytirildi",
+        submitted=_ts(48), effective=_ts(50), status="PENDING", unit="%")
+    add(kind="COMMISSION", store=m1, product=None, old=11.0, new=14.0, reason="Platforma xizmatlari kengaytirildi",
+        submitted=DEMO_NOW - timedelta(hours=1), effective=DEMO_NOW + timedelta(hours=47), status="PENDING", unit="%")
 
     violations: list[dict] = []
 
@@ -183,11 +254,16 @@ def build() -> dict:
                            "summary_uz": text, "evidence": evidence,
                            "recommendation": N.recommend(rec_kind, rec_detail), "source": "demo"})
 
+    notices_by_offer: dict[tuple, list[dict]] = {}
+    for n in notices:
+        if n["kind"] == "PRICE":
+            notices_by_offer.setdefault((n["product_id"], n["store_id"]), []).append(n)
+
     inc_by_product: dict[str, list[dict]] = {}
     for key, o in offers.items():
         pid, sid = key.split("|")
         series = [{"ts": _ts(i), "price": p} for i, p in enumerate(o["prices"])]
-        mine = [n for n in notices if n["kind"] == "PRICE" and n["product_id"] == pid and n["store_id"] == sid]
+        mine = notices_by_offer.get((pid, sid), [])
         for inc in N.detect_increases(series):
             inc_by_product.setdefault(pid, []).append({"store": sid, "at": inc["at"], "pct": inc["pct"]})
             res = _match_notice(inc, mine)
@@ -196,8 +272,7 @@ def build() -> dict:
                   "observed_at": _iso(inc["at"]), "previous_observed_at": _iso(inc["previous_at"]),
                   "rule_basis": "PROPOSED_48H"}
             if res["result"] == "NO_NOTICE":
-                viol("NO_NOTICE_INCREASE", "FACT", sid, pid, label + ", mos xabarnoma topilmadi.",
-                     ev, "NO_NOTICE")
+                viol("NO_NOTICE_INCREASE", "FACT", sid, pid, label + ", mos xabarnoma topilmadi.", ev, "NO_NOTICE")
             elif res["result"] == "TOO_LATE":
                 n = res["notice"]
                 viol("NOTICE_TOO_LATE", "FACT", sid, pid,
@@ -228,10 +303,9 @@ def build() -> dict:
             ch = {"at": b["at"], "previous_at": a["at"], "old": a["rate"], "new": b["rate"]}
             mine = [n for n in notices if n["kind"] == "COMMISSION" and n["store_id"] == sid]
             res = _match_notice(ch, mine, commission=True)
-            name = "Demo Marketplace" if sid == "demo_marketplace" else "Demo Mall"
             if res["result"] == "NO_NOTICE":
                 viol("NO_NOTICE_COMMISSION", "FACT", sid, None,
-                     f"{name}: komissiya {a['rate']}% dan {b['rate']}% ga oshgan, mos xabarnoma topilmadi.",
+                     f"{stores[sid]['name']}: komissiya {a['rate']}% dan {b['rate']}% ga oshgan, mos xabarnoma topilmadi.",
                      {"old": a["rate"], "new": b["rate"], "at": b["at"],
                       "previous_observed_at": a["at"], "rule_basis": "PROPOSED_48H"},
                      "NO_NOTICE", {"kind": "COMMISSION"})
@@ -250,10 +324,24 @@ def build() -> dict:
     clean = total - len({(k.split("|")[0], k.split("|")[1]) for k in offers} & flagged)
     index = {"score": round(100 * clean / total, 1), "offers": total, "clean_offers": clean,
              "formula": "100 × (buzilishsiz takliflar) / (barcha takliflar). Demo ma'lumot bo'yicha."}
-    return {"source": "demo", "now": _iso(DEMO_NOW), "history_days": 30, "stores": STORES,
-            "marketplaces": [mp, mall], "products": PRODUCTS, "offers": offers, "notices": notices,
-            "violations": violations, "commission_history": commission_history, "index": index}
+
+    # kinds=[] — честные предложения (скидка по правилу, уведомление вовремя): нарушений быть не должно
+    truth_kind = {"fake": ["FAKE_DISCOUNT", "NO_NOTICE_INCREASE"], "no_notice": ["NO_NOTICE_INCREASE"],
+                  "too_late": ["NOTICE_TOO_LATE"], "sync": ["NO_NOTICE_INCREASE", "SYNC_INCREASE"],
+                  "outlier": ["PRICE_ANOMALY"], "honest": [], "notice_ok": [], "pending": []}
+    ground_truth = [{"product_id": pid, "store_id": sid, "scenario": sc, "kinds": kinds}
+                    for sc, kinds in truth_kind.items() for pid, sid in meta[sc]]
+    ground_truth.append({"product_id": None, "store_id": m2["id"], "scenario": "commission_no_notice",
+                         "kinds": ["NO_NOTICE_COMMISSION"]})
+    return {"source": "demo", "now": _iso(DEMO_NOW), "history_days": 30, "stores": store_list,
+            "marketplaces": marketplaces, "products": products_list, "images": images, "offers": offers,
+            "notices": notices, "violations": violations, "commission_history": commission_history,
+            "index": index, "ground_truth": ground_truth}
 
 
 if __name__ == "__main__":
-    print(json.dumps(build(), ensure_ascii=False, default=str)[:2000])
+    d = build()
+    from collections import Counter
+    print(json.dumps({"products": len(d["products"]), "stores": len(d["stores"]), "offers": len(d["offers"]),
+                      "notices": len(d["notices"]), "violations": dict(Counter(v["kind"] for v in d["violations"])),
+                      "index": d["index"]["score"]}, ensure_ascii=False, indent=1))
