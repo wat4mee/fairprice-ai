@@ -67,6 +67,8 @@ async def collect_product(url: str, headless: bool | None = None) -> dict:
     pid, sku = parse_product_url(url)
     if pid and "/uz/" not in url:
         url = f"https://uzum.uz/uz/product/p-{pid}" + (f"?skuId={sku}" if sku else "")
+    if headless is None:  # COLLECTOR_HEADLESS=0 — видимое окно: Uzum иногда не рисует товар в headless
+        headless = os.getenv("COLLECTOR_HEADLESS", "1") == "1"
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=headless)
         page = await browser.new_page(user_agent=UA, locale="uz-UZ")
