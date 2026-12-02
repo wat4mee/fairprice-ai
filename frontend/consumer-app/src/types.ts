@@ -37,3 +37,24 @@ export interface Deal {
   price: number; old_price: number; discount_pct: number
 }
 export interface DealsResp { note: string; total: number; items: Deal[] }
+
+export type Sources = Record<Lang, 'gemini' | 'template'>
+export interface Drivers {
+  offer_id: string; status: 'unknown' | 'observed'; change_pct: number | null; unexplained_pct: number
+  old_price: number | null; new_price: number | null; observed_at: string | null
+  factors: { code: string; share_pct: number; evidence: Record<string, unknown> }[]
+  text: I18n; sources: Sources
+}
+export type Section = 'price_index' | 'store_risk' | 'kinds' | 'trend' | 'commissions'
+export interface MatchMetrics { method: string; status: string; precision: number | null; recall: number | null; f1: number | null; coverage: number | null }
+export interface InsightsData {
+  source: 'demo'; history_days: number
+  price_index: { category: string; type: string; index: number; offers: number }[]
+  store_risk: { store_id: string; name: string; signals: number; offers: number; share_pct: number; rank: number }[]
+  kinds: { code: string; count: number }[]
+  trend: { date: string; food: number; electronics: number; medicine: number }[]
+  commissions: { name: string; history: { at: string; rate: number }[] }[]
+  narratives: Record<Section, { text: I18n; sources: Sources }>
+  drivers_summary: { observed: number; without_rise: number; counts: Record<string, number>; examples: { offer_id: string; change_pct: number; product: I18n; pack: I18n; store: string }[] }
+  matching?: { examples: number; groups: number; metrics: MatchMetrics[] }
+}

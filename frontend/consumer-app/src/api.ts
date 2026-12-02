@@ -99,3 +99,17 @@ export async function getDeals(category = '', limit = 8): Promise<DealsResp> {
   if (category) p.set('category', category)
   return get(`/consumer/deals?${p}`)
 }
+
+export async function getInsights(): Promise<import('./types').InsightsData> {
+  return USE_MOCKS ? mock('consumer_insights') : get('/consumer/insights')
+}
+
+export async function getDrivers(product: string, store: string): Promise<import('./types').Drivers> {
+  if (USE_MOCKS) {
+    const rows = await mock<Record<string, import('./types').Drivers>>('consumer_drivers')
+    const row = rows[`${product}|${store}`]
+    if (!row) throw new ApiError(404, 'API 404')
+    return row
+  }
+  return get(`/consumer/products/${encodeURIComponent(product)}/drivers?${new URLSearchParams({ store })}`)
+}

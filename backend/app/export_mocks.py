@@ -19,6 +19,9 @@ OUT = Path(__file__).resolve().parent.parent / "mocks" / "synthetic"
 
 def main() -> None:
     files = {
+        "consumer_insights.json": consumer.market_insights(),
+        "consumer_drivers.json": {key: consumer.product_drivers(HERO_ID, key.split("|")[1])
+                                  for key in consumer.D()["offers"] if key.startswith(HERO_ID + "|")},
         "consumer_categories.json": consumer.categories(),
         "consumer_search.json": consumer.search(q="", limit=40),
         "consumer_family.json": consumer.family(HERO_ID),

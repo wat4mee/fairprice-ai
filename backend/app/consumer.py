@@ -283,3 +283,24 @@ def deals(category: str | None = None, limit: int = 20) -> dict[str, Any]:
                       "discount_pct": round((o["old_price"] - price) / o["old_price"] * 100)})
     items.sort(key=lambda x: (-x["discount_pct"], x["offer_id"]))
     return {"note": SYNTHETIC_NOTE, "total": len(items), "items": items[:_limit(limit)]}
+
+
+@router.get("/insights")
+def market_insights() -> dict:
+    from ml.insights import public_insights
+    return public_insights()
+
+
+@router.get("/products/{product_id}/drivers")
+def product_drivers(product_id: str, store: str | None = None) -> dict:
+    from ml.drivers import describe, unknown
+    from ml.insights import snapshot
+    if product_id not in _ix()["products"]:
+        raise HTTPException(404, "Tovar topilmadi")
+    if store is None:
+        store = min(_ix()["by_product"][product_id], key=lambda sid: (_current(product_id, sid), _ix()["stores"][sid]["name"]))
+    key = f"{product_id}|{store}"
+    if key not in D()["offers"]:
+        raise HTTPException(404, "Taklif topilmadi")
+    row = snapshot()["drivers"].get(key) or describe(unknown(key))
+    return {"source": "demo", "note": SYNTHETIC_NOTE, **{k: v for k, v in row.items() if k != "hash"}}

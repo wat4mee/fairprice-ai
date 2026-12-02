@@ -127,3 +127,9 @@ Har javobda `"note": "DEMO MA'LUMOT — sintetik"` bor, UI'da doim ko'rsatilsin.
 `explain: {uz, ru, en}` bor. Matn shu buzilish dalilining joriy xeshiga tegishli.
 Model ishlamasa tekshirilgan shablon ko‘rsatiladi. PDF’dagi «Tizim tushuntirishi (AI)»
 bo‘limi faqat haqiqiy, joriy Gemini keshi mavjud bo‘lganda chiqadi. Asosiy manba dalillar jadvali.
+
+### Bozor tahlili va narx omillari
+
+- `GET /consumer/insights` sintetik kuzatuvlardan hisoblangan `price_index, store_risk, kinds, trend, commissions, narratives, drivers_summary, matching` maydonlarini beradi. Indeks har bir qadoqning do‘kon narxini o‘sha qadoqning bozor medianasiga nisbatan hisoblaydi (mediana = 100). Dinamika doimiy takliflar savatidagi boshlang‘ich narxga nisbatan o‘rtacha foiz o‘zgarishidir. Xavf reytingi signal sonining taklif soniga nisbati bo‘yicha. Sinxron signal har ishtirokchiga bir marta, komissiya signali o‘z platformasiga yoziladi.
+- `GET /consumer/products/{id}/drivers?store={id}` aniq qadoq va do‘kon uchun vaqt qatoridagi **eng katta kuzatilgan ketma-ket o‘sish**ni beradi (teng bo‘lsa oxirgisi). Do‘kon berilmasa eng arzon taklif olinadi. Noma’lum qadoq yoki taklif — 404. Javobda `offer_id, status, observed_at, old_price, new_price, change_pct, factors[{code,share_pct,evidence}], unexplained_pct, text, sources` bor. `status=unknown` o‘sish kuzatilmaganini yoki ma’lumot yetishmasligini bildiradi.
+- Ulushlar — o‘sishga mos kelgan kuzatuvlarning hisobiy taqsimoti. Komissiya uchun sotuvchining sof tushumi o‘zgarmagan ssenariy olinadi. Sinxron va kategoriya qismlarida avval hisoblangan o‘sish takror hisoblanmaydi. Do‘konga xos qism boshqa taqqoslanuvchi do‘konlardagi eng katta o‘sishdan ortgan qismdir. Qoldiq ochiq beriladi. Qoldiq ko‘rsatkichi, muddatli to‘lov va aksiya oldi belgilariga pul ta’siri tasdiqlanmagani uchun ulush ajratilmaydi.

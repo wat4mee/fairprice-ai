@@ -6,7 +6,10 @@ import Compare from './pages/Compare'
 import { DEMO_ID } from './format'
 import { useI18n } from './i18n'
 import { ErrorBoundary, LangSwitch } from './components/ui'
-import { useEffect } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
+import { State } from './components/ui'
+
+const Insights = lazy(() => import('./pages/Insights'))
 
 function ScrollTop() {
   const { pathname } = useLocation()
@@ -27,6 +30,7 @@ export default function App() {
         <div className="wrap bar">
           <Link to="/" className="logo">FairPrice</Link>
           <nav aria-label={t('nav.main')}>
+            <Link to="/insights" aria-current={pathname === '/insights' ? 'page' : undefined}>{t('ins.title')}</Link>
             <Link to="/compare" aria-current={pathname === '/compare' ? 'page' : undefined}>{t('nav.compare')}</Link>
             <Link to={`/product/${DEMO_ID}`} className="accent">{t('nav.demo')}</Link>
             <LangSwitch />
@@ -39,6 +43,7 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/search" element={<Results />} />
             <Route path="/product/:id" element={<ProductPage />} />
+            <Route path="/insights" element={<Suspense fallback={<State loading error={null} />}><Insights /></Suspense>} />
             <Route path="/compare" element={<Compare />} />
             <Route path="*" element={<div className="state"><p>{t('page.notfound')}</p><Link className="btn" to="/">{t('page.home')}</Link></div>} />
           </Routes>

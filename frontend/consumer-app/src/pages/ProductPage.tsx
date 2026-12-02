@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import { getFamily, getHistory, getOffers } from '../api'
 import { useI18n } from '../i18n'
 import { State, Thumb, VerdictBadge, useAsync, moveTab } from '../components/ui'
+import DriversPanel from '../components/DriversPanel'
+import { useSearchParams } from 'react-router-dom'
 import type { Offer } from '../types'
 
 // Графики грузим лениво — Recharts тяжёлый
@@ -47,6 +49,7 @@ function OfferRow({ o, sel, onSel }: { o: Offer; sel: boolean; onSel: () => void
 export default function ProductPage() {
   const { t, tr, money, unit } = useI18n()
   const { id = '' } = useParams()
+  const [query] = useSearchParams()
   const fam = useAsync(() => getFamily(id), [id])
   const [pick, setPick] = useState<string | null>(null)
   const [selOffer, setSelOffer] = useState<string | null>(null)
@@ -66,7 +69,8 @@ export default function ProductPage() {
   const list = offers.data?.offers ?? []
   const best = list[0]
   const pack = offers.data ? tr(offers.data.product.pack) : ''
-  const series = hist.data?.series.find((s) => s.offer_id === (selOffer ?? best?.offer_id))
+  const selected = list.find(o => o.offer_id === selOffer) ?? list.find(o => o.store.id === query.get('store')) ?? best
+  const series = hist.data?.series.find(s => s.offer_id === selected?.offer_id)
 
   return (
     <>
@@ -108,9 +112,10 @@ export default function ProductPage() {
 
       {list.length > 0 && <h2>{t('product.stores', { n: list.length })}</h2>}
       <ul className="offers">
-        {list.map((o) => <OfferRow key={o.offer_id} o={o} sel={o.offer_id === (selOffer ?? best?.offer_id)} onSel={() => setSelOffer(o.offer_id)} />)}
+        {list.map((o) => <OfferRow key={o.offer_id} o={o} sel={o.offer_id === selected?.offer_id} onSel={() => setSelOffer(o.offer_id)} />)}
       </ul>
 
+      {selected && !offers.loading && <DriversPanel key={selected.offer_id} product={pid} store={selected.store} />}
       <h2>{t('product.history')}</h2>
       <p className="muted">{t('product.history.hint')}</p>
       <State loading={hist.loading} error={hist.error} onRetry={hist.reload} />
