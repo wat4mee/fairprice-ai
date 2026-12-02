@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getFamily, getHistory, getOffers } from '../api'
 import { useI18n } from '../i18n'
-import { State, Thumb, VerdictBadge, useAsync } from '../components/ui'
+import { State, Thumb, VerdictBadge, useAsync, moveTab } from '../components/ui'
 import type { Offer } from '../types'
 
 // Графики грузим лениво — Recharts тяжёлый
@@ -82,7 +82,7 @@ export default function ProductPage() {
           <small className="lbl">{t('product.pack')}</small>
           <div className="seg wide" role="tablist" aria-label={t('product.pack')}>
             {variants.map((v) => (
-              <button key={v.id} role="tab" aria-selected={v.id === pid} className={v.id === pid ? 'on' : ''} onClick={() => setPick(v.id)}>
+              <button key={v.id} role="tab" id={`pack-${v.id}`} aria-controls="pack-panel" tabIndex={v.id === pid ? 0 : -1} onKeyDown={moveTab} aria-selected={v.id === pid} className={v.id === pid ? 'on' : ''} onClick={() => setPick(v.id)}>
                 {tr(v.pack)}<small> · {money(v.min_price)}</small>
               </button>
             ))}
@@ -90,6 +90,7 @@ export default function ProductPage() {
         </div>
       )}
 
+      <div id="pack-panel" role={variants.length > 1 ? 'tabpanel' : undefined} aria-labelledby={variants.length > 1 ? `pack-${pid}` : undefined}>
       <State loading={offers.loading} error={offers.error} onRetry={offers.reload} />
       {best && (
         <section className="best" aria-label={t('product.cheapest')}>
@@ -117,6 +118,7 @@ export default function ProductPage() {
           <Suspense fallback={<State loading error={null} />}><PriceChart s={series} /></Suspense>
         </>
       )}
+      </div>
     </>
   )
 }

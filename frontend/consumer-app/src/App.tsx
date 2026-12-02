@@ -20,19 +20,20 @@ export default function App() {
   return (
     <>
       <ScrollTop />
+      <a href="#content" className="skip">{t('nav.skip')}</a>
       {/* Полоса на каждой странице: данные синтетические */}
       <div className="demo-banner"><i className="dot" aria-hidden />{t('demo.banner')}</div>
       <header className="top">
         <div className="wrap bar">
           <Link to="/" className="logo">FairPrice</Link>
-          <nav aria-label="Main">
+          <nav aria-label={t('nav.main')}>
             <Link to="/compare" aria-current={pathname === '/compare' ? 'page' : undefined}>{t('nav.compare')}</Link>
             <Link to={`/product/${DEMO_ID}`} className="accent">{t('nav.demo')}</Link>
             <LangSwitch />
           </nav>
         </div>
       </header>
-      <main className="wrap">
+      <main key={pathname} className="wrap" id="content" tabIndex={-1}>
         <ErrorBoundary key={pathname}>
           <Routes>
             <Route path="/" element={<Home />} />

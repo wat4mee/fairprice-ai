@@ -32,9 +32,16 @@ async function get<T>(path: string, retries = 1): Promise<T> {
 }
 
 // Моки: файлы из backend/mocks/synthetic (формат тот же, что у API)
+const mocks = import.meta.glob('../../../backend/mocks/synthetic/consumer_*.json', { import: 'default' })
+
 async function mock<T>(name: string): Promise<T> {
-  const m = await import(`@mocks/${name}.json`)
-  return m.default as T
+  return await mocks[`../../../backend/mocks/synthetic/${name}.json`]() as T
+}
+
+export async function getStoreCount(): Promise<number> {
+  if (USE_MOCKS) return (await import('./mock-store-ids.json')).default.length
+  const meta = await get<{ stores: { id: string }[] }>('/demo/meta')
+  return meta.stores.length
 }
 
 export async function getCategories(): Promise<Category[]> {
