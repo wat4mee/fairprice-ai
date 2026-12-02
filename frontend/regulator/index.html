@@ -76,7 +76,7 @@ function selN(id){const x=window._n.find(y=>y.id===id)||{};state.sel="n"+id;load
 function selV(id){const x=window._v.find(y=>y.id===id);state.sel="v"+id;load();
   const ev=Object.entries(x.evidence).filter(([k,v])=>EVL[k]&&v!=null&&typeof v!=="object").map(([k,v])=>`<div>${esc(EVL[k])}</div><div>${esc(typeof v==="number"?fmt(v):v)}</div>`).join("")+(x.evidence.stores?`<div>Do'konlar</div><div>${esc(x.evidence.stores.join(", "))}</div>`:"");
   document.getElementById("detail").innerHTML=`<h2>${VK[x.kind]||x.kind} <span class="tag ${cls(x.severity)}">${x.severity}</span></h2><div>${esc(x.summary_uz)}</div>
-  <div class="kv" style="margin-top:10px">${ev}</div>${recBox(x.recommendation)}<div class="noprint"><button onclick="window.print()">Bayonnoma (chop etish)</button></div>`}
+  <div class="kv" style="margin-top:10px">${ev}</div>${recBox(x.recommendation)}<div class="noprint"><button class="p" onclick="window.open('/demo/violations/'+'${x.id}'+'/protocol.pdf','_blank')">PDF bayonnoma</button></div>`}
 async function rv(id,decision){await j(`/demo/notices/${id}/review`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({decision})});await load();selN(id)}
 async function initForm(){
   meta=await j("/demo/meta");prods=await j("/demo/products");
