@@ -297,6 +297,9 @@ def review_notice(nid: str, body: ReviewIn) -> dict:
         if n["id"] == nid:
             n["status"] = "APPROVED" if body.decision == "confirm" else "REJECTED"
             _REVIEWS.append({"notice_id": nid, "decision": body.decision, "comment": body.comment})
+            if n.get("seller_request"):
+                from backend.app import seller      # do'kon so'rovining holati qayta ishga tushganda ham saqlansin
+                seller.save()
             return _notice_view(n)
     raise HTTPException(404, "Xabarnoma topilmadi")
 
