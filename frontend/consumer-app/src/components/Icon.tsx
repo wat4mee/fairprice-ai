@@ -1,4 +1,10 @@
 const paths = {
+  home: 'm3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V10Zm6 11v-8h6v8',
+  grid: 'M3 3h7v7H3V3Zm11 0h7v7h-7V3ZM3 14h7v7H3v-7Zm11 0h7v7h-7v-7Z',
+  menu: 'M4 6h16M4 12h16M4 18h16',
+  close: 'm6 6 12 12M6 18 18 6',
+  chevron: 'm6 9 6 6 6-6',
+  basket: 'M3 9h18l-2 12H5L3 9ZM7 9l5-7 5 7M9 13v4m6-4v4',
   alert: 'M12 3 2 21h20L12 3Zm0 6v5m0 3v.5',
   minus: 'M5 12h14',
   store: 'M3 10v11h18V10M2 10l2-7h16l2 7M2 10a3.3 3.3 0 0 0 5 2 3.3 3.3 0 0 0 5 0 3.3 3.3 0 0 0 5 0 3.3 3.3 0 0 0 5-2M9 21v-6h6v6',

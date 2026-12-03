@@ -140,12 +140,13 @@ describe('StoreDashboard jury showcase', () => {
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
-  it('renders Store Dashboard link in header immediately next to Inspector across RU/UZ/EN and keeps /seller route', async () => {
+  it('keeps Store Dashboard next to Inspector in workspaces across RU/UZ/EN and keeps /seller route', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify([]), { status: 200 }))
     renderAppAtStoreDashboard('ru')
 
     await screen.findByRole('heading', { name: 'Кабинет магазина' })
-    const nav = screen.getByRole('navigation', { name: 'Главное меню' })
+    fireEvent.click(screen.getByRole('button', { name: 'Кабинеты' }))
+    const nav = screen.getByRole('navigation', { name: 'Кабинеты' })
     const navLinks = within(nav).getAllByRole('link')
     const storeIdx = navLinks.findIndex((el) => el.getAttribute('href') === '/app/store-dashboard')
     const inspIdx = navLinks.findIndex((el) => el.getAttribute('href') === '/regulator/')
@@ -153,12 +154,16 @@ describe('StoreDashboard jury showcase', () => {
     expect(inspIdx).toBe(storeIdx + 1)
     expect(navLinks.some((el) => el.getAttribute('href') === '/app/seller')).toBe(true)
 
+    fireEvent.pointerDown(document.querySelector('.language-picker summary')!)
     fireEvent.click(document.querySelector('.language-picker summary')!)
     fireEvent.click(screen.getByRole('button', { name: /ÖZ · Özbekça/i }))
-    expect(screen.getByRole('link', { name: 'Dökon kabineti' })).toHaveAttribute('href', '/app/store-dashboard')
+    fireEvent.click(screen.getByRole('button', { name: 'Kabinetlar' }))
+    expect(screen.getByRole('link', { name: /Dökon kabineti/ })).toHaveAttribute('href', '/app/store-dashboard')
 
+    fireEvent.pointerDown(document.querySelector('.language-picker summary')!)
     fireEvent.click(document.querySelector('.language-picker summary')!)
     fireEvent.click(screen.getByRole('button', { name: /EN · English/i }))
-    expect(screen.getByRole('link', { name: 'Store dashboard' })).toHaveAttribute('href', '/app/store-dashboard')
+    fireEvent.click(screen.getByRole('button', { name: 'Workspaces' }))
+    expect(screen.getByRole('link', { name: /Store dashboard/ })).toHaveAttribute('href', '/app/store-dashboard')
   })
 })
