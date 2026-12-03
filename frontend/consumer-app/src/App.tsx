@@ -46,6 +46,7 @@ export default function App() {
           <nav aria-label={t('nav.main')}>
             <Link to="/insights" aria-current={pathname === '/insights' ? 'page' : undefined}>{t('ins.title')}</Link>
             <Link to="/compare" aria-current={pathname === '/compare' ? 'page' : undefined}>{t('nav.compare')}</Link>
+            <a className="btn pri nav-cta" href="/regulator/">{t('nav.inspector')}</a>
           </nav>
           <LangSwitch />
         </div>

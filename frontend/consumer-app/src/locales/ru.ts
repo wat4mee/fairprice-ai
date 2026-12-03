@@ -90,6 +90,7 @@ export const ru: Record<Key, string> = {
   'ask.compare': "Сравни ноутбуки",
   'currency': 'сум',
   'nav.compare': 'Сравнение',
+  'nav.inspector': "К панели инспектора",
 
   'home.title': 'Где дешевле? Скидка настоящая?',
   'home.sub': 'Введите название товара — цены в магазинах рядом.',
