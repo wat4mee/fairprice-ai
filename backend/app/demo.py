@@ -339,6 +339,39 @@ def index() -> dict:
     return {**D()["index"], "source": "demo"}
 
 
+def _detection_metrics(d: dict) -> dict[str, Any]:
+    """Проверка детекторов по «листу ответов» синтетической базы: найдено / ожидалось по каждому виду нарушения."""
+    expected = {(k, g["product_id"], None if k == "SYNC_INCREASE" else g["store_id"])
+                for g in d["ground_truth"] for k in g["kinds"]}
+    found = {(v["kind"], v["product_id"], v["store_id"]) for v in d["violations"]}
+
+    def score(exp: set, got: set) -> dict[str, Any]:
+        tp = len(exp & got)
+        p = tp / len(got) if got else None
+        r = tp / len(exp) if exp else None
+        return {"expected": len(exp), "found": len(got), "true_positive": tp,
+                "precision": None if p is None else round(p, 4), "recall": None if r is None else round(r, 4)}
+
+    kinds = sorted({k for k, *_ in expected | found})
+    total = score(expected, found)
+    p, r = total["precision"], total["recall"]
+    f1 = round(2 * p * r / (p + r), 4) if p and r else None
+    f15 = round(3.25 * p * r / (2.25 * p + r), 4) if p and r else None   # F-beta, beta = 1.5 (recall важнее)
+    return {"labeled": len(expected), "precision": p, "recall": r, "f1": f1, "f1_5": f15,
+            "by_kind": [{"kind": k, **score({e for e in expected if e[0] == k}, {x for x in found if x[0] == k})}
+                        for k in kinds]}
+
+
+@router.get("/metrics", dependencies=[Depends(require_inspector_auth)])
+def metrics() -> dict[str, Any]:
+    """Качество детекции на синтетической базе (ground_truth заложен генератором) + качество сопоставления товаров."""
+    from ml.insights import snapshot
+
+    matching = (snapshot().get("matching") or {}).get("metrics") or []
+    return {"source": "demo", "synthetic": True, **_detection_metrics(D()),
+            "matching": [m for m in matching if m.get("status") == "measured"]}
+
+
 @router.get("/public-summary")
 def public_summary() -> dict[str, Any]:
     """Публичная сводка для витринных виджетов главной: без уведомлений, решений и внутренних ID."""

@@ -236,6 +236,11 @@ export function StoresTab({ bundle, t }: TabProps) {
 
 export function AiQualityTab({ metricsState, t }: AiQualityTabProps) {
   const m = metricsState.data;
+  type Row = { kind: string; expected: number; found: number; precision: number | null; recall: number | null };
+  type Match = { method: string; precision: number | null; recall: number | null; f1: number | null; coverage: number | null };
+  const byKind = ((m?.by_kind as Row[] | undefined) ?? []);
+  const matching = ((m?.matching as Match[] | undefined) ?? []);
+  const pct = (v: unknown) => (typeof v === "number" ? `${Math.round(v * 1000) / 10}%` : "—");
   const hasRealMetrics =
     metricsState.status === "ready" &&
     m != null &&
@@ -256,30 +261,93 @@ export function AiQualityTab({ metricsState, t }: AiQualityTabProps) {
           <p>{t.states.loadingBody}</p>
         </div>
       ) : hasRealMetrics && m ? (
-        <div className="fp-kpi-strip">
-          <div className="fp-kpi-cell">
-            <p className="fp-section-tag">{t.aiQuality.labeledLabel}</p>
-            <p className="fp-kpi-value">{String(m.labeled)}</p>
+        <>
+          <div className="fp-kpi-strip">
+            <div className="fp-kpi-cell">
+              <p className="fp-section-tag">{t.aiQuality.labeledLabel}</p>
+              <p className="fp-kpi-value">{String(m.labeled)}</p>
+            </div>
+            <div className="fp-kpi-cell">
+              <p className="fp-section-tag">{t.aiQuality.precisionLabel}</p>
+              <p className="fp-kpi-value">{pct(m.precision)}</p>
+            </div>
+            <div className="fp-kpi-cell">
+              <p className="fp-section-tag">{t.aiQuality.recallLabel}</p>
+              <p className="fp-kpi-value">{pct(m.recall)}</p>
+            </div>
+            <div className="fp-kpi-cell">
+              <p className="fp-section-tag">{t.aiQuality.f15Label}</p>
+              <p className="fp-kpi-value">{pct(m.f1_5)}</p>
+            </div>
           </div>
-          <div className="fp-kpi-cell">
-            <p className="fp-section-tag">{t.aiQuality.precisionLabel}</p>
-            <p className="fp-kpi-value">{m.precision != null ? String(m.precision) : "—"}</p>
-          </div>
-          <div className="fp-kpi-cell">
-            <p className="fp-section-tag">{t.aiQuality.recallLabel}</p>
-            <p className="fp-kpi-value">{m.recall != null ? String(m.recall) : "—"}</p>
-          </div>
-          <div className="fp-kpi-cell">
-            <p className="fp-section-tag">{t.aiQuality.f15Label}</p>
-            <p className="fp-kpi-value">{m.f1_5 != null ? String(m.f1_5) : "—"}</p>
-          </div>
-        </div>
+          {m.synthetic ? <p className="fp-footer-note">{t.aiQuality.syntheticNote}</p> : null}
+
+          {byKind.length > 0 ? (
+            <div className="fp-table-wrap" style={{ marginTop: "24px" }}>
+              <table className="fp-table">
+                <caption className="fp-section-tag" style={{ textAlign: "left" }}>
+                  {t.aiQuality.byKindTitle}
+                </caption>
+                <thead>
+                  <tr>
+                    <th>{t.aiQuality.kindCol}</th>
+                    <th>{t.aiQuality.expectedCol}</th>
+                    <th>{t.aiQuality.foundCol}</th>
+                    <th>{t.aiQuality.precisionLabel}</th>
+                    <th>{t.aiQuality.recallLabel}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {byKind.map((k) => (
+                    <tr key={k.kind}>
+                      <td>{k.kind}</td>
+                      <td>{k.expected}</td>
+                      <td>{k.found}</td>
+                      <td>{pct(k.precision)}</td>
+                      <td>{pct(k.recall)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+
+          {matching.length > 0 ? (
+            <div className="fp-table-wrap" style={{ marginTop: "24px" }}>
+              <table className="fp-table">
+                <caption className="fp-section-tag" style={{ textAlign: "left" }}>
+                  {t.aiQuality.matchingTitle}
+                </caption>
+                <thead>
+                  <tr>
+                    <th>{t.aiQuality.methodCol}</th>
+                    <th>{t.aiQuality.precisionLabel}</th>
+                    <th>{t.aiQuality.recallLabel}</th>
+                    <th>{t.aiQuality.f1Label}</th>
+                    <th>{t.aiQuality.coverageCol}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {matching.map((x) => (
+                    <tr key={x.method}>
+                      <td>{x.method}</td>
+                      <td>{pct(x.precision)}</td>
+                      <td>{pct(x.recall)}</td>
+                      <td>{pct(x.f1)}</td>
+                      <td>{pct(x.coverage)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </>
       ) : (
         <div className="fp-state-panel" role="status">
           <h2>{t.aiQuality.unavailableTitle}</h2>
           <p>
             {t.aiQuality.unavailableBody}
-            {metricsState.httpStatus ? ` (GET /metrics → HTTP ${metricsState.httpStatus})` : ""}
+            {metricsState.httpStatus ? ` (GET /demo/metrics → HTTP ${metricsState.httpStatus})` : ""}
           </p>
         </div>
       )}
