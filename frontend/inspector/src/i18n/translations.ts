@@ -1,8 +1,11 @@
+import { SELLER_TRANSLATIONS, type SellerCopy } from "./seller";
+
 export type Lang = "uz" | "ru" | "en";
 
 export type NavTab = "overview" | "cases" | "messages" | "commissions" | "stores" | "ai_quality";
 
 export interface TranslationDict {
+  seller: SellerCopy;
   appTitle: string;
   skipToContent: string;
   kicker: string;
@@ -237,6 +240,7 @@ export interface TranslationDict {
 
 export const TRANSLATIONS: Record<Lang, TranslationDict> = {
   uz: {
+    seller: SELLER_TRANSLATIONS.uz,
     appTitle: "Fair Price — Raqobat / Inspektor",
     skipToContent: "Asosiy tarkibga o‘tish",
     kicker: "RAQOBAT  /  INSPEKTOR",
@@ -523,6 +527,7 @@ export const TRANSLATIONS: Record<Lang, TranslationDict> = {
     currencyUnit: "so‘m",
   },
   ru: {
+    seller: SELLER_TRANSLATIONS.ru,
     appTitle: "Fair Price — Конкуренция / Инспектор",
     skipToContent: "Перейти к основному содержанию",
     kicker: "КОНКУРЕНЦИЯ  /  ИНСПЕКТОР",
@@ -809,6 +814,7 @@ export const TRANSLATIONS: Record<Lang, TranslationDict> = {
     currencyUnit: "сум",
   },
   en: {
+    seller: SELLER_TRANSLATIONS.en,
     appTitle: "Fair Price — Competition / Inspector",
     skipToContent: "Skip to main content",
     kicker: "COMPETITION  /  INSPECTOR",
