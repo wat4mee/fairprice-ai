@@ -17,9 +17,16 @@ export function HeaderBar({ lang, onLangChange, t }: HeaderBarProps) {
     <header className="fp-header">
       <div className="fp-brand-group">
         <a
-          href="#main-content"
+          href="/regulator/"
           className="fp-brand"
           aria-label={`Fair Price — ${t.kicker}`}
+          onClick={(event) => {
+            // Логотип ведёт на панель; если мы уже на ней — обновляем страницу.
+            if (window.location.pathname.replace(/\/+$/, "") === "/regulator") {
+              event.preventDefault();
+              window.location.reload();
+            }
+          }}
         >
           {/* Original minimal chamfered price tag mark with two equal fairness lines */}
           <svg
