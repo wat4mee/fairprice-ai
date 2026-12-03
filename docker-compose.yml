@@ -7,6 +7,7 @@ services:
       INSPECTOR_AUTH_USER: ${INSPECTOR_AUTH_USER:-}
       INSPECTOR_AUTH_PASSWORD_HASH: ${INSPECTOR_AUTH_PASSWORD_HASH:-}
       INSPECTOR_AUTH_PASSWORD: ${INSPECTOR_AUTH_PASSWORD:-}
+      INSPECTOR_AUTH_DISABLED: ${INSPECTOR_AUTH_DISABLED:-}
     restart: unless-stopped
 
   # HTTPS-прокси (Caddy сам получает сертификат Let's Encrypt для DOMAIN из .env).

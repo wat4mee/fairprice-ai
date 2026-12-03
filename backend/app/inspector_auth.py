@@ -95,6 +95,11 @@ def _configured_credentials() -> tuple[str, str | None, str | None] | None:
     return None
 
 
+def open_demo_enabled() -> bool:
+    """Явное включение открытого демо-доступа (INSPECTOR_AUTH_DISABLED=1). По умолчанию доступ закрыт (deny-by-default)."""
+    return os.getenv("INSPECTOR_AUTH_DISABLED", "").strip() == "1"
+
+
 def _unauthorized() -> HTTPException:
     return HTTPException(
         status_code=401,
@@ -105,6 +110,9 @@ def _unauthorized() -> HTTPException:
 
 def require_inspector_auth(request: Request, response: Response) -> str:
     """FastAPI-зависимость для /regulator и закрытых инспекторских API."""
+    if open_demo_enabled():
+        response.headers["Cache-Control"] = "private, no-store"
+        return "demo"
     creds = _configured_credentials()
     if creds is None:
         raise HTTPException(
