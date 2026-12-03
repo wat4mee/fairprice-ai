@@ -1,3 +1,4 @@
+import { displayUzbek } from '../../../shared/uzbek'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { InspectorBundle } from '../api/client'
@@ -26,16 +27,18 @@ const proposal: LegalBasisEntry = {
 }
 
 describe('Legal basis', () => {
-  it.each<Lang>(['uz', 'ru', 'en', 'uz-new'])('localizes explanations and warnings in %s while preserving the exact source quotation', lang => {
+  it.each<Lang>(['uz', 'ru', 'en', 'uz-new'])('localizes explanations and warnings in %s while showing the source wording (new alphabet only in ÖZ)', lang => {
     render(<LegalBasis entries={[entry]} severity="SIGNAL" lang={lang} />)
     const t = legalCopy(lang)
     expect(screen.getByRole('heading', { name: t.title })).toBeVisible()
     expect(screen.getByText(t.disclaimer)).toBeVisible()
     expect(screen.getByText(t.signalNote)).toBeVisible()
-    expect(screen.getByText(entry.quote_uz!)).toHaveAttribute('lang', 'uz-Latn')
-    expect(document.querySelector('blockquote')?.textContent).toBe(entry.quote_uz)
-    expect(screen.getByText(entry.act)).toBeVisible()
-    expect(screen.getByText(entry.article!)).toBeVisible()
+    const shown = (value: string) => displayUzbek(value, lang)            // faqat ÖZ rejimida alifbo almashadi
+    expect(screen.getByText(shown(entry.quote_uz!))).toHaveAttribute('lang', 'uz-Latn')
+    expect(document.querySelector('blockquote')?.textContent).toBe(shown(entry.quote_uz!))
+    expect(screen.getByText(shown(entry.act))).toBeVisible()
+    expect(screen.getByText(shown(entry.article!))).toBeVisible()
+    if (lang === 'uz-new') expect(document.querySelector('blockquote')?.textContent).not.toContain('ʻ')
     expect(screen.getByRole('link')).toHaveAttribute('href', entry.lex_url)
     expect(screen.getByRole('link')).toHaveAttribute('rel', 'noopener noreferrer')
     if (lang === 'ru') expect(screen.getByText(entry.definition_i18n!.ru)).toBeVisible()
