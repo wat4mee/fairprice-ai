@@ -342,3 +342,8 @@ nav a[aria-current] { text-decoration: none }
 @keyframes dashboard-intro-halo { 0% { opacity: 0; transform: scale(.92) } 35% { opacity: 1 } 100% { opacity: 0; transform: scale(1.08) } }
 @keyframes dashboard-intro-trace { 0%, 15% { transform: scaleX(0) } 72%, 100% { transform: scaleX(1) } }
 @media (prefers-reduced-motion: reduce) { .dashboard-intro { display: none } }
+
+/* Кнопка перехода к кабинету инспектора (Qo'mita): отдельная страница, поэтому обычная ссылка, а не маршрут SPA */
+nav a.nav-cta { min-height: 40px; padding: 8px 16px; border-radius: 10px; color: var(--ink); font-weight: 650; padding-block: 8px }
+nav a.nav-cta::after { display: none }
+nav a.nav-cta:hover { color: white }

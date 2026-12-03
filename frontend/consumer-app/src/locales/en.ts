@@ -90,6 +90,7 @@ export const en: Record<Key, string> = {
   'ask.compare': "Compare laptops",
   'currency': 'UZS',
   'nav.compare': 'Compare',
+  'nav.inspector': "To inspector panel",
 
   'home.title': 'Where is it cheaper? Is the discount real?',
   'home.sub': 'Type a product name — see prices in stores side by side.',

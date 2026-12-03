@@ -89,6 +89,7 @@ export const uz = {
   'ask.compare': "Noutbuklarni solishtir",
   'currency': "so'm",
   'nav.compare': 'Taqqoslash',
+  'nav.inspector': "Inspektor paneliga",
 
   'home.title': 'Qayerda arzon? Chegirma haqiqiymi?',
   'home.sub': "Tovar nomini yozing — do'konlarda narxni yonma-yon ko'ring.",
