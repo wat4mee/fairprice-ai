@@ -9,7 +9,7 @@ const uz = {
   seller: 'Do‘kon', inspector: 'Inspektor', message: 'Xabaringiz', send: 'Xabar yuborish',
   sending: 'Yuborilmoqda…', sent: 'Xabar yuborildi',
   hint: '{max} belgigacha. Shaxsiy ma’lumot yozmang.',
-  demo: 'Sintetik demo · suhbat ochiq, server qayta ishga tushsa o‘chadi.',
+  demo: 'Sintetik demo · suhbat ochiq.',
   table: 'Do‘konlar va portal orqali qo‘shilgan takliflar',
   tableHint: 'Barcha ustunlar uchun jadvalni yon tomonga suring.',
 }
@@ -25,7 +25,7 @@ const ru: SellerCopy = {
   seller: 'Магазин', inspector: 'Инспектор', message: 'Ваше сообщение', send: 'Отправить сообщение',
   sending: 'Отправляем…', sent: 'Сообщение отправлено',
   hint: 'До {max} символов. Не указывайте персональные данные.',
-  demo: 'Синтетическое демо · переписка открыта и удаляется при перезапуске сервера.',
+  demo: 'Синтетическое демо · переписка открыта.',
   table: 'Магазины и предложения, добавленные через портал',
   tableHint: 'Прокрутите таблицу вбок, чтобы увидеть все столбцы.',
 }
@@ -40,7 +40,7 @@ const en: SellerCopy = {
   seller: 'Store', inspector: 'Inspector', message: 'Your message', send: 'Send message',
   sending: 'Sending…', sent: 'Message sent',
   hint: 'Up to {max} characters. Do not include personal information.',
-  demo: 'Synthetic demo · conversations are public and cleared on server restart.',
+  demo: 'Synthetic demo · conversations are public.',
   table: 'Stores and offers added through the portal',
   tableHint: 'Scroll the table sideways to see all columns.',
 }

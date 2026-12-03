@@ -61,6 +61,12 @@ describe('seller portal', () => {
     expect(screen.getByRole('link', { name: 'Download template' }).getAttribute('href')).toMatch(/\/seller\/template\.csv$/)
     expect(sellerApi.upload).not.toHaveBeenCalled()
   })
+  it('displays an unspecified commission without inventing a rate', async () => {
+    vi.mocked(sellerApi.upload).mockResolvedValue({ ...uploadFixture, commission_pct: null })
+    view(); chooseFile(); await screen.findByRole('heading', { name: 'Review before publishing' })
+    expect(screen.getByText('Current commission').parentElement).toHaveTextContent('—')
+    expect(screen.queryByText('null%')).not.toBeInTheDocument()
+  })
   it('does not commit when every row is invalid', async () => {
     vi.mocked(sellerApi.upload).mockResolvedValue({ ...uploadFixture, rows: [uploadFixture.rows[2]], rows_total: 1, rows_ok: 0, rows_failed: 1 })
     view(); chooseFile(); await screen.findByRole('heading', { name: 'Review before publishing' })

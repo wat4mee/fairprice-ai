@@ -111,7 +111,7 @@ export default function Seller() {
         <button className="btn" type="button" onClick={restart} disabled={!!busy}>{t('seller.replace')}</button></div>
       <dl className="seller-stats">{([
         ['seller.rows.total', upload.rows_total], ['seller.rows.ok', upload.rows_ok],
-        ['seller.rows.failed', upload.rows_failed], ['seller.commission.current', `${upload.commission_pct}%`],
+        ['seller.rows.failed', upload.rows_failed], ['seller.commission.current', upload.commission_pct === null ? '—' : `${upload.commission_pct}%`],
       ] as const).map(([key, value]) => <div key={key}><dt>{t(key)}</dt><dd>{value}</dd></div>)}</dl>
       <div className="seller-analysis"><span className="badge b-info"><Icon name="spark" size={16} />{t(upload.ai.mode === 'gemini' ? 'seller.ai.gemini' : 'seller.ai.simple')}</span>
         <p>{upload.ai.text}</p><small>{t('seller.ai.note')}</small>

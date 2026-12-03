@@ -11,7 +11,7 @@ export interface SellerRow {
 }
 export interface SellerUpload {
   upload_id: string; store_name: string; rows_total: number; rows_ok: number; rows_failed: number
-  commission_pct: number; rows: SellerRow[]
+  commission_pct: number | null; rows: SellerRow[]
   ai: { mode: 'gemini' | 'simple'; text: string; warnings: string[] }
   synthetic: boolean; source?: 'demo'
 }
