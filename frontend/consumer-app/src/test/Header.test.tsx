@@ -94,16 +94,16 @@ describe('Consumer header', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('retains ÖZ, RU and EN and restores the saved locale', () => {
+  it('retains ÖZ, RU, EN and O’Z and restores the saved locale', () => {
     localStorage.setItem('lang', 'uz-new')
     view()
     expect(screen.getByRole('link', { name: 'Boş sahifa' })).toBeInTheDocument()
-    for (const [language, home] of [['RU · Русский', 'Главная'], ['EN · English', 'Home'], ['ÖZ · Özbekça — yangi alifbo', 'Boş sahifa']]) {
+    for (const [language, home] of [['RU · Русский', 'Главная'], ['EN · English', 'Home'], ['ÖZ · Özbekça — yangi alifbo', 'Boş sahifa'], ['O’Z · O‘zbekcha', 'Bosh sahifa']]) {
       fireEvent.click(document.querySelector('.language-picker summary')!)
       fireEvent.click(screen.getByRole('button', { name: language }))
       expect(screen.getByRole('link', { name: home })).toBeInTheDocument()
     }
-    expect(localStorage.getItem('lang')).toBe('uz-new')
+    expect(localStorage.getItem('lang')).toBe('uz')
   })
 
   it('keeps the smart basket link and updates its real product count', () => {

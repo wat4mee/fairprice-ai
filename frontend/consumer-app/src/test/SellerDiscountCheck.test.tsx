@@ -93,7 +93,7 @@ describe('discount checks', () => {
     expect(screen.queryByRole('article')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Проверить' })).toBeEnabled()
   })
-  it.each([['uz', 'Çegirma tekşiruvi'], ['ru', 'Проверка скидки'], ['en', 'Discount check']])('renders the panel in %s', async (lang, title) => {
+  it.each([['uz', 'Chegirma tekshiruvi'], ['uz-new', 'Çegirma tekşiruvi'], ['ru', 'Проверка скидки'], ['en', 'Discount check']])('renders the panel in %s', async (lang, title) => {
     localStorage.setItem('lang', lang); view(); await screen.findByRole('combobox')
     expect(screen.getByRole('heading', { name: title })).toBeVisible()
   })
