@@ -9,6 +9,8 @@ services:
       INSPECTOR_AUTH_PASSWORD: ${INSPECTOR_AUTH_PASSWORD:-}
       INSPECTOR_AUTH_DISABLED: ${INSPECTOR_AUTH_DISABLED:-}
       GEMINI_API_KEYS: ${GEMINI_API_KEYS:-}   # yordamchi (Gemini) uchun; bo'sh bo'lsa yordamchi oddiy rejimda ishlaydi
+    volumes:
+      - seller_data:/app/backend/data/seller      # do'kon portali holati: server qayta ishga tushsa ham saqlanadi
     restart: unless-stopped
 
   # HTTPS-прокси (Caddy сам получает сертификат Let's Encrypt для DOMAIN из .env).
@@ -27,3 +29,4 @@ services:
 
 volumes:
   caddy_data:
+  seller_data:
