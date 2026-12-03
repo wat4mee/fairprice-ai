@@ -11,9 +11,10 @@ import json
 from datetime import datetime, timezone
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from backend.app.demo import D
+from backend.app.inspector_auth import require_inspector_auth
 from ml import notices as N
 
 router = APIRouter(prefix="/demo", tags=["demo"])
@@ -175,7 +176,7 @@ def validate_import_rows(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-@router.post("/import/validate")
+@router.post("/import/validate", dependencies=[Depends(require_inspector_auth)])
 async def import_validate(request: Request) -> dict[str, Any]:
     """Валидация прайс-листа (JSON или CSV) в режиме проверки без сохранения."""
     body = await request.body()

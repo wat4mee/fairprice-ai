@@ -1,0 +1,45 @@
+@font-face{font-family:'Outfit';src:url('/regulator/fonts/outfit.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Work Sans';src:url('/regulator/fonts/work-sans.woff2') format('woff2');font-weight:100 900;font-display:swap}
+:root {
+  --fp-canvas: #f3f8ff;
+  --fp-paper: #ffffff;
+  --fp-surface: #f6faff;
+  --fp-green: #2059b5;
+  --fp-green-hover: #2563eb;
+  --fp-ring: #2563eb;
+  --fp-ink: #0b1b33;
+  --fp-muted: #5b6b82;
+  --fp-rule: #dce9fb;
+  --fp-rule-strong: #a3bddf;
+
+  --fp-crimson: #bc3945;
+  --fp-fact-bg: #fef2f2;
+  --fp-fact-border: #fecaca;
+
+  --fp-signal: #a66a08;
+  --fp-signal-bg: #fffbeb;
+  --fp-signal-border: #fde68a;
+
+  --fp-ok: #168058;
+  --fp-ok-bg: #ecfdf5;
+  --fp-ok-border: #a7f3d0;
+
+  --fp-status-bg: #eaf2ff;
+  --fp-status-border: #bcd4f5;
+  --fp-insufficient-bg: #f1f5f9;
+  --fp-insufficient-border: #cbd5e1;
+  --fp-plot-bg: #f6faff;
+  --fp-btn-sec-bg: #eaf2ff;
+  --fp-btn-sec-hover: #dce9fb;
+
+  --fp-font-serif: 'Outfit', system-ui, sans-serif;
+  --fp-font-sans: 'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fp-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  --fp-shadow-sheet: 0 8px 28px -10px rgba(42, 90, 153, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --fp-motion-fast: 150ms;
+  --fp-motion-panel: 185ms;
+  --fp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+h1, h2, .fp-brand-name { font-family: var(--fp-font-serif); letter-spacing: -0.03em; }
