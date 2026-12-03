@@ -60,7 +60,7 @@ def test_regulator_serves_a3_built_assets_and_subroutes():
 
 
 def test_regulator_legacy_and_404_guards():
-    assert client.get("/regulator/analytics.html").status_code == 200
+    assert client.get("/regulator/analytics.html").status_code == 404   # eski sahifa o'chirilgan: Qo'mita = faqat inspektor kabineti
     assert client.get("/regulator/assets/does-not-exist.js").status_code == 404
     assert client.get("/regulator/../../.env").status_code == 404
     built_app = (Path(__file__).resolve().parents[1] / "frontend/consumer-app/dist/index.html").exists()
