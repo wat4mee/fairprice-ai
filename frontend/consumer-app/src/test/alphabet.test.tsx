@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { baseLang, displayUzbek, newAlphabetDictionary, toNewUzbek, toStandardUzbek } from '../../../shared/uzbek'
+import { baseLang, displayUzbek, LANGUAGE_OPTIONS, newAlphabetDictionary, toNewUzbek, toStandardUzbek } from '../../../shared/uzbek'
 import { LangProvider, useI18n } from '../i18n'
 import { LangSwitch } from '../components/ui'
 import { askAssistant, search } from '../api'
@@ -93,5 +93,22 @@ describe('Uzbek alphabet from the reference', () => {
     await askAssistant('Eng arzon çoy qayerda?', baseLang('uz-new'))
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2))
     expect(JSON.parse(String(fetcher.mock.calls[1][1]?.body))).toMatchObject({ message: 'Eng arzon choy qayerda?', lang: 'uz' })
+  })
+  it('renders shared inline SVG flags without Windows emoji letter duplication (#1)', () => {
+    for (const opt of LANGUAGE_OPTIONS) {
+      expect(opt.flag).not.toMatch(/[\u{1F1E6}-\u{1F1FF}]/u)
+    }
+    view()
+    const summary = document.querySelector('summary')!
+    const flagEl = summary.querySelector('.language-flag')!
+    expect(flagEl).toHaveAttribute('aria-hidden', 'true')
+    expect(flagEl.querySelector('svg')).not.toBeNull()
+    expect(summary.textContent?.trim()).toBe('EN')
+    expect(flagEl).toHaveAttribute('data-flag', 'gb')
+
+    fireEvent.click(summary)
+    fireEvent.click(screen.getByRole('button', { name: 'RU · Русский' }))
+    expect(summary.textContent?.trim()).toBe('RU')
+    expect(summary.querySelector('.language-flag')).toHaveAttribute('data-flag', 'ru')
   })
 })
