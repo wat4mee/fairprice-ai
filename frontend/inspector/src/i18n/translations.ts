@@ -242,6 +242,33 @@ export interface TranslationDict {
     statusCol: string;
     loadingDetail: string;
   };
+  otherStores: {
+    sectionTag: string;
+    heading: string;
+    storeCol: string;
+    priceCol: string;
+    diffCol: string;
+    promoCol: string;
+    ratingCol: string;
+    lowestBadge: string;
+    currentStoreBadge: string;
+    promoReal: string;
+    promoSuspicious: string;
+    promoFake: string;
+    loading: string;
+    empty: string;
+    noProduct: string;
+    error: string;
+    retry: string;
+  };
+  notifications: {
+    bellLabel: string;
+    bellUnreadLabel: string;
+    prefix: string;
+    commissionWord: string;
+    priceWord: string;
+    dismissLabel: string;
+  };
   noticeStatuses: Record<string, string>;
   currencyUnit: string;
 }
@@ -532,6 +559,33 @@ const BASE_TRANSLATIONS: Record<BaseLang, TranslationDict> = {
       unitPriceCol: "Birlik narxi",
       statusCol: "Holat",
       loadingDetail: "Narx tarixi yuklanmoqda…",
+    },
+    otherStores: {
+      sectionTag: "BOZOR TAQQOSLASH",
+      heading: "Boshqa do‘konlardagi narxlar",
+      storeCol: "Do‘kon",
+      priceCol: "Narx",
+      diffCol: "Farq",
+      promoCol: "Aksiya",
+      ratingCol: "Reyting",
+      lowestBadge: "Eng arzon",
+      currentStoreBadge: "Ushbu holat",
+      promoReal: "Haqiqiy",
+      promoSuspicious: "Shubhali",
+      promoFake: "Soxta",
+      loading: "Boshqa do‘konlar takliflari yuklanmoqda…",
+      empty: "Ushbu tovar bo‘yicha boshqa do‘kon takliflari topilmadi.",
+      noProduct: "Bu holat aniq tovarga bog‘lanmagan.",
+      error: "Boshqa do‘konlar takliflarini yuklab bo‘lmadi.",
+      retry: "Qayta urinish",
+    },
+    notifications: {
+      bellLabel: "Xabarlar",
+      bellUnreadLabel: "Xabarlar, o‘qilmagan: {count}",
+      prefix: "Yangi xabarnoma",
+      commissionWord: "komissiya",
+      priceWord: "narx",
+      dismissLabel: "Yopish",
     },
     noticeStatuses: {
       PENDING: "Tekshiruvda",
@@ -827,6 +881,33 @@ const BASE_TRANSLATIONS: Record<BaseLang, TranslationDict> = {
       statusCol: "Статус",
       loadingDetail: "Загружаем историю цен…",
     },
+    otherStores: {
+      sectionTag: "СРАВНЕНИЕ ПО РЫНКУ",
+      heading: "Цены в других магазинах",
+      storeCol: "Магазин",
+      priceCol: "Цена",
+      diffCol: "Разница",
+      promoCol: "Акция",
+      ratingCol: "Рейтинг",
+      lowestBadge: "Минимум",
+      currentStoreBadge: "Магазин дела",
+      promoReal: "Реальная",
+      promoSuspicious: "Подозрит.",
+      promoFake: "Фиктивная",
+      loading: "Загружаем предложения других магазинов…",
+      empty: "Предложения других магазинов для этого товара не найдены.",
+      noProduct: "Это дело не привязано к конкретному товару.",
+      error: "Не удалось загрузить предложения других магазинов.",
+      retry: "Повторить",
+    },
+    notifications: {
+      bellLabel: "Сообщения",
+      bellUnreadLabel: "Сообщения, непрочитанных: {count}",
+      prefix: "Новое уведомление",
+      commissionWord: "комиссия",
+      priceWord: "цена",
+      dismissLabel: "Закрыть",
+    },
     noticeStatuses: {
       PENDING: "На проверке",
       APPROVED: "Одобрено",
@@ -1120,6 +1201,33 @@ const BASE_TRANSLATIONS: Record<BaseLang, TranslationDict> = {
       unitPriceCol: "Unit price",
       statusCol: "Status",
       loadingDetail: "Loading price history…",
+    },
+    otherStores: {
+      sectionTag: "MARKET COMPARISON",
+      heading: "Prices in other stores",
+      storeCol: "Store",
+      priceCol: "Price",
+      diffCol: "Delta",
+      promoCol: "Promo",
+      ratingCol: "Rating",
+      lowestBadge: "Lowest",
+      currentStoreBadge: "Case store",
+      promoReal: "Real",
+      promoSuspicious: "Suspicious",
+      promoFake: "Fake",
+      loading: "Loading offers from other stores…",
+      empty: "No offers found for this product in other stores.",
+      noProduct: "This case is not linked to a specific product.",
+      error: "Could not load offers from other stores.",
+      retry: "Retry",
+    },
+    notifications: {
+      bellLabel: "Messages",
+      bellUnreadLabel: "Messages, unread: {count}",
+      prefix: "New notice",
+      commissionWord: "commission",
+      priceWord: "price",
+      dismissLabel: "Dismiss",
     },
     noticeStatuses: {
       PENDING: "Pending",

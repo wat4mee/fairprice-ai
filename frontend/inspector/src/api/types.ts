@@ -122,7 +122,7 @@ export interface DemoViolation {
 
 export interface DemoNotice {
   id: string;
-  kind: "PRICE" | "COMMISSION";
+  kind: "PRICE" | "COMMISSION" | string;
   store_id: string;
   store_name: string;
   sender_type?: "marketplace" | "seller" | string;
@@ -136,6 +136,7 @@ export interface DemoNotice {
   new: number;
   unit: string;
   reason: string;
+  summary_uz?: string;
   submitted_at: string;
   effective_at: string;
   status: "PENDING" | "APPROVED" | "REJECTED" | "SUSPICIOUS" | string;
@@ -147,6 +148,34 @@ export interface DemoNotice {
     text: string;
   };
   source?: string;
+}
+
+export type ConsumerPromoVerdict = "real" | "suspicious" | "fake" | "none" | string;
+
+export interface ConsumerProductOffer {
+  offer_id: string;
+  store: {
+    id: string;
+    name: string;
+    type?: string;
+    rating?: number | null;
+  };
+  price: number;
+  old_price?: number | null;
+  shown_discount_pct?: number | null;
+  promo_verdict?: ConsumerPromoVerdict | null;
+  rating?: number | null;
+  badges?: string[];
+}
+
+export interface ConsumerProductOffersResponse {
+  note?: string;
+  product?: {
+    id: string;
+    unit?: string;
+    qty?: number;
+  };
+  offers: ConsumerProductOffer[];
 }
 
 export interface DemoCommissionsResponse {

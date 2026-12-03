@@ -1,4 +1,5 @@
 import type {
+  ConsumerProductOffersResponse,
   DemoCommissionsResponse,
   DemoIndex,
   DemoMeta,
@@ -110,4 +111,14 @@ export async function submitNoticeReview(
 
 export async function fetchDemoNotices(): Promise<DemoNotice[]> {
   return fetchJson<DemoNotice[]>("/demo/notices");
+}
+
+export async function fetchConsumerProductOffers(
+  productId: string,
+  signal?: AbortSignal,
+): Promise<ConsumerProductOffersResponse> {
+  return fetchJson<ConsumerProductOffersResponse>(
+    `/consumer/products/${encodeURIComponent(productId)}/offers`,
+    { signal },
+  );
 }

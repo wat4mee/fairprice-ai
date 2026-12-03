@@ -1,6 +1,7 @@
 import type { EvidenceRow, InspectorCase } from "../api/types";
 import { type Lang, type TranslationDict } from "../i18n/translations";
 import { formatCurrency, formatPercent, formatShortDate } from "../i18n/useI18n";
+import { OtherStores } from "./OtherStores";
 import { PriceHistoryChart } from "./PriceHistoryChart";
 
 interface CaseDossierProps {
@@ -100,6 +101,7 @@ export function CaseDossier({
             </span>
           </div>
           <PriceHistoryChart dossier={selectedCase} lang={lang} t={t} />
+          <OtherStores selectedCase={selectedCase} lang={lang} t={t} />
         </section>
 
         <aside className="fp-col-right" aria-label={t.sections.evidenceTag}>
