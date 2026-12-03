@@ -109,7 +109,7 @@ export function PriceHistoryChart({ dossier, lang, t }: PriceHistoryChartProps) 
   const activePoint = activeIdx != null ? points[activeIdx] ?? null : null;
   const startDate = formatShortDate(history[0].ts, lang);
   const endDate = formatShortDate(history[history.length - 1].ts, lang);
-  const promoColor = dossier.severity === "SIGNAL" ? "#92400e" : "#991b1b";
+  const promoColor = dossier.severity === "SIGNAL" ? "#a66a08" : "#bc3945";
 
   // Callout placement mirroring A3 SVG near the latest point without colliding with lines
   const calloutW = Math.max(152, Math.min(206, t.chart.promoStarted.length * 9.5 + 24));
@@ -144,13 +144,13 @@ export function PriceHistoryChart({ dossier, lang, t }: PriceHistoryChartProps) 
         onMouseLeave={() => setActiveIdx(null)}
       >
         {/* Cool analytical plot backdrop */}
-        <rect x={PLOT_X} y={PLOT_Y} width={PLOT_W} height={PLOT_H} rx={6} fill="#f8fbfd" />
+        <rect x={PLOT_X} y={PLOT_Y} width={PLOT_W} height={PLOT_H} rx={6} fill="#f6faff" />
 
         {/* Subtle period caption inside plot */}
         <text
           x={16}
           y={24}
-          fill="#475569"
+          fill="#5b6b82"
           fontFamily="var(--fp-font-mono)"
           fontSize="12"
           fontWeight="700"
@@ -166,7 +166,7 @@ export function PriceHistoryChart({ dossier, lang, t }: PriceHistoryChartProps) 
             y1={gy}
             x2={GRID_RIGHT}
             y2={gy}
-            stroke="#e2e8f0"
+            stroke="#dce9fb"
             strokeWidth="1"
           />
         ))}
@@ -179,14 +179,14 @@ export function PriceHistoryChart({ dossier, lang, t }: PriceHistoryChartProps) 
               y1={claimedOldY}
               x2={PLOT_W}
               y2={claimedOldY}
-              stroke="#991b1b"
+              stroke="#bc3945"
               strokeWidth="1.5"
               strokeDasharray="5 5"
             />
             <text
               x={8}
               y={Math.max(42, claimedOldY - 19)}
-              fill="#991b1b"
+              fill="#bc3945"
               fontFamily="var(--fp-font-sans)"
               fontSize="13"
               fontWeight="700"
@@ -202,14 +202,14 @@ export function PriceHistoryChart({ dossier, lang, t }: PriceHistoryChartProps) 
           y1={minLineY}
           x2={PLOT_W}
           y2={minLineY}
-          stroke="#0e7490"
+          stroke="#2059b5"
           strokeWidth="1.4"
           strokeDasharray="4 5"
         />
         <text
           x={14}
           y={Math.min(PLOT_H - 12, minLineY + 22)}
-          fill="#0e7490"
+          fill="#2059b5"
           fontFamily="var(--fp-font-sans)"
           fontSize="13"
           fontWeight="700"
@@ -223,7 +223,7 @@ export function PriceHistoryChart({ dossier, lang, t }: PriceHistoryChartProps) 
           y1={0}
           x2={lastPoint.x}
           y2={PLOT_H}
-          stroke="#64748b"
+          stroke="#5b6b82"
           strokeWidth="1"
           strokeDasharray="3 5"
         />
@@ -232,14 +232,14 @@ export function PriceHistoryChart({ dossier, lang, t }: PriceHistoryChartProps) 
         <path
           d={pathD}
           fill="none"
-          stroke="#0f172a"
+          stroke="#0b1b33"
           strokeWidth="3.2"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
 
         {/* Min observation teal dot */}
-        <circle cx={minPoint.x} cy={minPoint.y} r="5.5" fill="#0e7490" />
+        <circle cx={minPoint.x} cy={minPoint.y} r="5.5" fill="#2059b5" />
 
         {/* Current / promo dot */}
         <circle cx={lastPoint.x} cy={lastPoint.y} r="6.5" fill={promoColor} />
@@ -260,7 +260,7 @@ export function PriceHistoryChart({ dossier, lang, t }: PriceHistoryChartProps) 
           height={33}
           rx={6}
           fill="#ffffff"
-          stroke="#cbd5e1"
+          stroke="#a3bddf"
           strokeWidth="1"
         />
         <text
@@ -282,7 +282,7 @@ export function PriceHistoryChart({ dossier, lang, t }: PriceHistoryChartProps) 
               y1={0}
               x2={activePoint.x}
               y2={PLOT_H}
-              stroke="#0e7490"
+              stroke="#2059b5"
               strokeWidth="1.2"
               strokeDasharray="2 3"
             />
@@ -292,14 +292,14 @@ export function PriceHistoryChart({ dossier, lang, t }: PriceHistoryChartProps) 
               cy={activePoint.y}
               r="8.5"
               fill="none"
-              stroke="#0e7490"
+              stroke="#2059b5"
               strokeWidth="2"
             />
             <circle
               cx={activePoint.x}
               cy={activePoint.y}
               r="4.2"
-              fill="#0e7490"
+              fill="#2059b5"
             />
           </g>
         )}
@@ -338,7 +338,7 @@ export function PriceHistoryChart({ dossier, lang, t }: PriceHistoryChartProps) 
             <strong>{formatCurrency(activePoint.price, lang)}</strong>
           </>
         ) : (
-          <span className="fp-sr-only">{t.chart.hoverPrompt}</span>
+          <span>{t.chart.hoverPrompt}</span>
         )}
       </div>
     </div>
