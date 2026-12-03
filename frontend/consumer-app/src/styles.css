@@ -1045,3 +1045,7 @@ nav a.nav-store-dashboard[aria-current] {
   .fam-actions { position: static; flex-direction: column }
   .fam-actions button { min-height: 44px; width: 100% }
 }
+
+/* <main tabindex="-1"> faqat sahifa almashganda dasturiy fokus oladi (skip-link nishoni). Safari buni :focus-visible deb hisoblab,
+   butun sahifa atrofida ko'k chiziq chizardi; klaviatura bilan yurish ko'rsatkichlari boshqa elementlarda saqlanadi. */
+main:focus, main:focus-visible { outline: none }
