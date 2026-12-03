@@ -170,7 +170,58 @@ export const ru: Record<Key, string> = {
   'chart.date': 'Дата: {d}',
 
   'compare.title': 'Сравнение',
-  'compare.hint': 'Выберите 2–3 товара.',
+
+  'compare.add': "В сравнение",
+
+  'compare.added': "В сравнении",
+
+  'compare.count': "Товаров в сравнении: {n}",
+
+  'compare.hint': "Найдите товары и выберите 2–3.",
+
+  'compare.search': "Название или категория",
+
+  'compare.all': "Все",
+
+  'compare.selected': "Выбрано: {n} / 3",
+
+  'compare.clear': "Очистить",
+
+  'compare.examples': "Готовые примеры",
+
+  'compare.ex.milk': "Упаковки молока",
+
+  'compare.ex.phone': "Телефоны",
+
+  'compare.ex.bread': "Хлеб и батон",
+
+  'compare.none': "Ничего не найдено.",
+
+  'compare.pack': "Фасовка",
+
+  'compare.row.price': "Минимальная цена",
+
+  'compare.row.unit': "Цена за единицу",
+
+  'compare.row.store': "Самый дешёвый магазин",
+
+  'compare.row.stores': "Магазинов",
+
+  'compare.row.spread': "Разброс между магазинами",
+
+  'compare.row.quality': "Оценка качества",
+
+  'compare.row.promo': "Проверка скидок",
+
+  'compare.best': "Лучшее",
+
+  'compare.promo': "{real} настоящих · {fake} ложных",
+
+  'compare.notSameCat': "Товары из разных категорий: цены напрямую не сравниваются.",
+
+  'compare.notUnits': "Единицы разные: победитель по цене за единицу не определён.",
+
+  'compare.pickMore': "Выберите ещё один товар для сравнения.",
   'compare.stores': '{store} · магазинов: {n}',
 
   'state.loading': 'Загрузка…',

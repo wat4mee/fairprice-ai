@@ -191,3 +191,22 @@ def test_eggs_and_bread_are_priced_per_piece_not_per_kg():
     assert all(v["unit_price"] == {"value": v["min_price"], "unit": "dona"} for v in bread["variants"])   # одна буханка = одна штука
     phone = _search(q="telefon", limit=3)["items"][0]
     assert all(v["unit_price"] is None for v in phone["variants"])
+
+
+def test_compare_endpoint_side_by_side_and_winners():
+    milk = _search(q="sut", limit=5)["items"][0]["variants"]
+    two = [v["id"] for v in milk[:2]]
+    r = client.get("/consumer/compare", params={"ids": ",".join(two)}).json()
+    assert [i["product_id"] for i in r["items"]] == two and r["same_category"] is True
+    for i in r["items"]:
+        assert i["min_price"] <= i["median_price"] <= i["max_price"] and i["offers_count"] >= 3 and i["cheapest_store"]["name"]
+        assert set(i["verdicts"]) == {"real", "fake", "suspicious"}
+    assert r["comparable_units"] is True and r["winners"]["unit_price"] in two
+    cheaper = min(r["items"], key=lambda i: i["unit_price"]["value"])
+    assert r["winners"]["unit_price"] == cheaper["product_id"]
+    phone = _search(q="telefon", limit=3)["items"][0]["variants"][0]["id"]
+    mixed = client.get("/consumer/compare", params={"ids": f"{two[0]},{phone}"}).json()
+    assert mixed["same_category"] is False and mixed["winners"]["price"] is None and mixed["comparable_units"] is False
+    assert client.get("/consumer/compare", params={"ids": ""}).status_code == 400
+    assert client.get("/consumer/compare", params={"ids": "p9999"}).status_code == 404
+    assert len(client.get("/consumer/compare", params={"ids": ",".join(["p0027", "p0013", "p0001", "p0002"])}).json()["items"]) == 3

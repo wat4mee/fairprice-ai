@@ -8,6 +8,7 @@ import { ErrorBoundary, LangSwitch } from './components/ui'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { State } from './components/ui'
 
+import { useCompareList } from './compareList'
 import Assistant from './components/Assistant'
 import type { AssistantContext } from './types'
 import { usePageReveal } from './components/motion'
@@ -32,6 +33,7 @@ function ScrollTop() {
 
 export default function App() {
   const { t } = useI18n()
+  const compareCount = useCompareList().length
   const [context, setContext] = useState<AssistantContext>()
   const { pathname } = useLocation()
   usePageReveal(pathname)
@@ -48,7 +50,7 @@ export default function App() {
             onClick={event => { if (pathname === '/') { event.preventDefault(); window.location.reload() } }}>FairPrice</Link>
           <nav aria-label={t('nav.main')}>
             <Link to="/insights" aria-current={pathname === '/insights' ? 'page' : undefined}>{t('ins.title')}</Link>
-            <Link to="/compare" aria-current={pathname === '/compare' ? 'page' : undefined}>{t('nav.compare')}</Link>
+            <Link to="/compare" aria-current={pathname === '/compare' ? 'page' : undefined}>{t('nav.compare')}{compareCount > 0 && <span className="cmp-count" aria-label={t('compare.count', { n: compareCount })}>{compareCount}</span>}</Link>
             <Link className="nav-seller" to="/seller" aria-current={pathname === '/seller' ? 'page' : undefined}>{t('nav.seller')}</Link>
             <Link className="btn nav-store-dashboard" to="/store-dashboard" aria-current={pathname === '/store-dashboard' ? 'page' : undefined}>{t('nav.storeDashboard')}</Link>
             <a className="btn pri nav-cta" href="/regulator/">{t('nav.inspector')}</a>

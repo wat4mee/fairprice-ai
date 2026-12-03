@@ -170,7 +170,58 @@ export const en: Record<Key, string> = {
   'chart.date': 'Date: {d}',
 
   'compare.title': 'Compare',
-  'compare.hint': 'Pick 2–3 products.',
+
+  'compare.add': "Add to compare",
+
+  'compare.added': "In comparison",
+
+  'compare.count': "{n} products in comparison",
+
+  'compare.hint': "Search and pick 2–3 products.",
+
+  'compare.search': "Product name or category",
+
+  'compare.all': "All",
+
+  'compare.selected': "Selected: {n} / 3",
+
+  'compare.clear': "Clear",
+
+  'compare.examples': "Quick examples",
+
+  'compare.ex.milk': "Milk pack sizes",
+
+  'compare.ex.phone': "Phones",
+
+  'compare.ex.bread': "Bread and loaf",
+
+  'compare.none': "Nothing found.",
+
+  'compare.pack': "Pack",
+
+  'compare.row.price': "Lowest price",
+
+  'compare.row.unit': "Unit price",
+
+  'compare.row.store': "Cheapest store",
+
+  'compare.row.stores': "Stores",
+
+  'compare.row.spread': "Spread across stores",
+
+  'compare.row.quality': "Quality score",
+
+  'compare.row.promo': "Discount check",
+
+  'compare.best': "Best",
+
+  'compare.promo': "{real} real · {fake} fake",
+
+  'compare.notSameCat': "Products are in different categories: prices are not directly comparable.",
+
+  'compare.notUnits': "Units differ: no winner by unit price.",
+
+  'compare.pickMore': "Pick one more product to compare.",
   'compare.stores': '{store} · {n} stores',
 
   'state.loading': 'Loading…',

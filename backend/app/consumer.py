@@ -231,6 +231,52 @@ def search(q: str = "", category: str | None = None, limit: int = 20) -> dict[st
     return {"note": SYNTHETIC_NOTE, "query": q, "total": total, "items": items}
 
 
+@router.get("/compare")
+def compare(ids: str = "") -> dict[str, Any]:
+    """2–3 ta variantni yonma-yon: narx, birlik narxi, do'konlar, narx farqi, sifat, chegirma belgilari va g'olib ko'rsatkichlar."""
+    pids = list(dict.fromkeys(x for x in ids.split(",") if x.strip()))[:3]
+    if not pids:
+        raise HTTPException(400, "ids kerak")
+    ix = _ix()
+    unknown = [p for p in pids if p not in ix["family_of"]]
+    if unknown:
+        raise HTTPException(404, "Tovar topilmadi: " + ",".join(unknown))
+    items = []
+    for pid in pids:
+        offers = _product_offers(pid)
+        fb, p = _family_base(ix["family_of"][pid]), ix["products"][pid]
+        prices = [o["price"] for o in offers]
+        verdicts = {v: sum(o["promo_verdict"] == v for o in offers) for v in ("real", "fake", "suspicious")}
+        cheapest = offers[0]
+        items.append({
+            "product_id": pid, "family": {"id": fb["id"], "name": fb["name"], "image": fb["image"], "category": fb["category"],
+                                          "quality_score": fb["quality_score"]},
+            "pack": i18n.pack_i18n(p[2]), "unit": p[3], "offers_count": len(offers),
+            "min_price": prices[0], "median_price": round(median(prices)), "max_price": prices[-1],
+            "spread_pct": round((prices[-1] - prices[0]) / prices[0] * 100, 1) if prices[0] else 0.0,
+            "cheapest_store": cheapest["store"], "unit_price": cheapest["unit_price"], "verdicts": verdicts,
+            "flags": sum(len(o["flags"]) for o in offers)})
+    same_category = len({i["family"]["category"]["code"] for i in items}) == 1
+    units = {(i["unit_price"] or {}).get("unit") for i in items}
+    comparable_units = len(items) > 1 and None not in units and len(units) == 1
+
+    def best(key, pick, ok=True):
+        if not ok or len(items) < 2:
+            return None
+        win = pick(items, key=key)
+        tied = [i for i in items if key(i) == key(win)]
+        return None if len(tied) > 1 else win["product_id"]          # ichma-ich bo'lsa g'olib yo'q
+
+    winners = {
+        "price": best(lambda i: i["min_price"], min, same_category),
+        "unit_price": best(lambda i: (i["unit_price"] or {}).get("value", 0), min, comparable_units),
+        "quality": best(lambda i: i["family"]["quality_score"], max),
+        "spread": best(lambda i: i["spread_pct"], min),
+    }
+    return {"note": SYNTHETIC_NOTE, "items": items, "same_category": same_category,
+            "comparable_units": comparable_units, "winners": winners}
+
+
 @router.get("/families/{family_id}")
 def family(family_id: str) -> dict[str, Any]:
     """Семья товара и её варианты (фасовки). Можно передать и id варианта — он станет выбранным."""

@@ -79,6 +79,10 @@ export async function getHomeDeals(category: string): Promise<DealsResp> {
   return { ...data, total: items.length, items }
 }
 
+export async function getCompare(ids: string[]): Promise<import('./types').CompareResp> {
+  return get(`/consumer/compare?ids=${encodeURIComponent(ids.join(','))}`)
+}
+
 export async function getFamily(id: string): Promise<FamilyResp> {
   if (USE_MOCKS) {
     const d = await mock<FamilyResp>('consumer_family')

@@ -3,11 +3,15 @@ import { useI18n } from '../i18n'
 import type { SearchItem } from '../types'
 import { Thumb } from './ui'
 import Icon from './Icon'
+import { toggleCompare, useCompareList } from '../compareList'
 
 // Карточка семьи товаров (название + бренд, внутри — фасовки): общая для главной и результатов поиска
 export default function FamilyCard({ p }: { p: SearchItem }) {
   const { t, tr, money } = useI18n()
+  const list = useCompareList()
+  const picked = p.variants.find(v => list.includes(v.id))
   return (
+    <div className="fam-wrap">
     <Link to={`/product/${p.id}`} className="card fam">
       <div className="card-media"><Thumb src={p.image} alt="" /><span className="card-arrow"><Icon name="arrow" size={17} /></span></div>
       <div className="fam-body">
@@ -25,5 +29,8 @@ export default function FamilyCard({ p }: { p: SearchItem }) {
         </div>
       </div>
     </Link>
+    <button type="button" className={`fam-compare${picked ? ' on' : ''}`} aria-pressed={!!picked}
+      onClick={() => toggleCompare((picked ?? p.variants[0]).id)}>{picked ? `✓ ${t('compare.added')}` : `+ ${t('compare.add')}`}</button>
+    </div>
   )
 }

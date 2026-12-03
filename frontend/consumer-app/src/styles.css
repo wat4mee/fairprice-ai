@@ -966,3 +966,28 @@ nav a.nav-store-dashboard[aria-current] {
 .seller-discount-update { margin: 0; font-size: .8rem; color: var(--link); line-height: 1.6 }.seller-discount-update:empty { display: none }
 @media (max-width: 700px) { .seller-discount-grid { grid-template-columns: minmax(0,1fr); gap: 20px }.seller-discount-result { padding: 18px }.seller-discount-placeholder { min-height: 180px; padding: 24px }.seller-discount .seller-panel-heading { align-items: flex-start }.seller-discount-verdict h4 { font-size: 1.05rem } }
 @media (prefers-reduced-motion: reduce) { .seller-discount-result { animation: none } }
+
+/* Taqqoslash v2: qidiruv, toifalar, jadval va g'olib ko'rsatkichlar */
+.cmp-search { display: grid; gap: 12px; margin: 16px 0 }
+.cmp-search input { width: 100%; max-width: 560px; min-height: 48px; padding: 10px 14px; border: 1px solid #a4bfdf; border-radius: 12px; background: white; font: inherit; font-size: 1rem }
+.cmp-examples { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 6px 0 14px }
+.cmp-bar { display: flex; align-items: center; gap: 14px; margin: 16px 0 8px }
+.cmp-wrap { margin-top: 8px }
+.cmp-table { width: 100%; min-width: 560px; border-collapse: separate; border-spacing: 0; background: white; border: 1px solid var(--line); border-radius: 14px; overflow: hidden }
+.cmp-table th, .cmp-table td { padding: 14px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere }
+.cmp-table tbody tr:last-child th, .cmp-table tbody tr:last-child td { border-bottom: 0 }
+.cmp-table thead th { position: relative; background: var(--tint); min-width: 180px; padding-top: 18px }
+.cmp-table thead th .cmp-title { display: flex; margin: 8px 0 }
+.cmp-table thead th select { width: 100%; min-height: 40px; border: 1px solid #a4bfdf; border-radius: 10px; padding: 6px 10px; background: white; font: inherit; cursor: pointer }
+.cmp-table tbody th { width: 170px; font-weight: 600; color: var(--mut); font-size: .86rem; background: #fbfdff }
+.cmp-table td.win { background: #eaf7f1; box-shadow: inset 3px 0 0 var(--ok) }
+.cmp-table .win-tag { display: block; color: var(--ok); font-weight: 650; margin-top: 4px }
+@media (prefers-reduced-motion: no-preference) { .cmp-table { animation: enter 220ms ease-out } }
+/* «Taqqoslashga qo'shish» tugmasi kartada va navigatsiyadagi hisoblagich */
+.fam-wrap { position: relative; display: block }
+.fam-wrap > .card { height: 100% }
+.fam-compare { position: absolute; z-index: 2; left: 12px; top: 12px; min-height: 40px; padding: 6px 12px; border-radius: 999px; font-size: .78rem; font-weight: 650; background: #ffffffee; color: var(--link); border: 1px solid var(--line); backdrop-filter: blur(6px) }
+.fam-compare:hover { border-color: var(--accent) }
+.fam-compare.on { background: var(--accent); color: var(--ink); border-color: var(--accent) }
+.cmp-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--ink); font-size: .72rem; font-weight: 700 }
+.cmp-table thead th .thumb { width: 96px; height: 96px; max-height: none; aspect-ratio: 1; border-radius: 12px }
