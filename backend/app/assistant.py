@@ -28,7 +28,7 @@ LAW = re.compile(r"yuridik|sudga|qonuniymi|advokat|адвокат|судить|�
 INTENTS = [
     ("drivers", r"nega|sabab|почему|why|omil"), ("compare", r"solishtir|taqqos|сравн|compare"),
     ("promo", r"chegirma|soxta|скидк|акци|discount|promo"), ("market", r"bozor|рынок|рынк|рыноч|market|komissiy|комисси|commission"),
-    ("price", r"narx|arzon|qayerda|qancha|цен[ауы]|дешев|стоит|price|cheap|how much"),
+    ("price", r"narx|arzon|qayerda|qancha|цен[ауы]|деш[её]в|стоит|price|cheap|how much"),
 ]
 
 
