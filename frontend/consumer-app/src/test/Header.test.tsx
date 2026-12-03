@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Header from '../components/Header'
 import { LangProvider } from '../i18n'
 import { setCompare } from '../compareList'
+import { addToBasket, clearBasket } from '../basketList'
 
 function RouteProbe() { return <main><output>{useLocation().pathname}</output><button>Outside header</button></main> }
 function view(path = '/') {
@@ -15,6 +16,7 @@ let media: { matches: boolean; addEventListener: ReturnType<typeof vi.fn>; remov
 beforeEach(() => {
   localStorage.setItem('lang', 'en')
   setCompare([])
+  clearBasket()
   media = { matches: false, addEventListener: vi.fn((_, listener) => { mediaListener = listener }), removeEventListener: vi.fn() }
   vi.stubGlobal('matchMedia', vi.fn(() => media))
 })
@@ -92,16 +94,37 @@ describe('Consumer header', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('retains ÖZ, O’Z, RU and EN and restores the saved locale', () => {
+  it('retains ÖZ, RU and EN and restores the saved locale', () => {
     localStorage.setItem('lang', 'uz-new')
     view()
     expect(screen.getByRole('link', { name: 'Boş sahifa' })).toBeInTheDocument()
-    for (const [language, home] of [['RU · Русский', 'Главная'], ['EN · English', 'Home'], ['O’Z · O‘zbekcha', 'Bosh sahifa']]) {
+    for (const [language, home] of [['RU · Русский', 'Главная'], ['EN · English', 'Home'], ['ÖZ · Özbekça — yangi alifbo', 'Boş sahifa']]) {
       fireEvent.click(document.querySelector('.language-picker summary')!)
       fireEvent.click(screen.getByRole('button', { name: language }))
       expect(screen.getByRole('link', { name: home })).toBeInTheDocument()
     }
-    expect(localStorage.getItem('lang')).toBe('uz')
+    expect(localStorage.getItem('lang')).toBe('uz-new')
+  })
+
+  it('keeps the smart basket link and updates its real product count', () => {
+    view()
+    const link = screen.getByRole('link', { name: 'Open basket' })
+    expect(link).toHaveAttribute('href', '/app/basket')
+    act(() => { addToBasket('milk'); addToBasket('bread') })
+    expect(link).toHaveAccessibleName(/2/)
+    fireEvent.click(link)
+    expect(link).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('status')).toHaveTextContent('/basket')
+  })
+
+  it('does not dismiss links before a Safari pointer click with a null focus target', () => {
+    view()
+    const trigger = screen.getByRole('button', { name: 'Workspaces' })
+    fireEvent.click(trigger)
+    fireEvent.blur(trigger, { relatedTarget: null })
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(screen.getByRole('link', { name: /Store dashboard/ }))
+    expect(screen.getByRole('status')).toHaveTextContent('/store-dashboard')
   })
 
   it('resets expanded menus when changing between desktop and mobile', () => {

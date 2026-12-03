@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useCompareList } from '../compareList'
+import { useBasket } from '../basketList'
 import { useI18n } from '../i18n'
 import Icon from './Icon'
 import { LangSwitch } from './ui'
@@ -12,6 +13,7 @@ export default function Header() {
   const { t } = useI18n()
   const { pathname, search } = useLocation()
   const compareCount = useCompareList().length
+  const basketCount = useBasket().length
   const [compact, setCompact] = useState(() => window.matchMedia?.(COMPACT_QUERY).matches ?? false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [workspacesOpen, setWorkspacesOpen] = useState(false)
@@ -49,7 +51,7 @@ export default function Header() {
 
   return <header className="site-header" ref={header}
     onBlur={event => {
-      if (!event.currentTarget.contains(event.relatedTarget as Node)) {
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node)) {
         setMenuOpen(false)
         setWorkspacesOpen(false)
       }
@@ -94,9 +96,14 @@ export default function Header() {
         </nav>
 
         <div className="header-actions">
-          <Link to="/search" className="header-search" aria-label={t('nav.search')} title={t('nav.search')}><Icon name="search" size={21} /></Link>
+          <Link to="/basket" className="header-quick-link" title={t('basket.title')}
+            aria-label={`${t('basket.open')}${basketCount ? ` · ${t('basket.count', { n: basketCount })}` : ''}`}
+            aria-current={pathname === '/basket' ? 'page' : undefined}>
+            <Icon name="basket" size={21} /><span className="header-quick-label">{t('basket.title')}</span>
+            {basketCount > 0 && <span className="header-basket-count" aria-hidden="true">{basketCount}</span>}
+          </Link>
           <div className="header-workspace" ref={workspace}
-            onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setWorkspacesOpen(false) }}>
+            onBlur={event => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node)) setWorkspacesOpen(false) }}>
             <button type="button" className="header-workspace-button" ref={workspaceButton}
               aria-expanded={workspacesOpen} aria-controls="header-workspaces" data-active={inWorkspace || undefined}
               onClick={() => setWorkspacesOpen(!workspacesOpen)}>

@@ -1,8 +1,10 @@
+import { basketRu } from './basket'
 import { sellerRu } from './seller'
 import { storeDashRu } from './storeDashboard'
 import type { Key } from './uz'
 
 export const ru: Record<Key, string> = {
+  ...basketRu,
   ...sellerRu,
   ...storeDashRu,
   "home.eyebrow": "Факты для вашего выбора",
@@ -22,7 +24,6 @@ export const ru: Record<Key, string> = {
   'kpi.offers': "Предложения",
   'nav.home': 'Главная',
   'nav.catalog': 'Каталог',
-  'nav.search': 'Поиск товаров',
   'nav.workspaces': 'Кабинеты',
   'nav.workspaceHint': 'Выберите рабочее пространство',
   'nav.openMenu': 'Открыть меню',

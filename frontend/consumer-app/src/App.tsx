@@ -14,6 +14,7 @@ import type { AssistantContext } from './types'
 import { usePageReveal } from './components/motion'
 import DashboardIntro from './components/DashboardIntro'
 
+const Basket = lazy(() => import('./pages/Basket'))
 const Seller = lazy(() => import('./pages/Seller'))
 const StoreDashboard = lazy(() => import('./pages/StoreDashboard'))
 const Insights = lazy(() => import('./pages/Insights'))
@@ -54,6 +55,7 @@ export default function App() {
             <Route path="/seller" element={<Suspense fallback={<State loading error={null} />}><Seller /></Suspense>} />
             <Route path="/store-dashboard" element={<Suspense fallback={<State loading error={null} />}><StoreDashboard /></Suspense>} />
             <Route path="/compare" element={<Compare />} />
+            <Route path="/basket" element={<Suspense fallback={<State loading error={null} />}><Basket /></Suspense>} />
             <Route path="*" element={<div className="state"><p>{t('page.notfound')}</p><Link className="btn" to="/">{t('page.home')}</Link></div>} />
           </Routes>
         </ErrorBoundary>

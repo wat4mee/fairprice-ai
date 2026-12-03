@@ -156,9 +156,9 @@ describe('StoreDashboard jury showcase', () => {
 
     fireEvent.pointerDown(document.querySelector('.language-picker summary')!)
     fireEvent.click(document.querySelector('.language-picker summary')!)
-    fireEvent.click(screen.getByRole('button', { name: /O’Z · O‘zbekcha/i }))
+    fireEvent.click(screen.getByRole('button', { name: /ÖZ · Özbekça/i }))
     fireEvent.click(screen.getByRole('button', { name: 'Kabinetlar' }))
-    expect(screen.getByRole('link', { name: /Do‘kon kabineti/ })).toHaveAttribute('href', '/app/store-dashboard')
+    expect(screen.getByRole('link', { name: /Dökon kabineti/ })).toHaveAttribute('href', '/app/store-dashboard')
 
     fireEvent.pointerDown(document.querySelector('.language-picker summary')!)
     fireEvent.click(document.querySelector('.language-picker summary')!)

@@ -1,4 +1,4 @@
-import { baseLang, displayUzbek, htmlLang, isUiLang, LANGUAGE_OPTIONS, type UiLang } from '../../shared/uzbek'
+import { baseLang, displayUzbek, htmlLang, isUiLang, LANGUAGE_OPTIONS, normalizeLang, type UiLang } from '../../shared/uzbek'
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { Flag, I18n, Lang } from './types'
 import { uz } from './locales/uz'
@@ -16,9 +16,9 @@ const UNIT: Record<string, I18n> = {
 
 function initialLang(): UiLang {
   const saved = localStorage.getItem('lang')
-  if (isUiLang(saved)) return saved
+  if (isUiLang(saved)) return normalizeLang(saved)
   const nav = (navigator.language || 'uz').slice(0, 2)
-  return nav === 'ru' ? 'ru' : nav === 'en' ? 'en' : 'uz'
+  return nav === 'ru' ? 'ru' : nav === 'en' ? 'en' : 'uz-new'
 }
 
 interface Ctx {
@@ -35,7 +35,8 @@ interface Ctx {
 const I18nCtx = createContext<Ctx | null>(null)
 
 export function LangProvider({ children }: { children: ReactNode }) {
-  const [locale, setLang] = useState<UiLang>(initialLang)
+  const [locale, setLocale] = useState<UiLang>(initialLang)
+  const setLang = (l: UiLang) => setLocale(normalizeLang(l))
   const lang = baseLang(locale)
   const text = useCallback((value: string) => displayUzbek(value, locale), [locale])
   const t = useCallback<Ctx['t']>(

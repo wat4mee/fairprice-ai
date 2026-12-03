@@ -81,7 +81,7 @@ export function LangSwitch() {
     return () => document.removeEventListener('pointerdown', close)
   }, [])
   return <details className="language-picker" ref={menu} onKeyDown={languageMenuKey}
-    onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) closeLanguageMenu(menu.current, false) }}>
+    onBlur={event => { const to = event.relatedTarget as Node | null; if (to && !event.currentTarget.contains(to)) closeLanguageMenu(menu.current, false) }}>
     <summary aria-label={`${t('nav.language')}: ${active.label}`}><span className="language-flag" aria-hidden="true">{active.flag}</span><span>{active.label}</span>
       <svg className="language-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m3 6 5 5 5-5" /></svg></summary>
     <div className="language-options" role="group" aria-label={t('nav.language')}>{LANGS.map(option =>
