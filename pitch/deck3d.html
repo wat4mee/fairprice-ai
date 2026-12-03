@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FairPrice AI · 3D pitch</title>
+<!-- Управление: ← → / пробел / клик, F — полный экран, ?final=1 — 7-минутная версия (+2 слайда), P — пауза анимации фона.
+     3D без библиотек (CSS 3D + canvas), работает офлайн. Запасной вариант: index.html.
+     Реальные цифры — из /stats и /metrics (Mac, 2 дек 20:18); демо-цифры помечены «namoyish ma'lumoti». -->
+<style>
+  :root { --bg:#050C20; --ink:#EAF0FF; --mut:#9FB0D0; --faint:#6D7EA3; --line:rgba(255,255,255,.14);
+          --blue:#4C8DFF; --teal:#19D3B1; --violet:#8B6CFF; --orange:#FFB020; --red:#FF5A4E; --green:#2FD07A; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { height:100%; background:var(--bg); color:var(--ink); overflow:hidden; font-family:Inter,-apple-system,"Segoe UI",system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+  #fx { position:fixed; inset:0; width:100%; height:100%; z-index:0; }
+  .glow { position:fixed; inset:0; z-index:0; pointer-events:none;
+          background:radial-gradient(60vw 50vh at 85% 0%, rgba(76,141,255,.28), transparent 70%), radial-gradient(50vw 50vh at 0% 100%, rgba(25,211,177,.16), transparent 70%); }
+  #stage { position:fixed; inset:0; z-index:1; perspective:1500px; perspective-origin:50% 45%; overflow:hidden; }
+  #world { position:absolute; inset:0; transform-style:preserve-3d; transition:transform 1.5s cubic-bezier(.65,.05,.2,1); }
+  .slide { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; padding:6vh 7vw 8vh; transform-style:preserve-3d;
+           opacity:0; pointer-events:none; transition:opacity .7s ease; }
+  .slide.on { opacity:1; pointer-events:auto; transition-delay:.35s; }
+  .kicker { display:inline-flex; align-items:center; gap:.7vw; font-size:1.1vw; letter-spacing:.14em; text-transform:uppercase; font-weight:700; color:#8DB3FF; margin-bottom:2vh; }
+  .kicker::before { content:""; width:2.4vw; height:3px; border-radius:3px; background:linear-gradient(90deg,var(--blue),var(--teal)); }
+  h1 { font-size:5.4vw; line-height:1.03; font-weight:800; letter-spacing:-.035em; }
+  h2 { font-size:3.3vw; line-height:1.1; font-weight:800; letter-spacing:-.03em; margin-bottom:4vh; max-width:82vw; }
+  p { font-size:1.55vw; line-height:1.45; color:var(--mut); }
+  b { color:var(--ink); }
+  .grad { background:linear-gradient(90deg,#7FB0FF,var(--teal)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .row { display:flex; gap:1.6vw; align-items:stretch; transform-style:preserve-3d; }
+  .card { flex:1; background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.03)); border:1px solid var(--line); border-radius:1.2vw; padding:3vh 1.7vw;
+          backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:0 2.5vw 5vw rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.12); transform-style:preserve-3d; }
+  .card h3 { font-size:1.6vw; font-weight:700; margin:1.3vh 0 .8vh; letter-spacing:-.01em; }
+  .card p { font-size:1.2vw; }
+  .big { font-size:4.6vw; font-weight:800; letter-spacing:-.04em; line-height:1; font-variant-numeric:tabular-nums; }
+  .chip { display:inline-flex; align-items:center; gap:.5vw; padding:.5vh .9vw; border-radius:99px; font-weight:700; font-size:1vw; white-space:nowrap; background:rgba(255,255,255,.08); border:1px solid var(--line); }
+  .chip i { width:.55vw; height:.55vw; border-radius:50%; background:currentColor; }
+  .c-fact { color:#FF8A80; background:rgba(255,90,78,.14); border-color:rgba(255,90,78,.35); } .c-sig { color:#FFC857; background:rgba(255,176,32,.14); border-color:rgba(255,176,32,.35); }
+  .c-ok { color:#5CE39A; background:rgba(47,208,122,.14); border-color:rgba(47,208,122,.35); } .c-unk { color:#B8C4DE; }
+  .c-vio { color:#B7A4FF; background:rgba(139,108,255,.16); border-color:rgba(139,108,255,.4); }
+  .flow { display:flex; align-items:center; gap:.9vw; flex-wrap:wrap; font-size:1.25vw; }
+  .box { background:rgba(255,255,255,.07); border:1px solid var(--line); border-radius:.8vw; padding:1.1vh 1.1vw; font-weight:600; }
+  .arr { color:var(--teal); font-weight:800; }
+  .tag { display:inline-flex; padding:.4vh .8vw; border-radius:99px; background:rgba(139,108,255,.18); color:#C9BBFF; font-size:.95vw; font-weight:700; }
+  .foot { position:absolute; left:7vw; bottom:6vh; font-size:.95vw; color:var(--faint); }
+
+  /* вход элементов: вылет из глубины */
+  .rise { opacity:0; transform:translate3d(0,3vh,-14vw) rotateX(16deg); transform-origin:50% 100%; }
+  .on .rise { opacity:1; transform:translate3d(0,0,var(--z,0)) rotateX(0); transition:opacity .8s ease var(--d,0s), transform 1.1s cubic-bezier(.2,.8,.2,1) var(--d,0s); }
+
+  /* 3D-столбцы */
+  .scene { position:relative; transform-style:preserve-3d; animation:sway 10s ease-in-out infinite alternate; }
+  @keyframes sway { from { transform:rotateX(-16deg) rotateY(-42deg); } to { transform:rotateX(-16deg) rotateY(-14deg); } }
+  .floor { position:absolute; left:-3vw; bottom:-5vw; width:calc(100% + 6vw); height:10vw; transform:rotateX(90deg);
+           background:linear-gradient(rgba(76,141,255,.35) 1px,transparent 1px) 0 0/2vw 2vw, linear-gradient(90deg,rgba(76,141,255,.35) 1px,transparent 1px) 0 0/2vw 2vw, rgba(76,141,255,.06);
+           border:1px solid rgba(76,141,255,.35); }
+  .bar { position:absolute; bottom:0; transform-style:preserve-3d; width:var(--w); height:0; transition:height 1.4s cubic-bezier(.2,.9,.2,1) var(--bd,0s); }
+  .on .bar { height:var(--h); }
+  .bar .f { position:absolute; background:var(--c); }
+  .bar .fr { width:var(--w); height:100%; transform:translateZ(calc(var(--d)/2)); }
+  .bar .bk { width:var(--w); height:100%; transform:translateZ(calc(var(--d)/-2)); filter:brightness(.5); }
+  .bar .rt { width:var(--d); height:100%; left:calc(var(--w)/2 - var(--d)/2); transform:rotateY(90deg) translateZ(calc(var(--w)/2)); filter:brightness(.72); }
+  .bar .lf { width:var(--d); height:100%; left:calc(var(--w)/2 - var(--d)/2); transform:rotateY(-90deg) translateZ(calc(var(--w)/2)); filter:brightness(.6); }
+  .bar .tp { width:var(--w); height:var(--d); top:calc(var(--d)/-2); transform:rotateX(90deg); filter:brightness(1.3); }
+  .legend { display:flex; flex-direction:column; gap:1.1vh; }
+  .lg { display:flex; align-items:center; gap:.8vw; font-size:1.2vw; font-weight:600; white-space:nowrap; } .lg span { padding-left:1.2vw; }
+  .lg i { width:.9vw; height:.9vw; border-radius:.25vw; background:var(--c); } .lg span { margin-left:auto; font-variant-numeric:tabular-nums; font-weight:800; }
+
+  /* ленты уведомлений */
+  .feed { display:flex; flex-direction:column; gap:1.3vh; transform-style:preserve-3d; }
+  .fi { display:grid; grid-template-columns:1fr auto; gap:.3vh 1vw; align-items:center; background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.03)); border:1px solid var(--line);
+        border-radius:1vw; padding:1.4vh 1.2vw; backdrop-filter:blur(12px); box-shadow:0 1.5vw 3vw rgba(0,0,0,.35); }
+  .fi b { font-size:1.3vw; } .fi .s { font-size:1vw; color:var(--mut); grid-column:1; } .fi .tm { grid-row:1/3; grid-column:2; font-weight:800; font-size:1.5vw; text-align:right; color:#FFC857; font-variant-numeric:tabular-nums; }
+
+  /* слои A–K */
+  .slabs { display:flex; flex-direction:column; gap:1.1vh; transform-style:preserve-3d; transform:rotateY(-16deg) rotateX(6deg); width:46vw; }
+  .slab { display:flex; align-items:center; gap:1.2vw; padding:1.5vh 1.3vw; border-radius:1vw; background:linear-gradient(90deg,rgba(76,141,255,.22),rgba(255,255,255,.04)); border:1px solid var(--line); box-shadow:0 1vw 2.5vw rgba(0,0,0,.4); }
+  .slab em { font-style:normal; font-size:2.4vw; font-weight:800; width:3vw; color:var(--teal); }
+  .slab b { font-size:1.3vw; display:block; } .slab small { font-size:1vw; color:var(--mut); }
+
+  /* устройства */
+  .dev { flex:1; border-radius:1.4vw; border:1px solid var(--line); background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03)); padding:3vh 1.8vw; box-shadow:0 3vw 6vw rgba(0,0,0,.5); backdrop-filter:blur(14px); }
+  .dev .bar2 { height:.9vh; border-radius:99px; background:rgba(255,255,255,.12); margin:1.2vh 0; } .dev .ico { width:3vw; height:3vw; border-radius:.9vw; display:grid; place-items:center; font-weight:800; font-size:1.5vw; margin-bottom:1vh; }
+  .dev h3 { font-size:1.7vw; margin-bottom:1vh; } .dev p { font-size:1.15vw; }
+
+  /* логотип-куб */
+  .cube3 { width:7vw; height:7vw; position:relative; transform-style:preserve-3d; animation:spin 12s linear infinite; }
+  @keyframes spin { from { transform:rotateX(-20deg) rotateY(0); } to { transform:rotateX(-20deg) rotateY(360deg); } }
+  .cube3 div { position:absolute; inset:0; display:grid; place-items:center; font-size:3.6vw; font-weight:800; color:#fff; border-radius:1vw; background:linear-gradient(135deg,var(--blue),var(--teal)); border:1px solid rgba(255,255,255,.4); }
+  .cube3 .a { transform:translateZ(3.5vw); } .cube3 .b { transform:rotateY(90deg) translateZ(3.5vw); } .cube3 .c { transform:rotateY(180deg) translateZ(3.5vw); } .cube3 .d { transform:rotateY(-90deg) translateZ(3.5vw); }
+  .cube3 .e { transform:rotateX(90deg) translateZ(3.5vw); } .cube3 .g { transform:rotateX(-90deg) translateZ(3.5vw); }
+  .qr { display:flex; align-items:center; gap:1.2vw; background:#fff; color:#0E1726; border-radius:1.1vw; padding:1.4vh 1.3vw; width:fit-content; box-shadow:0 2vw 4vw rgba(0,0,0,.45); }
+  .qr img { width:9vw; height:9vw; display:block; image-rendering:pixelated; } .qr b { color:#0E1726; display:block; font-size:1.4vw; } .qr span { font-size:1vw; color:#5a6478; }
+
+  .hud { position:fixed; left:0; right:0; bottom:0; z-index:5; display:flex; align-items:center; gap:1vw; padding:1.4vh 2vw; pointer-events:none; font-size:1vw; color:var(--faint); font-weight:600; }
+  .hud .dot { width:1.3vw; height:1.3vw; border-radius:.4vw; background:linear-gradient(135deg,var(--blue),var(--teal)); } .hud .n { margin-left:auto; font-variant-numeric:tabular-nums; }
+  .bar-p { position:fixed; left:0; bottom:0; height:.45vh; z-index:6; background:linear-gradient(90deg,var(--blue),var(--teal)); transition:width .6s ease; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #world, .rise, .on .rise, .bar { transition:none !important; } .scene, .cube3 { animation:none !important; } .scene { transform:rotateX(-16deg) rotateY(-28deg); }
+  }
+</style>
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas><div class="glow"></div>
+<div id="stage"><div id="world">
+
+  <!-- 1. Hook -->
+  <section class="slide">
+    <div class="kicker rise">FairPrice AI · JSON jamoasi · AI-12</div>
+    <div class="row" style="align-items:center;gap:3vw">
+      <div style="flex:1">
+        <h1 class="rise" style="--d:.1s">Bitta shakar.<br>Olti do'kon.<br><span class="grad">Olti xil narx.</span></h1>
+        <p class="rise" style="--d:.3s;margin-top:3vh">Xaridor qaysi biri arzonligini bilmaydi. Qo'mita esa narx oshishini <b>oldindan</b> ko'rmaydi.</p>
+      </div>
+      <div style="flex:1.1;display:flex;gap:3vw;align-items:center;justify-content:center">
+        <div class="scene" id="sc1" style="width:30vw;height:30vh;margin-top:6vh"><div class="floor"></div></div>
+        <div class="legend rise" id="lg1" style="--d:.5s"></div>
+      </div>
+    </div>
+    <div class="foot">Namoyish ma'lumoti · so'm / kg · do'konlar to'qima</div>
+  </section>
+
+  <!-- 2. Muammo -->
+  <section class="slide">
+    <div class="kicker rise">Muammo</div>
+    <h2 class="rise" style="--d:.1s">Narx o'zgarishini hech kim <span class="grad">oldindan</span> ko'rmaydi</h2>
+    <div class="row">
+      <div class="card rise" style="--d:.25s;--z:2vw"><div class="big" style="color:var(--blue)"><span data-count="500000">500 000</span>+</div><p style="margin-top:1.5vh">11.11 kuni Uzum'da chegirmadagi tovarlar: bir yil oldingidan 3 baravar ko'p. Qo'lda tekshirib bo'lmaydi.</p></div>
+      <div class="card rise" style="--d:.4s;--z:4vw"><div class="big" style="color:var(--red)">Keyin</div><p style="margin-top:1.5vh">Narx oshgach, shikoyat kelgach tekshiramiz. Zarar allaqachon bo'lgan.</p></div>
+      <div class="card rise" style="--d:.55s;--z:2vw"><div class="big" style="color:var(--violet)">Yashirin</div><p style="margin-top:1.5vh">Marketplace komissiyasi oshsa, sotuvchi narxni oshiradi, xaridor to'laydi. Buni hech kim ko'rmaydi.</p></div>
+    </div>
+  </section>
+
+  <!-- 3. Norma va taklif -->
+  <section class="slide">
+    <div class="kicker rise">Norma va bizning taklif</div>
+    <h2 class="rise" style="--d:.1s">Bor qoida + <span class="grad">oldindan nazorat</span></h2>
+    <div class="row">
+      <div class="card rise" style="--d:.25s"><span class="chip c-ok"><i></i>Hozirgi norma</span><h3>PKM № 75</h3><p>Chegirmagacha narx = oxirgi 30 kundagi eng past narx. Sotuvchi buni isbotlashi shart.</p></div>
+      <div class="card rise" style="--d:.4s;--z:3vw;border-color:rgba(139,108,255,.6)"><span class="chip c-vio"><i></i>Bizning taklif</span><h3>48 soat oldin xabarnoma</h3><p>Do'kon narxni oshirishdan 48 soat oldin platforma orqali Qo'mitaga xabar beradi.</p></div>
+      <div class="card rise" style="--d:.55s;--z:3vw;border-color:rgba(139,108,255,.6)"><span class="chip c-vio"><i></i>Bizning taklif</span><h3>Komissiya xabarnomasi</h3><p>Marketplace komissiyani oshirishdan oldin Qo'mitaga so'rov yuboradi.</p></div>
+    </div>
+    <p class="rise" style="--d:.7s;margin-top:3vh">48 soat va komissiya xabarnomasi hozirgi norma emas. Bu mentor maslahatidan chiqqan taklif.</p>
+  </section>
+
+  <!-- 4. Ikki platforma -->
+  <section class="slide">
+    <div class="kicker rise">Yechim</div>
+    <h2 class="rise" style="--d:.1s">Milliy narx monitoringi: <span class="grad">ikki ekran, bitta ma'lumot</span></h2>
+    <div class="row" style="gap:3vw;perspective:1400px">
+      <div class="dev rise" style="--d:.25s;transform-origin:left"><div class="ico c-ok" style="background:rgba(47,208,122,.18);color:#5CE39A">X</div><h3>Xaridor</h3><div class="bar2" style="width:80%"></div><div class="bar2" style="width:55%"></div><p>Bir tovar narxi bir necha do'konda, birlik narxi (so'm/kg, so'm/L), 30 kunlik tarix, "halol / soxta chegirma" belgisi, aqlli savat.</p></div>
+      <div class="dev rise" style="--d:.45s"><div class="ico" style="background:rgba(139,108,255,.2);color:#C9BBFF">Q</div><h3>Qo'mita</h3><div class="bar2" style="width:70%"></div><div class="bar2" style="width:90%"></div><p>Xabarnomalar lentasi va taymer, buzilish dalili, kartel, komissiya so'rovi. AI tavsiya beradi, inspektor tasdiqlaydi yoki rad etadi.</p></div>
+    </div>
+    <p class="rise" style="--d:.65s;margin-top:3vh">Vengriyadagi Árfigyelő tizimiga o'xshash, lekin AI va oldindan nazorat bilan.</p>
+    <p class="rise" style="--d:.75s;margin-top:1.5vh;font-size:1.05vw;color:var(--faint)">Árfigyelő (Vengriya): Macronome Institute bahosiga ko'ra, 2023-dekabr – 2024-fevral uch oyida oilalar 19,4 mlrd HUF tejagan (GVH press-relizi, 2024-yil 4-sentabr). Bu tashqi baho, bizning natijamiz emas.</p>
+  </section>
+
+  <!-- 5. Demo: Xaridor -->
+  <section class="slide">
+    <div class="kicker rise">Demo 1 · Xaridor ekrani</div>
+    <div class="row" style="gap:3vw;align-items:center">
+      <div class="feed" style="flex:1.25">
+        <div class="fi rise" style="--d:.15s"><b>Eng arzon do'kon</b><span class="s">Shakar 1 kg: Demo Bozor 12 600 so'm (eng qimmat Demo Hyper 14 300)</span><span class="tm chip c-ok" style="color:#5CE39A">12 600</span></div>
+        <div class="fi rise" style="--d:.3s"><b>Soxta chegirma belgisi</b><span class="s">Chizilgan narx 30 kunlik minimumdan baland (PKM № 75) · Demo Bozor, kungaboqar yog'i</span><span class="tm chip c-fact"><i></i>FAKT</span></div>
+        <div class="fi rise" style="--d:.45s"><b>Aqlli savat: yog + un + shakar</b><span class="s">Demo Online 95 600 so'm, Demo Market 98 800 so'm: jami hisob do'kon bo'yicha</span><span class="tm chip c-ok"><i></i>Arzon</span></div>
+      </div>
+      <div style="flex:.8"><div class="qr rise" style="--d:.6s"><img src="qr.svg" alt="Xaridor sahifasi QR-kodi"><div><b>O'zingiz sinab ko'ring</b><span>/consumer/ · namoyish ma'lumoti</span></div></div></div>
+    </div>
+    <div class="foot">Namoyish uchun yaratilgan sintetik ma'lumot. Do'konlar to'qima.</div>
+  </section>
+
+  <!-- 6. Demo: Qo'mita -->
+  <section class="slide">
+    <div class="kicker rise">Demo 2 · Qo'mita ekrani</div>
+    <div class="row" style="gap:3vw;align-items:flex-start">
+      <div class="feed" style="flex:1.25">
+        <div class="fi rise" style="--d:.15s"><b>Komissiya 11% → 14%</b><span class="s">Demo Marketplace · "Platforma xizmatlari kengaytirildi" · tavsiya: sababini so'rash</span><span class="tm">47 soat</span></div>
+        <div class="fi rise" style="--d:.28s"><b>Tuxum 17 000 → 18 000</b><span class="s">Demo Hyper · "Mavsumiy talab" · xabarnoma qabul qilindi, 48 soat tugamagan</span><span class="tm">43 soat</span></div>
+        <div class="fi rise" style="--d:.41s"><b>Kartel signali: shakar</b><span class="s">3 ta do'kon 7,4–10,0% ga oshirgan, 24 soat ichida. Ayblov emas, tekshirish kerak.</span><span class="tm chip c-sig"><i></i>SIGNAL</span></div>
+        <div class="fi rise" style="--d:.54s"><b>Xabarsiz oshirish: Demo Hyper, shakar +10,0%</b><span class="s">Buzilish dalili avtomatik yoziladi</span><span class="tm chip c-fact"><i></i>FAKT</span></div>
+      </div>
+      <div style="flex:.8"><div class="card rise" style="--d:.7s;--z:5vw;border-color:rgba(139,108,255,.6)"><span class="chip c-vio"><i></i>AI tavsiyasi</span><h3 style="font-size:1.8vw;margin-top:1.5vh">Komissiya keskin oshmoqda: sababini so'rash</h3><p>Inspektor: <b>Tasdiqlash</b> yoki <b>Rad etish</b>. Qaror inspektorniki.</p></div></div>
+    </div>
+    <div class="foot">Namoyish ma'lumoti. 48 soat va komissiya xabarnomasi: bizning taklif.</div>
+  </section>
+
+  <!-- 7. Qanday ishlaydi -->
+  <section class="slide">
+    <div class="kicker rise">Qanday ishlaydi</div>
+    <h2 class="rise" style="--d:.1s">Bozor va arifmetika <span class="grad">birinchi kundan</span> ishlaydi</h2>
+    <div class="row" style="gap:3vw;align-items:center">
+      <div class="slabs">
+        <div class="slab rise" style="--d:.15s;--z:0vw"><em>A</em><div><b>Qoida arifmetikasi</b><small>chizilgan narx va 30 kunlik minimum</small></div></div>
+        <div class="slab rise" style="--d:.25s;--z:1vw"><em>B</em><div><b>Bozor narxi</b><small>do'konlar o'rtasida mediana va MAD</small></div></div>
+        <div class="slab rise" style="--d:.35s;--z:2vw"><em>C</em><div><b>Sotuvchi</b><small>qoidaga asoslangan statistika</small></div></div>
+        <div class="slab rise" style="--d:.45s;--z:3vw"><em>D</em><div><b>Vaqt</b><small>ishga tushirilgan, tarix yig'ilmoqda</small></div></div>
+        <div class="slab rise" style="--d:.55s;--z:4vw"><em>N</em><div><b>Xabarnoma</b><small>48 soat va komissiya qoidasi</small></div></div>
+        <div class="slab rise" style="--d:.65s;--z:5vw"><em>K</em><div><b>Kartel</b><small>3+ do'kon, 24 soat</small></div></div>
+      </div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:1.6vh" class="rise" >
+        <span class="chip c-fact" style="width:fit-content"><i></i>FAKT: raqam bilan isbot</span>
+        <span class="chip c-sig" style="width:fit-content"><i></i>SIGNAL: inspektor tekshiradi</span>
+        <span class="chip c-unk" style="width:fit-content"><i></i>Ma'lumot yetarli emas</span>
+        <p style="margin-top:1vh">Dalil yetmasa tizim ayblamaydi. FAKT dalili tarix bilan ochiladi.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. Real ma'lumot -->
+  <section class="slide">
+    <div class="kicker rise">Real ma'lumot bilan ham ishlaydi · Uzum</div>
+    <h2 class="rise" style="--d:.1s">Zaxira javob: <span class="grad">real ma'lumot bilan ham ishlaydi</span></h2>
+    <div class="row">
+      <div class="card rise" style="--d:.25s;--z:2vw"><div class="big" style="color:var(--blue)" data-count="2557">2 557</div><p style="margin-top:1.5vh">real tovar kuzatuvda · <span data-count="8103" data-inline>8 103</span> narx snapshoti</p></div>
+      <div class="card rise" style="--d:.4s;--z:4vw"><div class="big" style="color:var(--orange)" data-count="78">78</div><p style="margin-top:1.5vh">SIGNAL (FAKT: 0, tarix hali kam) · iPhone kartochkasi ham shu yerda</p></div>
+      <div class="card rise" style="--d:.55s;--z:2vw"><div class="big" style="color:var(--green)"><span data-count="92.5" data-dec="1">92,5</span>%</div><p style="margin-top:1.5vh">precision: AI belgilagan 100 ta real kartochkadan baholangan 59 tasi bo'yicha. Inson tekshiruvi davom etmoqda.</p></div>
+    </div>
+    <div class="flow rise" style="--d:.7s;margin-top:3.5vh"><span class="box">Real panel (Mac)</span><span class="box">Qo'mita ekranida PDF-bayonnoma (demo)</span><span style="font-size:1vw;color:var(--faint)">Manba: Mac bazasi, /stats va /metrics, 2-dek 20:18. Namoyish ma'lumotiga bog'liq emas.</span></div>
+  </section>
+
+  <!-- 9. Yo'l xaritasi -->
+  <section class="slide">
+    <div class="kicker rise">Yo'l xaritasi</div>
+    <h2 class="rise" style="--d:.1s">Haqiqiy loyihada ma'lumotni <span class="grad">do'konlarning o'zi beradi</span></h2>
+    <div class="flow rise" style="--d:.25s"><span class="box">Yangi do'konlar</span><span class="arr">→</span><span class="box">Oziq-ovqat</span><span class="arr">→</span><span class="box">Import</span><span class="arr">→</span><span class="box">Qo'mita so'rovi bilan platformalar o'zlari ma'lumot yuklaydi</span></div>
+    <p class="rise" style="--d:.4s;margin-top:3vh">Aniqlash mexanizmi va API o'zgarmaydi, faqat yangi ma'lumot manbasi qo'shiladi.</p>
+    <div class="flow rise" style="--d:.55s;margin-top:3vh"><span class="chip c-vio"><i></i>Keyingi qadam</span><span class="box">Xaridor uchun to'liq narx taqqoslash platformasi</span><span class="arr">+</span><span class="box">Qo'mita moduli (xabarnoma 48 soat va komissiya: taklif)</span></div>
+    <div class="flow rise" style="--d:.7s;margin-top:2.5vh"><span class="chip c-ok"><i></i>Pilot rejasi</span><span class="box">2 ta marketplace, Qo'mita so'rovi</span><span class="arr">→</span><span class="box">30 kun ma'lumot</span><span class="arr">→</span><span class="box">FAKT dalili ochiladi</span></div>
+  </section>
+
+  <!-- 10. (Final) Nega biz -->
+  <section class="slide final-only">
+    <div class="kicker rise">Nega aynan biz</div>
+    <h2 class="rise" style="--d:.1s">Narx ko'rsatish emas, <span class="grad">oldindan nazorat</span></h2>
+    <div class="row">
+      <div class="card rise" style="--d:.25s"><h3>Árfigyelő (Vengriya)</h3><p>Narxlarni solishtiradi, GVH yuritadi. Oldindan xabarnoma va AI tahlil yo'q.</p></div>
+      <div class="card rise" style="--d:.4s"><h3>farq.uz</h3><p>Xaridorga narx solishtiradi. Regulyator uchun emas, buzilishni belgilamaydi.</p></div>
+      <div class="card rise" style="--d:.55s;--z:6vw;border-color:rgba(76,141,255,.8);box-shadow:0 0 4vw rgba(76,141,255,.35),0 2.5vw 5vw rgba(0,0,0,.4)"><span class="chip c-vio"><i></i>FairPrice AI</span><h3>Xaridor + Qo'mita</h3><p>Norma bo'yicha tekshiruv, oldindan xabarnoma (taklif), AI tavsiya, inspektor qarori.</p></div>
+    </div>
+  </section>
+
+  <!-- 11. (Final) Jamoa -->
+  <section class="slide final-only">
+    <div class="kicker rise">Jamoa JSON</div>
+    <h2 class="rise" style="--d:.1s">3 kishi · 3 blok</h2>
+    <div class="row">
+      <div class="card rise" style="--d:.25s;--z:3vw"><h3>Muhammadshahzod</h3><p>Kapitan: backend, yig'uvchi, deploy</p></div>
+      <div class="card rise" style="--d:.4s;--z:3vw"><h3>Umarxo'ja</h3><p>ML: aniqlash qatlamlari, xabarnoma tahlili</p></div>
+      <div class="card rise" style="--d:.55s;--z:3vw"><h3>Temurbek</h3><p>Dizayn, pitch, ma'lumot yig'ish</p></div>
+    </div>
+  </section>
+
+  <!-- 12. Yakun -->
+  <section class="slide">
+    <div class="row" style="align-items:center;gap:5vw">
+      <div style="flex:1.4">
+        <div class="cube3 rise" style="margin:3vh 0 6vh 3vw"><div class="a">F</div><div class="b">F</div><div class="c">F</div><div class="d">F</div><div class="e"></div><div class="g"></div></div>
+        <h2 class="rise" style="--d:.2s;font-size:3vw">Narx oshgach emas, <span class="grad">oshishidan oldin</span>: 48 soat va komissiya xabarnomasi.</h2>
+        <p class="rise" style="--d:.35s;color:#8DB3FF;font-size:1.9vw;font-weight:700">Bu bizning taklif. Platforma esa tayyor.</p>
+      </div>
+      <div class="qr rise" style="--d:.5s;--z:4vw"><img src="qr.svg" alt="FairPrice AI sayti QR-kodi" style="width:13vw;height:13vw"><div><b>FairPrice AI: sinab ko'ring</b><span>/consumer/ · namoyish ma'lumoti</span></div></div>
+    </div>
+  </section>
+
+</div></div>
+<div class="hud"><div class="dot"></div>FairPrice AI<div class="n" id="num"></div></div><div class="bar-p" id="bar"></div>
+
+<script>
+(() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const final = new URLSearchParams(location.search).get("final") === "1";
+  document.querySelectorAll(".final-only").forEach(s => { if (!final) s.remove(); });
+  const slides = [...document.querySelectorAll(".slide")], world = document.getElementById("world");
+
+  /* 3D-столбцы слайда 1 (демо-данные: /demo/products/shakar) */
+  const items = [["Demo Bozor",12600,"#2FD07A"],["Demo Mini",12900,"#6E8BFF"],["Demo Online",13200,"#6E8BFF"],["Demo Express",13300,"#6E8BFF"],["Demo Market",13700,"#6E8BFF"],["Demo Hyper",14300,"#FF5A4E"]];
+  const sc = document.getElementById("sc1"), lg = document.getElementById("lg1"), max = 14300;
+  items.forEach(([n,v,c],i) => {
+    const b = document.createElement("div"); b.className = "bar";
+    b.style.cssText = `--w:3.2vw;--d:3.2vw;--c:${c};--h:${(v/max*28).toFixed(1)}vh;left:${i*4.7}vw;--bd:${.3+i*.12}s`;
+    b.innerHTML = '<div class="f fr"></div><div class="f bk"></div><div class="f rt"></div><div class="f lf"></div><div class="f tp"></div>';
+    sc.appendChild(b);
+    const l = document.createElement("div"); l.className = "lg"; l.style.setProperty("--c", c);
+    l.innerHTML = `<i></i>${n}<span>${String(v).replace(/(\d)(?=(\d{3})$)/g,"$1 ")}</span>`; lg.appendChild(l);
+  });
+
+  /* камера: слайд i стоит в точке пространства, мир сдвигается обратно */
+  const pos = i => { const W = innerWidth, H = innerHeight;
+    return { x:i*1.6*W, y:((i*37)%5-2)*.07*H, z:-((i%3))*.3*W, ry:(i%2?1:-1)*16 }; };
+  slides.forEach((s,i) => { const p = pos(i); s.style.transform = `translate3d(${p.x}px,${p.y}px,${p.z}px) rotateY(${p.ry}deg)`; });
+  let cur = -1, speed = 0;
+
+  /* счётчики */
+  const fmt = (v,dec) => (dec ? v.toFixed(dec).replace(".",",") : Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g," "));
+  function count(el) { const to = +el.dataset.count, dec = +(el.dataset.dec||0); if (reduce) { el.textContent = fmt(to,dec); return; }
+    const t0 = performance.now(); (function f(t){ const k = Math.min(1,(t-t0)/1400), e = 1-Math.pow(1-k,3); el.textContent = fmt(to*e,dec); if (k<1) requestAnimationFrame(f); })(t0); }
+
+  function show(n) {
+    n = Math.max(0, Math.min(slides.length-1, n)); if (n === cur) return; cur = n; const p = pos(n);
+    world.style.transform = `rotateY(${-p.ry}deg) translate3d(${-p.x}px,${-p.y}px,${-p.z}px)`;
+    slides.forEach((s,k) => s.classList.toggle("on", k === n));
+    slides[n].querySelectorAll("[data-count]").forEach(count);
+    document.getElementById("bar").style.width = ((n+1)/slides.length*100)+"%";
+    document.getElementById("num").textContent = (n+1)+" / "+slides.length;
+    history.replaceState(null,"",location.search+"#"+n); speed = 1;
+  }
+  addEventListener("resize", () => { slides.forEach((s,i) => { const p = pos(i); s.style.transform = `translate3d(${p.x}px,${p.y}px,${p.z}px) rotateY(${p.ry}deg)`; });
+    const p = pos(cur); world.style.transition = "none"; world.style.transform = `rotateY(${-p.ry}deg) translate3d(${-p.x}px,${-p.y}px,${-p.z}px)`; requestAnimationFrame(() => world.style.transition = ""); });
+  addEventListener("keydown", e => {
+    if (["ArrowRight"," ","PageDown","Enter"].includes(e.key)) { e.preventDefault(); show(cur+1); }
+    if (["ArrowLeft","PageUp","Backspace"].includes(e.key)) { e.preventDefault(); show(cur-1); }
+    if (e.key === "f" || e.key === "F") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    if (e.key === "p" || e.key === "P") paused = !paused;
+  });
+  addEventListener("click", e => { if (!e.target.closest("a")) show(e.clientX > innerWidth/3 ? cur+1 : cur-1); });
+
+  /* фон: 3D-звёздное поле + сетка-горизонт (canvas) */
+  const cv = document.getElementById("fx"), cx = cv.getContext("2d"); let paused = reduce, W, H, pts = [];
+  function fit() { const r = devicePixelRatio||1; W = cv.width = innerWidth*r; H = cv.height = innerHeight*r; }
+  fit(); addEventListener("resize", fit);
+  for (let i=0;i<170;i++) pts.push({x:(Math.random()-.5)*2,y:(Math.random()-.5)*2,z:Math.random()});
+  (function loop() {
+    cx.clearRect(0,0,W,H); const f = W*.5, v = (.0016 + speed*.02); speed *= .93;
+    for (const p of pts) { if (!paused) p.z -= v; if (p.z <= .02) { p.z = 1; p.x = (Math.random()-.5)*2; p.y = (Math.random()-.5)*2; }
+      const sx = W/2 + p.x/p.z*f*.5, sy = H/2 + p.y/p.z*f*.5, r = Math.max(.4,(1-p.z)*2.4*(W/1920));
+      cx.fillStyle = `rgba(${p.x>0?"110,160,255":"25,211,177"},${(1-p.z)*.9})`; cx.beginPath(); cx.arc(sx,sy,r,0,6.283); cx.fill(); }
+    cx.strokeStyle = "rgba(76,141,255,.14)"; cx.lineWidth = 1; const hy = H*.78;
+    for (let i=0;i<14;i++) { const t = ((i + (paused?0:(performance.now()/1800))) % 14)/14, y = hy + Math.pow(t,2.2)*(H-hy); cx.beginPath(); cx.moveTo(0,y); cx.lineTo(W,y); cx.stroke(); }
+    for (let i=-8;i<=8;i++) { cx.beginPath(); cx.moveTo(W/2+i*W*.02,hy); cx.lineTo(W/2+i*W*.17,H); cx.stroke(); }
+    requestAnimationFrame(loop);
+  })();
+
+  show(Math.min(+(location.hash.slice(1)||0), slides.length-1));
+})();
+</script>
+</body>
+</html>
