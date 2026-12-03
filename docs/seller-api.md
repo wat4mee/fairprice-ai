@@ -66,3 +66,31 @@ Bir upload_id ikki marta qo'shilmaydi (`409 already_committed`). Qo'shilgach do'
 - Sahifa: `/app/seller` (Xaridor ilovasi ichida); vitrina sarlavhasida «Do'konlar uchun» tugmasi.
 - Qadamlar: 1) fayl + do'kon nomi → 2) tahlil jadvali (matched/new/invalid, narx belgilari, AI matn) → 3) «Bazaga qo'shish» → 4) komissiya so'rovi formasi va chat.
 - Namuna fayl: `GET /seller/template.csv` (sarlavha + 3 qator).
+
+## 6. Do'kon takliflari (chegirma tekshiruvi uchun ro'yxat)
+`GET /seller/stores/{store_id}/offers` → `[{"product_id","name","pack","price","market":{"median","min","max","stores"}|null}]`. Do'kon yo'q: `404 store_not_found`.
+
+## 7. Chegirmani e'lon qilishdan oldin tekshirish (VMQ № 75)
+`POST /seller/discount-check` — JSON `{"store_id": "s16", "product_id": "p0003", "old_price": 8000, "new_price": 6000, "lang": "uz"}`
+Qoida: chegirmadan oldingi (ko'rsatiladigan eski) narx shu do'konning oxirgi 30 kundagi eng past narxidan baland bo'lmasligi kerak.
+Javob `200`:
+```json
+{"verdict": "ok|fake|no_discount",
+ "product": {"id": "p0003", "name": "Sut", "pack": "0,5 l"},
+ "current_price": 6100, "min_30d": 6100,
+ "old_price": 8000, "new_price": 6000,
+ "shown_discount_pct": 25.0,          // ko'rsatilmoqchi bo'lgan chegirma
+ "legit_discount_pct": 1.6,           // qonuniy (eski narx = 30 kunlik minimum bo'lganda)
+ "recommended_old_price": 6100,
+ "market": {"median": 5900, "min": 5600, "max": 9200, "stores": 5} ,
+ "text": "Eski narx 30 kunlik minimumdan 31% baland: bunday chegirma soxta hisoblanadi...",
+ "ai_mode": "gemini|simple", "source": "demo"}
+```
+- `ok`: eski narx ≤ 30 kunlik minimum. `fake`: eski narx minimumdan baland. `no_discount`: yangi narx eski narxdan past emas.
+- Xatolar: `404` (`store_not_found`, `offer_not_found`), `422` (narxlar musbat butun son bo'lishi kerak).
+
+## 8. Inspektor uchun AI javob loyihasi (chat)
+`POST /seller/chat/{store_id}/draft` — JSON `{"lang": "uz"}` (tanasi ixtiyoriy) →
+`{"text": "…tahrirlash mumkin bo'lgan javob loyihasi…", "mode": "gemini|simple", "facts": {"old_pct": 11.0, "new_pct": 13.5, "jump_pp": 2.5, "reason": "…", "peers": [{"name": "Bozor24", "rate": 11.0}]}, "source": "demo"}`.
+- Faqat inspektor panelida ishlatiladi. Matn avtomatik yuborilmaydi: inspektor tahrirlab o'zi yuboradi.
+- So'rov yo'q bo'lsa ham `200` (umumiy matn, `facts` bo'sh). Do'kon yo'q: `404 store_not_found`.
