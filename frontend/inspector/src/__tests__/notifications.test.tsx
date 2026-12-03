@@ -167,7 +167,7 @@ describe("Inspector notification bell, 10s polling & polite toast (#2)", () => {
     await flushMicrotasks();
 
     // Initial load: bell badge is 1, polite region is empty (no toast on initial load)
-    const bell = screen.getByRole("button", { name: /Xabarlar, o‘qilmagan: 1/i });
+    const bell = screen.getByRole("button", { name: /Xabarlar, öqilmagan: 1/i });
     expect(bell).toBeInTheDocument();
     expect(bell.querySelector(".fp-notif-badge")?.textContent).toBe("1");
     const liveRegion = document.querySelector('.fp-toast-region[aria-live="polite"]')!;
@@ -183,11 +183,11 @@ describe("Inspector notification bell, 10s polling & polite toast (#2)", () => {
     await flushMicrotasks();
 
     expect(noticesFetchCount).toBe(2);
-    expect(screen.getByRole("button", { name: /Xabarlar, o‘qilmagan: 2/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Xabarlar, öqilmagan: 2/i })).toBeInTheDocument();
     expect(liveRegion.textContent).toContain("Yangi xabarnoma: Uzum Market — komissiya 11% → 13,5%");
 
     // Repeated poll with same list must NOT duplicate toast after dismissal
-    fireEvent.click(screen.getByRole("button", { name: TRANSLATIONS.uz.notifications.dismissLabel }));
+    fireEvent.click(screen.getByRole("button", { name: "Yopiş" }));
     expect(liveRegion.textContent).toBe("");
 
     await act(async () => {
@@ -204,7 +204,7 @@ describe("Inspector notification bell, 10s polling & polite toast (#2)", () => {
     });
     await flushMicrotasks();
     expect(noticesFetchCount).toBe(4);
-    expect(screen.getByRole("button", { name: /Xabarlar, o‘qilmagan: 2/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Xabarlar, öqilmagan: 2/i })).toBeInTheDocument();
 
     // Pause when hidden
     noticesResponse = [commissionNotice, initialNotice];
@@ -221,7 +221,7 @@ describe("Inspector notification bell, 10s polling & polite toast (#2)", () => {
     expect(noticesFetchCount).toBe(5);
 
     // Clicking bell opens Xabarlar tab & READ_NOTICES_KEY reduces unread count
-    fireEvent.click(screen.getByRole("button", { name: /Xabarlar, o‘qilmagan: 2/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Xabarlar, öqilmagan: 2/i }));
     expect(screen.getByRole("tab", { name: /Xabarlar/i })).toHaveAttribute("aria-selected", "true");
 
     // Unmount cleans up interval
