@@ -1,3 +1,4 @@
+import { baseLang, htmlLang, isUiLang } from '../../../shared/uzbek';
 import { useCallback, useEffect, useState } from "react";
 import { TRANSLATIONS, type Lang, type TranslationDict } from "./translations";
 
@@ -49,7 +50,7 @@ const EN_MONTHS_SHORT = [
 ];
 
 export function isSupportedLang(value: string | null | undefined): value is Lang {
-  return value === "uz" || value === "ru" || value === "en";
+  return isUiLang(value);
 }
 
 export function resolveInitialLang(): Lang {
@@ -59,7 +60,7 @@ export function resolveInitialLang(): Lang {
       return paramLang;
     }
     try {
-      const stored = window.localStorage.getItem(LANG_STORAGE_KEY);
+      const stored = window.localStorage.getItem("lang") || window.localStorage.getItem(LANG_STORAGE_KEY);
       if (isSupportedLang(stored)) {
         return stored;
       }
@@ -86,7 +87,7 @@ export function formatShortDate(iso: string | null | undefined, lang: Lang): str
   if (Number.isNaN(d.getTime())) return String(iso);
   const day = d.getUTCDate();
   const monthIdx = d.getUTCMonth();
-  if (lang === "uz") {
+  if (baseLang(lang) === "uz") {
     return `${day}-${UZ_MONTHS[monthIdx]}`;
   }
   if (lang === "ru") {
@@ -108,6 +109,7 @@ export function formatDateTimeUtc(iso: string | null | undefined, lang: Lang): s
 const TASHKENT_OFFSET_MS = 5 * 3600 * 1000;
 const TASHKENT_TZ_LABEL: Record<Lang, string> = {
   uz: "Toshkent",
+  "uz-new": "Toşkent",
   ru: "Ташкент",
   en: "Tashkent",
 };
@@ -124,7 +126,7 @@ export function formatTashkentDateTime(
   const day = shifted.getUTCDate();
   const monthIdx = shifted.getUTCMonth();
   const datePart =
-    lang === "uz"
+    baseLang(lang) === "uz"
       ? `${day}-${UZ_MONTHS[monthIdx]}`
       : lang === "ru"
         ? `${day} ${RU_MONTHS_GEN[monthIdx]}`
@@ -169,7 +171,7 @@ export function useI18n(): {
   }, []);
 
   useEffect(() => {
-    document.documentElement.lang = lang;
+    document.documentElement.lang = htmlLang(lang);
     document.title = TRANSLATIONS[lang].appTitle;
   }, [lang]);
 

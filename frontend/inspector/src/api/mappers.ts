@@ -1,3 +1,4 @@
+import { displayUzbek } from '../../../shared/uzbek';
 import type { InspectorBundle } from "./client";
 import { resolveEntityName } from "./entities";
 import {
@@ -287,8 +288,8 @@ export function buildInspectorCases(
       packI18n,
       brand: prod?.brand ?? null,
       storeId: v.store_id || offer?.store_id || "",
-      storeName: resolvedStoreName,
-      summary: v.summary_uz,
+      storeName: displayUzbek(resolvedStoreName, lang),
+      summary: displayUzbek(v.summary_uz, lang),
       history,
       currentPrice: offer?.price ?? asNumber(ev.new_price) ?? asNumber(ev.price),
       claimedOldPrice: asNumber(ev.claimed_old_price) ?? offer?.old_price ?? asNumber(ev.old_price),

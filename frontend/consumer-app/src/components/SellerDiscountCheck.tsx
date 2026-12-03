@@ -16,7 +16,7 @@ function errorKey(error: unknown): Key {
 }
 
 export default function SellerDiscountCheck({ storeId }: { storeId: string }) {
-  const { t, lang, money } = useI18n()
+  const { t, lang, money, text } = useI18n()
   const [offers, setOffers] = useState<SellerOffer[]>([])
   const [productId, setProductId] = useState(''), [oldPrice, setOldPrice] = useState(''), [newPrice, setNewPrice] = useState('')
   const [loading, setLoading] = useState(true), [busy, setBusy] = useState(false)
@@ -78,7 +78,7 @@ export default function SellerDiscountCheck({ storeId }: { storeId: string }) {
         <form className="seller-form" onSubmit={check} noValidate aria-busy={busy}>
           <label htmlFor="seller-discount-product">{t('seller.discount.product')}</label>
           <select id="seller-discount-product" value={productId} onChange={e => selectProduct(e.target.value)} disabled={busy}>
-            {offers.map(offer => <option key={offer.product_id} value={offer.product_id}>{offer.name} · {offer.pack}</option>)}
+            {offers.map(offer => <option key={offer.product_id} value={offer.product_id}>{text(offer.name)} · {text(offer.pack)}</option>)}
           </select>
           {selected && <small>{t('seller.discount.current', { price: money(selected.price) })}</small>}
           <label htmlFor="seller-discount-old">{t('seller.discount.old')}</label>
@@ -98,7 +98,7 @@ export default function SellerDiscountCheck({ storeId }: { storeId: string }) {
             <article className="seller-discount-result" data-verdict={result.verdict} aria-labelledby="seller-discount-verdict">
               <div className="seller-discount-verdict"><span><Icon name={result.verdict === 'ok' ? 'check' : result.verdict === 'fake' ? 'alert' : 'minus'} size={24} /></span>
                 <h4 ref={resultHeading} id="seller-discount-verdict" tabIndex={-1}>{t(`seller.discount.${result.verdict}`)}</h4></div>
-              <p className="seller-discount-product">{result.product.name} · {result.product.pack}</p>
+              <p className="seller-discount-product">{text(result.product.name)} · {text(result.product.pack)}</p>
               <dl className="seller-discount-stats">
                 <div><dt>{t('seller.discount.minimum')}</dt><dd>{money(result.min_30d)}</dd></div>
                 <div><dt>{t('seller.discount.shown')}</dt><dd>{pct(result.shown_discount_pct)}</dd></div>
@@ -106,7 +106,7 @@ export default function SellerDiscountCheck({ storeId }: { storeId: string }) {
               </dl>
               <div className="seller-discount-recommendation"><p>{t('seller.discount.recommended')}<strong>{money(result.recommended_old_price)}</strong></p>
                 <button className="btn" type="button" onClick={applyRecommendation}>{t('seller.discount.apply')}<Icon name="arrow" /></button></div>
-              <div className="seller-discount-explanation"><span className="badge b-info"><Icon name={result.ai_mode === 'gemini' ? 'spark' : 'chart'} size={16} />{t(`seller.discount.${result.ai_mode}`)}</span><p>{result.text}</p></div>
+              <div className="seller-discount-explanation"><span className="badge b-info"><Icon name={result.ai_mode === 'gemini' ? 'spark' : 'chart'} size={16} />{t(`seller.discount.${result.ai_mode}`)}</span><p>{text(result.text)}</p></div>
             </article> : <div className="seller-discount-placeholder"><Icon name="shield" size={32} /><p>{t('seller.discount.prompt')}</p></div>}
         </div>
       </div>}

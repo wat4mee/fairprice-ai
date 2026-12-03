@@ -86,6 +86,7 @@ describe('discount checks', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Checking discount…' }))
     expect(sellerApi.discountCheck).toHaveBeenCalledTimes(1)
     const signal = vi.mocked(sellerApi.discountCheck).mock.calls[0][1]!
+    fireEvent.click(document.querySelector('.language-picker summary')!)
     fireEvent.click(screen.getByRole('button', { name: 'RU · Русский' }))
     expect(signal.aborted).toBe(true)
     await act(async () => resolve(discountFixture))

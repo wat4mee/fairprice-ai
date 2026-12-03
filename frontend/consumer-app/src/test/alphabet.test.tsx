@@ -1,0 +1,80 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { baseLang, displayUzbek, newAlphabetDictionary, toNewUzbek, toStandardUzbek } from '../../../shared/uzbek'
+import { LangProvider, useI18n } from '../i18n'
+import { LangSwitch } from '../components/ui'
+import { askAssistant, search } from '../api'
+
+beforeEach(() => localStorage.setItem('lang', 'uz'))
+afterEach(() => { cleanup(); vi.restoreAllMocks() })
+function Probe() {
+  const { t, tr, lang, locale, money } = useI18n()
+  return <><LangSwitch /><h1>{t('nav.compare')}</h1><p>{tr({ uz: "Qo‘y go‘shti", ru: 'Баранина', en: 'Lamb' })}</p>
+    <output>{locale} / {lang}</output><p>{money(6100)}</p></>
+}
+const view = () => render(<LangProvider><Probe /></LangProvider>)
+
+describe('Uzbek alphabet from the reference', () => {
+  it.each(["'", '‘', '’', 'ʻ', 'ʼ', '`', '´', 'ʹ', '′'])('converts apostrophe variant %s without changing tutuq signs', apostrophe => {
+    expect(toNewUzbek(`O${apostrophe}zbekiston G${apostrophe}isht o${apostrophe}z g${apostrophe}isht ma’lumot`)).toBe('Özbekiston Ğişt öz ğişt ma’lumot')
+  })
+  it('keeps case, numbers, punctuation, ng and non-Uzbek text intact', () => {
+    expect(toNewUzbek('SHISHA Choy choy shakar yangi 30 kun, 25.5% — ma’no, s’h')).toBe('ŞIŞA Çoy çoy şakar yangi 30 kun, 25.5% — ma’no, s’h')
+    expect(displayUzbek('Shopping and Chocolate', 'en')).toBe('Shopping and Chocolate')
+    expect(displayUzbek('Русский текст', 'ru')).toBe('Русский текст')
+    expect(toNewUzbek('https://shop.uz/choy shoh@example.uz `showCase`')).toBe('https://shop.uz/choy shoh@example.uz `showCase`')
+  })
+  it('normalizes new letters for search and is idempotent', () => {
+    expect(toStandardUzbek('ŞAKAR Çoy Qöy göşti Ğişt')).toBe("SHAKAR Choy Qo'y go'shti G'isht")
+    expect(toStandardUzbek('O\u0308zbekiston')).toBe("O'zbekiston")
+    const once = toNewUzbek('Chegirma O‘zbekcha G‘isht')
+    expect(toNewUzbek(once)).toBe(once)
+    expect(baseLang('uz-new')).toBe('uz')
+  })
+  it('converts dictionary values without renaming identifiers or changing numbers', () => {
+    const original = { showChart: 'Chegirma', nested: { id: 25, text: 'O‘sish' } }
+    expect(newAlphabetDictionary(original)).toEqual({ showChart: 'Çegirma', nested: { id: 25, text: 'Ösiş' } })
+    expect(original.showChart).toBe('Chegirma')
+  })
+  it('switches ÖZ, updates catalog text and currency, persists, and restores all existing languages', () => {
+    const rendered = view()
+    fireEvent.click(document.querySelector('summary')!)
+    fireEvent.click(screen.getByRole('button', { name: 'ÖZ · Özbekça — yangi alifbo' }))
+    expect(screen.getByRole('heading')).toHaveTextContent('Taqqoslaş')
+    expect(screen.getByText('Qöy göşti')).toBeVisible()
+    expect(screen.getByText('6 100 söm')).toBeVisible()
+    expect(screen.getByText('uz-new / uz')).toBeVisible()
+    expect(localStorage.getItem('lang')).toBe('uz-new')
+    expect(document.documentElement.lang).toBe('uz-Latn')
+    expect(document.querySelector('details')).not.toHaveAttribute('open')
+    rendered.unmount(); view()
+    expect(screen.getByText('Qöy göşti')).toBeVisible()
+    for (const [name, heading] of [['RU · Русский', 'Сравнение'], ['EN · English', 'Compare'], ['O’Z · O‘zbekcha', 'Taqqoslash']]) {
+      fireEvent.click(document.querySelector('summary')!)
+      fireEvent.click(screen.getByRole('button', { name }))
+      expect(screen.getByRole('heading')).toHaveTextContent(heading)
+    }
+  })
+  it('supports keyboard movement, escape and outside click', () => {
+    view()
+    const trigger = document.querySelector('summary')!
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+    expect(screen.getByRole('button', { name: 'ÖZ · Özbekça — yangi alifbo' })).toHaveFocus()
+    fireEvent.keyDown(document.activeElement!, { key: 'End' })
+    expect(screen.getByRole('button', { name: 'O’Z · O‘zbekcha' })).toHaveFocus()
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(trigger).toHaveFocus(); expect(document.querySelector('details')).not.toHaveAttribute('open')
+    fireEvent.click(trigger); fireEvent.pointerDown(document.body)
+    expect(document.querySelector('details')).not.toHaveAttribute('open')
+  })
+  it('normalizes search and assistant text while preserving the API language contract', async () => {
+    const fetcher = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ items: [] }), { status: 200 }))
+    await search('Şakar', 'food')
+    const url = new URL(String(fetcher.mock.calls[0][0]), 'http://localhost')
+    expect(url.searchParams.get('q')).toBe('Shakar')
+    fetcher.mockResolvedValue(new Response(JSON.stringify({ text: '', links: [], rows: [], source: 'demo', mode: 'simple' }), { status: 200 }))
+    await askAssistant('Eng arzon çoy qayerda?', baseLang('uz-new'))
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2))
+    expect(JSON.parse(String(fetcher.mock.calls[1][1]?.body))).toMatchObject({ message: 'Eng arzon choy qayerda?', lang: 'uz' })
+  })
+})

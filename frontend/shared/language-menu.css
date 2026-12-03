@@ -1,0 +1,15 @@
+.language-picker { position: relative; z-index: 40; flex: none; font: inherit }
+.language-picker > summary { list-style: none; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; min-width: 100px; padding: 9px 15px; border: 1px solid #dce9fb; border-radius: 999px; background: #f3f8ff; color: #0b1b33; font: inherit; font-size: .94rem; font-weight: 600; line-height: 1.3; cursor: pointer; user-select: none }
+.language-picker > summary::-webkit-details-marker { display: none }
+.language-picker > summary:hover { background: #e7f1ff }
+.language-picker .language-flag { display: grid; place-items: center; font-size: 22px; line-height: 1; width: 26px; height: 26px; border-radius: 50%; overflow: hidden }
+.language-picker .language-chevron { width: 14px; height: 14px; transition: transform 160ms ease }
+.language-picker[open] .language-chevron { transform: rotate(180deg) }
+.language-options { position: absolute; top: calc(100% + 8px); right: 0; width: max(100%, 144px); padding: 5px; border: 1px solid #dce9fb; border-radius: 14px; background: white; box-shadow: 0 14px 38px #17376b1c; animation: language-open 160ms ease-out }
+.language-options button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 46px; padding: 11px 15px; background: white; color: #0b1b33; border: 0; border-radius: 8px; font: inherit; text-align: left; cursor: pointer }
+.language-options button:hover { background: #f3f8ff }
+.language-options button[aria-pressed=true] { background: #e5f2ff; color: #1d4ed8 }
+.language-picker :focus-visible { outline: 3px solid #2563eb; outline-offset: 3px }
+@keyframes language-open { from { opacity: 0; transform: translateY(-5px) } to { opacity: 1; transform: none } }
+@media (max-width: 700px) { .language-picker { justify-self: end; grid-column: 2; grid-row: 1 }.language-picker > summary { min-width: 96px; padding-inline: 12px } }
+@media (prefers-reduced-motion: reduce) { .language-picker *, .language-options { animation: none !important; transition: none !important } }
