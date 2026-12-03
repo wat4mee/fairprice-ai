@@ -1,8 +1,10 @@
+import { basketRu } from './basket'
 import { sellerRu } from './seller'
 import { storeDashRu } from './storeDashboard'
 import type { Key } from './uz'
 
 export const ru: Record<Key, string> = {
+  ...basketRu,
   ...sellerRu,
   ...storeDashRu,
   "home.eyebrow": "Факты для вашего выбора",

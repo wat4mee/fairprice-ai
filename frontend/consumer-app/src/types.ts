@@ -83,3 +83,19 @@ export interface CompareResp {
   note: string; items: CompareItem[]; same_category: boolean; comparable_units: boolean
   winners: { price: string | null; unit_price: string | null; quality: string | null; spread: string | null }
 }
+
+// Aqlli savat: docs/basket-api.md
+export interface BasketPlanLine {
+  product_id: string; name: I18n; pack: I18n; qty: number; price: number; line_total: number; promo_verdict: Verdict; flags: number
+}
+export interface BasketStorePlan {
+  store: Store; lines: BasketPlanLine[]; goods_total: number; delivery_fee: number; free_delivery_from: number
+  free_delivery_gap: number; min_order: number; min_order_ok: boolean; delivery_days: number; grand_total: number
+}
+export interface BasketPlan { stores: BasketStorePlan[]; goods_total: number; delivery_total: number; grand_total: number; stores_count: number }
+export interface BasketPlanResp {
+  source: 'demo'; logistics_synthetic: boolean
+  items: { product_id: string; qty: number; name: I18n; pack: I18n; offers_count: number }[]
+  single: BasketPlan | null; split: BasketPlan | null; recommended: 'single' | 'split' | null; saving_vs_single: number
+  alternatives: BasketPlan[]; unavailable: string[]; notes: string[]
+}

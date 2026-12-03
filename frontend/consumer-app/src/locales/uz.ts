@@ -1,7 +1,9 @@
+import { basketUz } from './basket'
 import { sellerUz } from './seller'
 import { storeDashUz } from './storeDashboard'
 // O'zbekcha (lotin) — asosiy til; boshqa tillar shu kalitlar bo'yicha tekshiriladi (TypeScript)
 export const uz = {
+  ...basketUz,
   ...sellerUz,
   ...storeDashUz,
   "home.eyebrow": "Xaridingiz uchun aniq dalillar",

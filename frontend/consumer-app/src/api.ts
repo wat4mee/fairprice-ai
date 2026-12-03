@@ -148,3 +148,15 @@ export async function askAssistant(message: string, lang: import('./types').Lang
   if (!response.ok) throw new ApiError(response.status, String(response.status))
   return await response.json() as import('./types').AssistantAnswer
 }
+
+export async function getBasketPlan(items: { product_id: string; qty: number }[], maxStores = 3): Promise<import('./types').BasketPlanResp> {
+  let response: Response
+  try {
+    response = await fetch(API + '/consumer/basket/plan', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(TIMEOUT_MS),
+      body: JSON.stringify({ items, max_stores: maxStores }),
+    })
+  } catch { throw new ApiError(0, 'network') }
+  if (!response.ok) throw new ApiError(response.status, `API ${response.status}`)
+  return await response.json() as import('./types').BasketPlanResp
+}
