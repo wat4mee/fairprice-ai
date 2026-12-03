@@ -94,3 +94,112 @@ Eslatma: yog.jpg — zaytun moyi (bitta ko'zadagi), un.jpg — un yuzasi. Xohlas
 | yongoq.jpg | Aleda12 | https://commons.wikimedia.org/wiki/File:Half_a_walnut_with_shell_and_kernel.jpg | CC BY-SA 4.0 |
 | yotal-siropi-osimlik.jpg | FotoosVanRobin from Netherlands | https://commons.wikimedia.org/wiki/File:Maltose_syrup.jpg | CC BY-SA 2.0 |
 | zaytun-yogi.jpg | margenauer from Pixabay | https://commons.wikimedia.org/wiki/File:Bottle_of_olive_oil.jpg | CC0 |
+
+
+## AI yordamida yaratilgan tovar rasmlari — 2026-12-03
+
+Quyidagi rasmlar AI (GPT) yordamida yaratilgan, sintetik demo uchun
+
+Rasmlar GPT rasm yaratish vositasida kontakt varaqlar sifatida yaratildi, kataklar alohida kesildi va ko‘zdan kechirildi. Format: 600×600 JPEG, har biri 80 KB dan kichik; oq fon, brendsiz va yozuvsiz.
+
+- `ayron.jpg`
+- `baliq.jpg`
+- `banan.jpg`
+- `baton.jpg`
+- `bodring.jpg`
+- `chips.jpg`
+- `halva.jpg`
+- `jigar.jpg`
+- `kakao.jpg`
+- `kefir.jpg`
+- `ketchup.jpg`
+- `kompot.jpg`
+- `limon.jpg`
+- `loviya.jpg`
+- `manka.jpg`
+- `marmelad.jpg`
+- `mayonez.jpg`
+- `mosh.jpg`
+- `murch.jpg`
+- `nohut.jpg`
+- `olma.jpg`
+- `piyoz.jpg`
+- `pomidor.jpg`
+- `qaymoq.jpg`
+- `qoy-goshti.jpg`
+- `sabzi.jpg`
+- `sirka.jpg`
+- `smetana.jpg`
+- `tomat-pastasi.jpg`
+- `tuz.jpg`
+- `yashil-choy.jpg`
+- `yogurt.jpg`
+- `zira.jpg`
+- `aerogril.jpg`
+- `aqlli-lampa.jpg`
+- `elektr-plita.jpg`
+- `elektr-tish-chotkasi.jpg`
+- `flesh-xotira.jpg`
+- `fotoapparat.jpg`
+- `gaz-plita.jpg`
+- `idish-yuvish-mashinasi.jpg`
+- `kabel.jpg`
+- `klaviatura.jpg`
+- `konditsioner.jpg`
+- `konvektor.jpg`
+- `mikrofon.jpg`
+- `muzlatgich-kamerasi.jpg`
+- `non-pishirgich.jpg`
+- `oyin-konsoli.jpg`
+- `oshxona-tarozisi.jpg`
+- `proyektor.jpg`
+- `qol-blenderi.jpg`
+- `quloqchin-simli.jpg`
+- `ssd-disk.jpg`
+- `sendvich-meykir.jpg`
+- `sichqoncha.jpg`
+- `soch-dazmoli.jpg`
+- `sokovarka.jpg`
+- `soqol-mashinasi.jpg`
+- `suv-isitgich.jpg`
+- `tashqi-disk.jpg`
+- `telefon.jpg`
+- `telefon-gilofi.jpg`
+- `veb-kamera.jpg`
+- `ventilyator.jpg`
+- `videokarta.jpg`
+- `videoregistrator.jpg`
+- `zaryadka.jpg`
+- `ambroksol.jpg`
+- `analgin.jpg`
+- `antatsid-suspenziya.jpg`
+- `aspirin.jpg`
+- `atsetilsistein.jpg`
+- `bromgeksin.jpg`
+- `elastik-bint.jpg`
+- `glitsin.jpg`
+- `glyukometr-test-polosalari.jpg`
+- `ingalyator.jpg`
+- `koz-tomchisi.jpg`
+- `ksilometazolin.jpg`
+- `laktuloza.jpg`
+- `loperamid.jpg`
+- `mushak-ogrigiga-malham.jpg`
+- `naproksen.jpg`
+- `nimesulid.jpg`
+- `pankreatin.jpg`
+- `probiotik.jpg`
+- `pulsoksimetr.jpg`
+- `quyoshdan-himoya-kremi.jpg`
+- `shamollashga-qarshi-kukun.jpg`
+- `shprits.jpg`
+- `sink.jpg`
+- `spirtli-salfetka.jpg`
+- `temir.jpg`
+- `tomoq-pastilkalari.jpg`
+- `trimol.jpg`
+- `valeriana.jpg`
+- `vitamin-b12.jpg`
+- `vitamin-e.jpg`
+- `vodorod-peroksidi.jpg`
+- `xlorgeksidin.jpg`
