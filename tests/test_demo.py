@@ -121,9 +121,14 @@ def test_unit_price_only_for_food():
     assert non_food and all(p[3] == "dona" and p[4] == 1 for p in non_food)
 
 
-def test_products_without_photo_get_placeholder():
+def test_products_without_photo_get_placeholder(tmp_path, monkeypatch):
+    from backend.app import demo
+
+    # Проверяем отсутствие фото независимо от полноты каталога в репозитории.
+    (tmp_path / "sut.jpg").write_bytes((demo._IMG_DIR / "sut.jpg").read_bytes())
+    monkeypatch.setattr(demo, "_IMG_DIR", tmp_path)
     imgs = {p["image"] for p in client.get("/demo/products").json()}
-    assert "/consumer/img/placeholder.svg" in imgs and any(i.endswith(".jpg") for i in imgs)
+    assert imgs == {"/consumer/img/placeholder.svg", "/consumer/img/sut.jpg"}
 
 
 def test_api_notices_flow():
