@@ -98,11 +98,25 @@ textarea {
 }
 
 .fp-brand-name {
-  font-family: var(--fp-font-sans);
+  font-family: var(--fp-font-serif);
   font-size: 23px;
-  font-weight: 800;
+  font-weight: 720;
   line-height: 1;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.065em;
+}
+
+.fp-brand-name::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 0 0 3px;
+  border-radius: 50%;
+  background: var(--fp-brand);
+}
+
+.fp-brand-mark {
+  display: none;
 }
 
 .fp-kicker-label {
@@ -484,7 +498,7 @@ textarea {
   min-width: 264px;
   background: var(--fp-ok-bg);
   border: 1px solid var(--fp-ok-border);
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 15px 18px 16px;
   margin-top: 14px;
 }
@@ -751,12 +765,15 @@ textarea {
 }
 
 .fp-btn-primary {
-  background: var(--fp-green);
-  color: #ffffff;
+  background: var(--fp-brand);
+  color: var(--fp-ink);
+  border-color: var(--fp-brand);
 }
 
 .fp-btn-primary:hover:not(:disabled) {
   background: var(--fp-green-hover);
+  border-color: var(--fp-green-hover);
+  color: #ffffff;
 }
 
 .fp-btn-secondary {
@@ -996,7 +1013,7 @@ textarea {
 .fp-kpi-cell {
   background: var(--fp-surface);
   border: 1px solid var(--fp-rule);
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 16px 18px;
 }
 
@@ -1225,7 +1242,7 @@ textarea {
 
 .fp-notice-card {
   border: 1px solid var(--fp-rule);
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 16px 18px;
   background: var(--fp-paper);
 }
@@ -1440,7 +1457,7 @@ textarea {
   margin: 16px 0;
   background: var(--fp-surface);
   border: 1px solid var(--fp-rule);
-  border-radius: 12px;
+  border-radius: 14px;
 }
 
 .fp-state-panel h2 {

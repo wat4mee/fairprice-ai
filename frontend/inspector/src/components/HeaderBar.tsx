@@ -56,7 +56,7 @@ export function HeaderBar({ lang, onLangChange, t }: HeaderBarProps) {
               strokeLinecap="round"
             />
           </svg>
-          <span className="fp-brand-name">Fair Price</span>
+          <span className="fp-brand-name">FairPrice</span>
         </a>
         <span className="fp-kicker-label">{t.kicker}</span>
       </div>
