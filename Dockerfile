@@ -4,6 +4,8 @@ WORKDIR /src/frontend/consumer-app
 COPY frontend/consumer-app/package.json frontend/consumer-app/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/consumer-app/ ./
+# общий код портала магазинов лежит в frontend/shared (импорты ../../../shared/...)
+COPY frontend/shared /src/frontend/shared
 # моки подключаются через alias @mocks (../../backend/mocks/synthetic)
 COPY backend/mocks/synthetic /src/backend/mocks/synthetic
 # приложение лежит в /app/, API — на том же сайте (пустой VITE_API_URL = тот же адрес)
@@ -16,6 +18,7 @@ WORKDIR /src/frontend/inspector
 COPY frontend/inspector/package.json frontend/inspector/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/inspector/ ./
+COPY frontend/shared /src/frontend/shared
 RUN npm run build
 
 # --- 2) API (FastAPI). Базовый образ прежний: он уже работает на сервере (pango для PDF ставим ниже).
