@@ -60,3 +60,11 @@ def test_model_must_call_tool_and_cite_local_facts(monkeypatch, invented):
     r = post("Where is the cheapest milk?", "en").json()
     assert r["mode"] == ("facts" if invented else "gemini") and r["rows"]
     assert ("9876543210" not in str(r)) and (not invented or not r["text"])
+
+
+@pytest.mark.parametrize("text", ["Где самое дешёвое молоко?", "Где самое дешевое молоко?", "Самое дешёвое молоко"])
+def test_russian_cheapest_question_with_yo_is_understood(text):
+    """Регрессия: «дешёвое» (с ё) не распознавалось как вопрос о цене и давало «нет данных»."""
+    r = post(text, "ru").json()
+    assert r["rows"] and r["rows"][0]["price"] > 0
+    assert r["text"] != a.UNKNOWN[1]
