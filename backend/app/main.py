@@ -167,8 +167,11 @@ if (_DIST / "index.html").exists():
 
 @app.get("/", include_in_schema=False)
 def _root():
+    """Домен открывает витрину (Xaridor, /app/); страница выбора home.html — лишь запасной вариант без собранного приложения."""
+    if (_DIST / "index.html").exists():
+        return RedirectResponse("/app/", status_code=307)
     home = _FRONTEND / "home.html"
-    return FileResponse(home) if home.exists() else RedirectResponse("/app/" if _DIST.exists() else "/consumer/")
+    return FileResponse(home) if home.exists() else RedirectResponse("/consumer/")
 
 
 @app.get("/health")

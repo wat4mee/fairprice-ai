@@ -24,11 +24,15 @@ def _inspector_auth(monkeypatch):
     monkeypatch.delenv("INSPECTOR_AUTH_PASSWORD", raising=False)
 
 
-def test_home_links_to_regulator_and_consumer():
-    resp = client.get("/")
-    assert resp.status_code == 200
-    assert 'href="/regulator/"' in resp.text
-    assert 'href="/app/"' in resp.text
+def test_domain_root_opens_the_storefront():
+    """Домен ведёт на витрину (/app/), а не на кабинет инспектора и не на страницу выбора."""
+    built = (Path(__file__).resolve().parents[1] / "frontend/consumer-app/dist/index.html").exists()
+    resp = client.get("/", follow_redirects=False)
+    if built:
+        assert resp.status_code == 307 and resp.headers["location"] == "/app/"
+    else:
+        assert resp.status_code == 200 and 'href="/app/"' in resp.text
+    assert client.get("/", follow_redirects=True).status_code == 200
 
 
 def test_regulator_serves_a3_built_assets_and_subroutes():
