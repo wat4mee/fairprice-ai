@@ -178,3 +178,19 @@ def test_ai_reply_draft_for_inspector():
     assert d["text"] and d["mode"] in ("gemini", "simple")
     assert len(client.get(f"/seller/chat/{sid}").json()["messages"]) == 1           # faqat so'rov xabari; qoralama avtomatik yuborilmaydi
     assert client.post("/seller/chat/s99/draft").status_code == 404
+
+
+def test_text_in_numeric_columns_is_an_error_not_silent_zero():
+    d = up("nom,soni,narx,foiz\nSut,abc,6100,11\nNon,5,4000,x%\nTuxum,7,18000,11\n").json()
+    by = {r["name"]: r for r in d["rows"]}
+    assert by["Sut"]["status"] == "invalid" and "Soni" in by["Sut"]["error"]
+    assert by["Non"]["status"] == "invalid" and "Foiz" in by["Non"]["error"]
+    assert by["Tuxum"]["status"] == "matched" and by["Tuxum"]["qty"] == 7
+    assert d["rows_ok"] == 1 and d["rows_failed"] == 2
+
+
+def test_upload_summary_matches_the_table_counts():
+    d = up().json()
+    ok, matched = d["rows_ok"], sum(r["status"] == "matched" for r in d["rows"])
+    new, bad = sum(r["status"] == "new" for r in d["rows"]), d["rows_failed"]
+    assert d["ai"]["mode"] == "simple" and all(str(n) in d["ai"]["text"] for n in (ok, matched, new, bad))
