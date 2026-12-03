@@ -14,6 +14,7 @@ export const LANGS: { code: Lang; label: string; name: string }[] = [
 const UNIT: Record<string, I18n> = {
   kg: { uz: 'kg', ru: 'кг', en: 'kg' },
   L: { uz: 'l', ru: 'л', en: 'L' },
+  dona: { uz: 'dona', ru: 'шт.', en: 'pc' },
 }
 
 function initialLang(): Lang {

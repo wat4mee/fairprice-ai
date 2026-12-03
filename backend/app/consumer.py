@@ -94,13 +94,19 @@ def _variant(pid: str) -> dict[str, Any]:
     prices = [_current(pid, s) for s in ix["by_product"][pid]]
     unit, qty = p[3], p[4]
     return {"id": pid, "pack": i18n.pack_i18n(p[2]), "unit": unit, "qty": qty, "offers_count": len(prices),
-            "min_price": min(prices), "unit_price": _unit_price(min(prices), unit, qty)}
+            "min_price": min(prices), "unit_price": _unit_price(min(prices), unit, qty, _is_food(pid))}
 
 
-def _unit_price(price: float, unit: str, qty: float) -> dict[str, Any] | None:
-    """Цена за кг/л — только для еды (у остальных единица «dona», сравнение по штуке бессмысленно)."""
+def _is_food(pid: str) -> bool:
+    return D()["product_meta"][pid]["category"] == "food"
+
+
+def _unit_price(price: float, unit: str, qty: float, food: bool = False) -> dict[str, Any] | None:
+    """Цена за кг/л — только для еды; хлеб и яйца — за штуку (dona). У техники и лекарств единицы нет."""
     if unit in ("kg", "L") and qty:
         return {"value": round(price / qty), "unit": unit}
+    if unit == "dona" and food and qty:
+        return {"value": round(price / qty), "unit": "dona"}
     return None
 
 
@@ -147,7 +153,7 @@ def _offer_view(pid: str, sid: str, median_price: float) -> dict[str, Any]:
     return {
         "offer_id": f"{pid}|{sid}", "store": _store(sid), "price": price, "old_price": o["old_price"],
         "shown_discount_pct": o["verdict"].get("shown_discount_pct") if o["old_price"] else None,
-        "promo_verdict": _verdict(pid, sid), "rating": o["rating"], "unit_price": _unit_price(price, p[3], p[4]),
+        "promo_verdict": _verdict(pid, sid), "rating": o["rating"], "unit_price": _unit_price(price, p[3], p[4], _is_food(pid)),
         "installment": installment, "stock_left": o.get("stock_left"),
         "price_vs_median": round(price / median_price, 2), "flags": _flags(pid, sid), "badges": [],
     }

@@ -177,3 +177,17 @@ def test_deals_contain_only_real_promos():
 def test_existing_endpoints_still_work():
     assert client.get("/health").status_code == 200
     assert client.get("/demo/products").status_code == 200
+
+
+def test_eggs_and_bread_are_priced_per_piece_not_per_kg():
+    """Яйца и хлеб покупают штуками: unit_price в dona (яйца — цена / число штук в упаковке), у техники единицы нет."""
+    eggs = _search(q="tuxum", limit=5)["items"][0]
+    assert eggs["name"]["uz"] == "Tuxum"
+    for v in eggs["variants"]:
+        pieces = int(v["pack"]["uz"].split()[0])
+        assert v["unit"] == "dona" and v["qty"] == pieces
+        assert v["unit_price"] == {"value": round(v["min_price"] / pieces), "unit": "dona"}
+    bread = next(i for i in _search(q="non", limit=10)["items"] if i["name"]["uz"] == "Non")
+    assert all(v["unit_price"] == {"value": v["min_price"], "unit": "dona"} for v in bread["variants"])   # одна буханка = одна штука
+    phone = _search(q="telefon", limit=3)["items"][0]
+    assert all(v["unit_price"] is None for v in phone["variants"])
