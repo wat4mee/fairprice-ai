@@ -291,6 +291,15 @@ def deals(category: str | None = None, limit: int = 20) -> dict[str, Any]:
     return {"note": SYNTHETIC_NOTE, "total": len(items), "items": items[:_limit(limit)]}
 
 
+@router.get("/unit-stats")
+def unit_stats() -> dict:
+    """Статистика: чем измеряется товар (кг / л / штука / упаковка). Единицы определил AI, Python проверил по фасовке."""
+    from ml.units import stats
+    data = stats(D())
+    data["examples"] = {u: [i18n.base_i18n(b) for b in names] for u, names in data["examples"].items()}
+    return {"source": "demo", "note": SYNTHETIC_NOTE, **data}
+
+
 @router.get("/insights")
 def market_insights() -> dict:
     from ml.insights import public_insights

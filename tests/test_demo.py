@@ -118,7 +118,7 @@ def test_product_names_and_image_slugs():
 
 def test_unit_price_only_for_food():
     non_food = [p for p in D()["products"] if p[6] in {"Telefonlar", "Vitaminlar", "Tashqi vositalar"}]
-    assert non_food and all(p[3] == "dona" and p[4] == 1 for p in non_food)
+    assert non_food and all(p[3] in ("dona", "pack") and p[4] == 1 for p in non_food)   # техника — штука, лекарства — упаковка (решение AI)
 
 
 def test_products_without_photo_get_placeholder(tmp_path, monkeypatch):
