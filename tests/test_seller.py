@@ -194,3 +194,24 @@ def test_upload_summary_matches_the_table_counts():
     ok, matched = d["rows_ok"], sum(r["status"] == "matched" for r in d["rows"])
     new, bad = sum(r["status"] == "new" for r in d["rows"]), d["rows_failed"]
     assert d["ai"]["mode"] == "simple" and all(str(n) in d["ai"]["text"] for n in (ok, matched, new, bad))
+
+
+def test_store_name_rejects_html_and_control_chars():
+    from fastapi.testclient import TestClient
+    from backend.app.main import app
+    c = TestClient(app)
+    csv = b"nom,tur,soni,narx,foiz\nSut,oziq-ovqat,10,6000,11\n"
+    for bad in ("<img src=x onerror=alert(1)>", "Do'kon>", "Ab\x07c"):
+        r = c.post("/seller/upload", files={"file": ("a.csv", csv)}, data={"store_name": bad})
+        assert r.status_code == 422, bad
+    ok = c.post("/seller/upload", files={"file": ("a.csv", csv)}, data={"store_name": "Mahalla do'koni"})
+    assert ok.status_code == 200
+
+
+def test_security_headers_present():
+    from fastapi.testclient import TestClient
+    from backend.app.main import app
+    h = TestClient(app).get("/health").headers
+    assert h["x-content-type-options"] == "nosniff"
+    assert h["x-frame-options"] == "SAMEORIGIN"
+    assert "referrer-policy" in h
