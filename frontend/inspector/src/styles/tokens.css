@@ -5,6 +5,7 @@
   --fp-paper: #ffffff;
   --fp-surface: #f6faff;
   --fp-green: #2059b5;
+  --fp-brand: #3b82f6;
   --fp-green-hover: #2563eb;
   --fp-ring: #2563eb;
   --fp-ink: #0b1b33;
@@ -34,7 +35,7 @@
 
   --fp-font-serif: 'Outfit', system-ui, sans-serif;
   --fp-font-sans: 'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --fp-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  --fp-font-mono: 'Work Sans', system-ui, sans-serif;
 
   --fp-shadow-sheet: 0 8px 28px -10px rgba(42, 90, 153, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
   --fp-motion-fast: 150ms;
@@ -42,4 +43,4 @@
   --fp-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-h1, h2, .fp-brand-name { font-family: var(--fp-font-serif); letter-spacing: -0.03em; }
+h1, h2 { font-family: var(--fp-font-serif); letter-spacing: -0.03em; }

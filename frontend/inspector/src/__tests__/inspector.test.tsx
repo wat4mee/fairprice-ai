@@ -405,7 +405,7 @@ describe("Fair Price A3 Inspector Cabinet", () => {
       expect(screen.getByRole("heading", { name: "Oshirilgan narxdan chegirma" })).toBeInTheDocument();
     });
 
-    expect(screen.getByText("Fair Price")).toBeInTheDocument();
+    expect(screen.getByText("FairPrice")).toBeInTheDocument();
     expect(screen.getByText("Sintetik ma’lumotlar")).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/\b(DEMO|Демо|Demo)\b/);
     expect(screen.getAllByText(/Anor Savdo/).length).toBeGreaterThanOrEqual(1);
