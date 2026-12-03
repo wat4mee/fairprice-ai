@@ -11,6 +11,8 @@ import json
 import random
 import re
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
+from pathlib import Path
 
 from ml import notices as N
 from ml.analyze import analyze
@@ -51,8 +53,29 @@ def _iso(dt: datetime) -> str:
     return dt.isoformat().replace("+00:00", "Z")
 
 
-# Продукты, которые покупают поштучно: цена показывается за штуку (dona), а не за кг.
+# Запасной список (если кеша AI нет): продукты, которые покупают поштучно — цена за штуку (dona), а не за кг.
 PIECE_BASES = {"Tuxum", "Non", "Baton", "Lavash"}
+UNITS_CACHE = Path(__file__).resolve().parents[1] / "backend" / "data" / "llm" / "units.json"
+UNIT_CODES = ("kg", "L", "dona", "pack")
+
+
+@lru_cache(maxsize=1)
+def _ai_units() -> dict[str, str]:
+    """Единица измерения по товару, определённая AI и проверенная в ml/units.py (кг / л / штука / упаковка). Нет файла — {}."""
+    try:
+        rows = json.loads(UNITS_CACHE.read_text(encoding="utf-8")).get("units", {})
+    except (OSError, ValueError):
+        return {}
+    return {b: v["unit"] for b, v in rows.items() if isinstance(v, dict) and v.get("unit") in UNIT_CODES}
+
+
+def _apply_unit(choice: str, unit: str, qty: float, food: bool) -> tuple[str, float]:
+    """Единица AI применяется, только если она согласуется с фасовкой (иначе остаётся правило по фасовке)."""
+    if choice in ("kg", "L"):
+        return unit, qty                      # вес/объём берём из фасовки; несовместимое решение AI отсеяно в ml/units.py
+    if choice == "dona":
+        return "dona", (qty if unit == "dona" else 1)
+    return "pack", 1
 
 
 def _unit_qty(pack: str) -> tuple[str, float]:
@@ -133,6 +156,7 @@ def _match_notice(change: dict, notices: list[dict], *, commission: bool = False
 
 def _catalog() -> tuple[list[tuple], dict[str, str], dict[str, list[str]], list[dict], dict[str, dict]]:
     """Товары (кортежи как раньше), фото, у кого что продаётся, магазины, метаданные товаров."""
+    ai_units = _ai_units()
     raw = build_products(random.Random(f"{SEED}:catalog"))
     rng = random.Random(f"{SEED}:listing")
     products, images, listing, meta = [], {}, {}, {}
@@ -140,8 +164,12 @@ def _catalog() -> tuple[list[tuple], dict[str, str], dict[str, list[str]], list[
         meta[p["id"]] = {"category": p["category"], "brand": p["brand"], "base": p["base"],
                          "quality_score": p["quality_score"]}
         name, _, pack = p["title"].rpartition(", ")
-        unit, qty = _unit_qty(pack) if p["category"] == "food" else ("dona", 1)   # цена за кг/л — только для еды
-        if p["category"] == "food" and p["base"] in PIECE_BASES:                   # хлеб и яйца считают штуками, а не килограммами
+        food = p["category"] == "food"
+        unit, qty = _unit_qty(pack) if food else ("dona", 1)                       # цена за кг/л — только для еды
+        choice = ai_units.get(p["base"])
+        if choice:                                                                  # решение AI (проверено в ml/units.py)
+            unit, qty = _apply_unit(choice, unit, qty, food)
+        elif food and p["base"] in PIECE_BASES:                                    # запасное правило: хлеб и яйца — штуками
             unit, qty = "dona", (qty if unit == "dona" else 1)
         products.append((p["id"], name, pack, unit, qty, p["ref_price"], p["subcategory"]))
         images[p["id"]] = image_slug(p["base"])

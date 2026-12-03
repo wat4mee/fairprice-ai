@@ -65,3 +65,11 @@ export interface AssistantAnswer {
   rows: { name: string; pack?: string; store?: string; price?: number; detail?: string }[]
   links: { label: string; href: string }[]
 }
+
+export interface UnitStats {
+  bases: number
+  units: Record<'kg' | 'L' | 'dona' | 'pack', number>
+  by_category: Record<string, Record<'kg' | 'L' | 'dona' | 'pack', number>>
+  examples: Record<'kg' | 'L' | 'dona' | 'pack', I18n[]>
+  ai: { classified: number; rejected: number; missing: number }
+}

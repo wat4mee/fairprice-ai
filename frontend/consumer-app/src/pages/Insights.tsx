@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useId } from 'react'
-import { getInsights } from '../api'
+import { getInsights, getUnitStats } from '../api'
 import { State, useAsync } from '../components/ui'
 import { useI18n } from '../i18n'
 import type { Key } from '../locales/uz'
@@ -42,6 +42,7 @@ function Bars({ items, suffix = '' }: { items: {label: string; value: number}[];
 export default function Insights() {
   const { t, tr, lang } = useI18n()
   const state = useAsync(getInsights, [])
+  const units = useAsync(getUnitStats, []).data
   const d = state.data
   if (!d) return <><h1>{t('ins.title')}</h1><State {...state} onRetry={state.reload} /></>
   const note = (section: Section) => <p className="chart-note">{tr(d.narratives[section].text)}</p>
@@ -66,6 +67,13 @@ export default function Insights() {
         })}</ul>
         <small>{t('drivers.caution')}</small></section>
     </div>
+    {units && <section className="quality"><h2>{t('units.title')}</h2>
+      <Bars items={(['kg', 'L', 'dona', 'pack'] as const).map(u => ({label: t(`units.${u}` as Key), value: units.units[u]}))} />
+      <p className="chart-note">{t('units.note', {n: units.ai.classified, m: units.ai.rejected + units.ai.missing})}</p>
+      <details><summary>{t('ins.table')}</summary><div className="table-scroll" tabIndex={0}><table><thead><tr><th scope="col">{t('ins.method')}</th>{(['kg', 'L', 'dona', 'pack'] as const).map(u => <th scope="col" key={u}>{t(`units.${u}` as Key)}</th>)}</tr></thead>
+        <tbody>{Object.entries(units.by_category).map(([c, v]) => <tr key={c}><th scope="row">{t(`cat.${c}` as Key)}</th>{(['kg', 'L', 'dona', 'pack'] as const).map(u => <td key={u}>{v[u]}</td>)}</tr>)}</tbody></table></div></details>
+      <small>{t('units.examples')}: {(['kg', 'L', 'dona', 'pack'] as const).map(u => `${t(`units.${u}` as Key)}: ${units.examples[u].slice(0, 3).map(x => tr(x)).join(', ')}`).join(' · ')}</small>
+    </section>}
     {d.matching && <section className="quality"><h2>{t('ins.quality')}</h2><p>{t('ins.eval', {n:d.matching.examples,g:d.matching.groups})}</p><div className="table-scroll" tabIndex={0}>
       <table><thead><tr><th scope="col">{t('ins.method')}</th><th scope="col">{t('ins.precision')}</th><th scope="col">{t('ins.recall')}</th><th scope="col">F1</th><th scope="col">{t('ins.coverage')}</th></tr></thead><tbody>
         {d.matching.metrics.map(r => <tr key={r.method}><th scope="row">{r.method}</th>{r.status === 'measured' ? [r.precision,r.recall,r.f1,r.coverage].map((v,i) => <td key={i}>{v?.toFixed(3)}</td>) : <td colSpan={4}>{t('ins.unmeasured')}</td>}</tr>)}

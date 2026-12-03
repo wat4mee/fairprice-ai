@@ -117,6 +117,10 @@ export async function getDeals(category = '', limit = 8): Promise<DealsResp> {
   return get(`/consumer/deals?${p}`)
 }
 
+export async function getUnitStats(): Promise<import('./types').UnitStats> {
+  return get('/consumer/unit-stats')
+}
+
 export async function getInsights(): Promise<import('./types').InsightsData> {
   return USE_MOCKS ? mock('consumer_insights') : get('/consumer/insights')
 }
