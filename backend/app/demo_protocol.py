@@ -8,11 +8,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from ml.gen_explanations import entry_for
 from backend.app.demo import D, _offer_view, _product, _store_name
+from backend.app.inspector_auth import require_inspector_auth
 
 router = APIRouter(prefix="/demo", tags=["demo"])
 
@@ -315,7 +316,7 @@ def render_demo_protocol(vid: str) -> bytes:
     return HTML(string=render_demo_html(vid), base_url=str(TEMPLATES)).write_pdf()
 
 
-@router.get("/violations/{vid}/protocol.pdf")
+@router.get("/violations/{vid}/protocol.pdf", dependencies=[Depends(require_inspector_auth)])
 def demo_violation_protocol(vid: str) -> Response:
     """Возвращает PDF-протокол для нарушения демо-платформы."""
     # Проверяем наличие нарушения до вызова WeasyPrint, чтобы для несуществующего vid всегда был 404.
@@ -327,5 +328,8 @@ def demo_violation_protocol(vid: str) -> Response:
     return Response(
         pdf,
         media_type="application/pdf",
-        headers={"Content-Disposition": f'inline; filename="demo_protocol_{vid}.pdf"'},
+        headers={
+            "Content-Disposition": f'inline; filename="demo_protocol_{vid}.pdf"',
+            "Cache-Control": "private, no-store",
+        },
     )

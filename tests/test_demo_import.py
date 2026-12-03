@@ -1,15 +1,29 @@
 """Тесты валидации импорта прайс-листа (POST /demo/import/validate)."""
 from __future__ import annotations
 
+import base64
 import copy
 from datetime import datetime, timedelta, timezone
 
+import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.demo import D
+from backend.app.inspector_auth import MIN_PBKDF2_ITERATIONS, hash_password
 from backend.app.main import app
 
-client = TestClient(app)
+_AUTH_HEADER = {"Authorization": "Basic " + base64.b64encode(b"inspector:test-pass").decode("ascii")}
+client = TestClient(app, headers=_AUTH_HEADER)
+
+
+@pytest.fixture(autouse=True)
+def _inspector_auth(monkeypatch):
+    monkeypatch.setenv("INSPECTOR_AUTH_USER", "inspector")
+    monkeypatch.setenv(
+        "INSPECTOR_AUTH_PASSWORD_HASH",
+        hash_password("test-pass", iterations=MIN_PBKDF2_ITERATIONS, salt="testimportsalt"),
+    )
+    monkeypatch.delenv("INSPECTOR_AUTH_PASSWORD", raising=False)
 
 
 def _clean_offer() -> tuple[str, str]:

@@ -1,6 +1,7 @@
 """Тесты PDF-протокола для нарушений демо-платформы (/demo/violations/{vid}/protocol.pdf)."""
 from __future__ import annotations
 
+import base64
 import html as html_lib
 
 import pytest
@@ -8,7 +9,20 @@ from fastapi.testclient import TestClient
 
 from backend.app import demo_protocol as dp
 from backend.app.demo import D, _store_name
+from backend.app.inspector_auth import MIN_PBKDF2_ITERATIONS, hash_password
 from backend.app.main import app
+
+_AUTH_HEADER = {"Authorization": "Basic " + base64.b64encode(b"inspector:test-pass").decode("ascii")}
+
+
+@pytest.fixture(autouse=True)
+def _inspector_auth(monkeypatch):
+    monkeypatch.setenv("INSPECTOR_AUTH_USER", "inspector")
+    monkeypatch.setenv(
+        "INSPECTOR_AUTH_PASSWORD_HASH",
+        hash_password("test-pass", iterations=MIN_PBKDF2_ITERATIONS, salt="testprotosalt1"),
+    )
+    monkeypatch.delenv("INSPECTOR_AUTH_PASSWORD", raising=False)
 
 DISCLAIMER = (
     "Namoyish ma'lumoti: sintetik, to'qima do'konlar. "
@@ -87,7 +101,7 @@ def test_demo_chart_edge_cases():
 
 
 def test_endpoint_404_and_pdf_headers(monkeypatch):
-    client = TestClient(app)
+    client = TestClient(app, headers=_AUTH_HEADER)
     assert client.get("/demo/violations/v_99999/protocol.pdf").status_code == 404
     # Проверяем роутинг и заголовки ответа даже без установленного WeasyPrint.
     monkeypatch.setattr(dp, "render_demo_protocol", lambda vid: b"%PDF-1.4\n%%EOF\n")
@@ -100,7 +114,7 @@ def test_endpoint_404_and_pdf_headers(monkeypatch):
 
 def test_real_pdf_for_each_violation_kind_including_commission():
     _require_weasyprint()
-    client = TestClient(app)
+    client = TestClient(app, headers=_AUTH_HEADER)
     kinds = sorted({v["kind"] for v in D()["violations"]})
     assert "NO_NOTICE_COMMISSION" in kinds
     for kind in kinds:

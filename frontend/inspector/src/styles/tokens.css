@@ -1,0 +1,41 @@
+:root {
+  --fp-canvas: #f3f6fa;
+  --fp-paper: #ffffff;
+  --fp-surface: #f8fafc;
+  --fp-green: #0e7490;
+  --fp-green-hover: #0b5e75;
+  --fp-ring: #0284c7;
+  --fp-ink: #0f172a;
+  --fp-muted: #475569;
+  --fp-rule: #e2e8f0;
+  --fp-rule-strong: #cbd5e1;
+
+  --fp-crimson: #991b1b;
+  --fp-fact-bg: #fef2f2;
+  --fp-fact-border: #fecaca;
+
+  --fp-signal: #92400e;
+  --fp-signal-bg: #fffbeb;
+  --fp-signal-border: #fde68a;
+
+  --fp-ok: #065f46;
+  --fp-ok-bg: #ecfdf5;
+  --fp-ok-border: #a7f3d0;
+
+  --fp-status-bg: #f0f9ff;
+  --fp-status-border: #bae6fd;
+  --fp-insufficient-bg: #f1f5f9;
+  --fp-insufficient-border: #cbd5e1;
+  --fp-plot-bg: #f8fbfd;
+  --fp-btn-sec-bg: #f1f5f9;
+  --fp-btn-sec-hover: #e2e8f0;
+
+  --fp-font-serif: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fp-font-sans: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fp-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  --fp-shadow-sheet: 0 8px 28px -10px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --fp-motion-fast: 150ms;
+  --fp-motion-panel: 185ms;
+  --fp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}

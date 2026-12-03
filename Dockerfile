@@ -10,6 +10,14 @@ COPY backend/mocks/synthetic /src/backend/mocks/synthetic
 ENV VITE_BASE=/app/ VITE_API_URL=
 RUN npm run build
 
+# --- 1b) Сборка кабинета инспектора A3 (Vite). Результат — frontend/inspector/dist, раздаётся API по адресу /regulator/
+FROM node:20-slim AS inspector-web
+WORKDIR /src/frontend/inspector
+COPY frontend/inspector/package.json frontend/inspector/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/inspector/ ./
+RUN npm run build
+
 # --- 2) API (FastAPI). Базовый образ прежний: он уже работает на сервере (pango для PDF ставим ниже).
 FROM mcr.microsoft.com/playwright/python:v1.47.0-jammy
 
@@ -21,6 +29,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 COPY --from=web /src/frontend/consumer-app/dist /app/frontend/consumer-app/dist
+COPY --from=inspector-web /src/frontend/inspector/dist /app/frontend/inspector/dist
 
 ENV PYTHONUNBUFFERED=1
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
