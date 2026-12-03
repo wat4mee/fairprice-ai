@@ -28,6 +28,25 @@ export interface CommissionRequest {
 }
 export interface SellerMessage { id: string; from: ChatAuthor; text: string; at: string }
 export interface SellerChatData { store_id: string; messages: SellerMessage[] }
+export type SellerAiMode = 'gemini' | 'simple'
+export interface SellerMarket { median: number; min: number; max: number; stores: number }
+export interface SellerOffer {
+  product_id: string; name: string; pack: string; price: number; market: SellerMarket | null
+}
+export interface DiscountCheckInput {
+  store_id: string; product_id: string; old_price: number; new_price: number; lang: SellerLang
+}
+export interface DiscountCheckResult {
+  verdict: 'ok' | 'fake' | 'no_discount'
+  product: { id: string; name: string; pack: string }
+  current_price: number; min_30d: number; old_price: number; new_price: number
+  shown_discount_pct: number; legit_discount_pct: number; recommended_old_price: number
+  market: SellerMarket | null; text: string; ai_mode: SellerAiMode; source: 'demo'
+}
+export interface SellerDraft {
+  text: string; mode: SellerAiMode; source: 'demo'
+  facts: { old_pct?: number; new_pct?: number; jump_pp?: number; reason?: string; peers?: { name: string; rate: number }[] }
+}
 
 export const SELLER_LIMITS = { fileBytes: 2 * 1024 * 1024, rows: 500, nameMin: 2, nameMax: 40,
   commissionMax: 40, reasonMin: 5, reasonMax: 300, messageMax: 500, pollMs: 5000 } as const
@@ -69,9 +88,9 @@ export function createSellerApi(base = '') {
       parent?.removeEventListener('abort', abort)
     }
   }
-  const post = <T>(path: string, body: unknown, signal?: AbortSignal) => request<T>(path, {
+  const post = <T>(path: string, body: unknown, signal?: AbortSignal, timeout?: number) => request<T>(path, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal,
-  })
+  }, timeout)
   return {
     template: base + '/seller/template.csv',
     upload(file: File, storeName: string, lang: SellerLang, signal?: AbortSignal) {
@@ -86,6 +105,12 @@ export function createSellerApi(base = '') {
     chat: (storeId: string, signal?: AbortSignal) => request<SellerChatData>(`/seller/chat/${encodeURIComponent(storeId)}`, { signal }),
     send: (storeId: string, from: ChatAuthor, text: string, signal?: AbortSignal) =>
       post<SellerMessage>(`/seller/chat/${encodeURIComponent(storeId)}`, { from, text }, signal),
+    offers: (storeId: string, signal?: AbortSignal) =>
+      request<SellerOffer[]>(`/seller/stores/${encodeURIComponent(storeId)}/offers`, { signal }),
+    discountCheck: (body: DiscountCheckInput, signal?: AbortSignal) =>
+      post<DiscountCheckResult>('/seller/discount-check', body, signal, 45000),
+    draft: (storeId: string, lang: SellerLang, signal?: AbortSignal) =>
+      post<SellerDraft>(`/seller/chat/${encodeURIComponent(storeId)}/draft`, { lang }, signal, 45000),
   }
 }
 export type SellerApi = ReturnType<typeof createSellerApi>

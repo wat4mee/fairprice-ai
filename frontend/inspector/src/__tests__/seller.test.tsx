@@ -4,7 +4,8 @@ import { StoresTab } from '../components/SecondaryTabs'
 import { sellerApi } from '../api/seller'
 import type { InspectorBundle } from '../api/client'
 import { TRANSLATIONS } from '../i18n/translations'
-import { storeFixture, messageFixture } from '../../../shared/seller.test-fixtures'
+import { storeFixture, messageFixture, draftFixture } from '../../../shared/seller.test-fixtures'
+import { SellerApiError, type SellerDraft } from '../../../shared/seller'
 
 const bundle: InspectorBundle = {
   meta: { source: 'demo', now: '2026-12-03T04:00:00Z', history_days: 30, stores: [{ id: 's1', name: 'Original Store', factor: 1.02 }, { id: 's16', name: 'Test Store' }], marketplaces: [] },
@@ -16,6 +17,91 @@ beforeEach(() => {
   vi.spyOn(sellerApi, 'stores').mockResolvedValue([storeFixture])
   vi.spyOn(sellerApi, 'chat').mockResolvedValue({ store_id: 's16', messages: [messageFixture] })
   vi.spyOn(sellerApi, 'send').mockResolvedValue({ ...messageFixture, id: 'm2', from: 'inspector', text: 'Reviewed, thank you.' })
+  vi.spyOn(sellerApi, 'draft').mockResolvedValue(draftFixture)
+})
+
+describe('inspector AI drafts', () => {
+  async function openChat() {
+    const rendered = view()
+    fireEvent.click(await screen.findByRole('button', { name: 'Open conversation: Test Store' }))
+    await screen.findByText('Please check my list.')
+    return rendered
+  }
+  it('fills an editable draft and sends only after the inspector explicitly submits it', async () => {
+    await openChat()
+    const button = screen.getByRole('button', { name: 'AI reply draft' })
+    expect(button).toHaveAttribute('type', 'button')
+    fireEvent.click(button)
+    await screen.findByText('AI draft — edit before sending')
+    const textarea = screen.getByLabelText('Your message')
+    expect(textarea).toHaveValue(draftFixture.text); expect(textarea).toHaveFocus()
+    expect(screen.getByText('Written by AI')).toBeVisible()
+    expect(sellerApi.draft).toHaveBeenCalledWith('s16', 'en', expect.any(AbortSignal))
+    expect(sellerApi.send).not.toHaveBeenCalled()
+    fireEvent.change(textarea, { target: { value: 'My reviewed reply' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
+    await screen.findByText('Message sent')
+    expect(sellerApi.send).toHaveBeenCalledWith('s16', 'inspector', 'My reviewed reply', expect.any(AbortSignal))
+    expect(screen.queryByText('AI draft — edit before sending')).not.toBeInTheDocument()
+  })
+  it('uses a simple draft with empty facts and restores previously typed text', async () => {
+    vi.mocked(sellerApi.draft).mockResolvedValue({ ...draftFixture, mode: 'simple', facts: {} })
+    await openChat()
+    fireEvent.change(screen.getByLabelText('Your message'), { target: { value: 'Unsent original text' } })
+    fireEvent.click(screen.getByRole('button', { name: 'AI reply draft' }))
+    await screen.findByText('From a template')
+    fireEvent.click(screen.getByRole('button', { name: 'Restore previous text' }))
+    expect(screen.getByLabelText('Your message')).toHaveValue('Unsent original text')
+    expect(sellerApi.send).not.toHaveBeenCalled()
+  })
+  it.each([
+    [new SellerApiError(503), 'not available yet'],
+    [new SellerApiError(404, 'store_not_found'), 'Store not found'],
+    [new SellerApiError(0, 'network'), 'previous text is saved'],
+  ])('explains draft failures and preserves the existing text', async (error, message) => {
+    vi.mocked(sellerApi.draft).mockRejectedValue(error)
+    await openChat()
+    fireEvent.change(screen.getByLabelText('Your message'), { target: { value: 'Keep my reply' } })
+    fireEvent.click(screen.getByRole('button', { name: 'AI reply draft' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(String(message))
+    expect(screen.getByLabelText('Your message')).toHaveValue('Keep my reply')
+    expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled()
+    expect(sellerApi.send).not.toHaveBeenCalled()
+  })
+  it('does not silently truncate long drafts or send them above the chat limit', async () => {
+    vi.mocked(sellerApi.draft).mockResolvedValue({ ...draftFixture, text: 'A'.repeat(501) })
+    await openChat(); fireEvent.click(screen.getByRole('button', { name: 'AI reply draft' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('500')
+    expect(screen.getByLabelText('Your message')).toHaveValue('A'.repeat(501))
+    expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Your message'), { target: { value: 'Short, edited reply' } })
+    expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled()
+    expect(sellerApi.send).not.toHaveBeenCalled()
+  })
+  it('prevents duplicate generations, protects edits while waiting, and aborts when closed', async () => {
+    let finish!: (value: SellerDraft) => void
+    vi.mocked(sellerApi.draft).mockImplementation(() => new Promise(resolve => { finish = resolve }))
+    await openChat()
+    const button = screen.getByRole('button', { name: 'AI reply draft' })
+    fireEvent.click(button); fireEvent.click(button)
+    expect(sellerApi.draft).toHaveBeenCalledTimes(1)
+    expect(screen.getByLabelText('Your message')).toBeDisabled()
+    const signal = vi.mocked(sellerApi.draft).mock.calls[0][2]!
+    fireEvent.click(screen.getByRole('button', { name: 'Close conversation' }))
+    expect(signal.aborted).toBe(true)
+    await act(async () => finish(draftFixture))
+    expect(screen.queryByLabelText('Your message')).not.toBeInTheDocument()
+    expect(sellerApi.send).not.toHaveBeenCalled()
+  })
+  it.each(['uz', 'ru', 'en'] as const)('requests a draft in the inspector’s %s language', async lang => {
+    const t = TRANSLATIONS[lang]
+    render(<StoresTab bundle={bundle} lang={lang} t={t} />)
+    fireEvent.click(await screen.findByRole('button', { name: `${t.seller.openChat}: Test Store` }))
+    fireEvent.click(screen.getByRole('button', { name: t.seller.draftAction }))
+    await screen.findByText(t.seller.draftNotice)
+    expect(sellerApi.draft).toHaveBeenCalledWith('s16', lang, expect.any(AbortSignal))
+    expect(sellerApi.send).not.toHaveBeenCalled()
+  })
 })
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers() })
 function view() { return render(<StoresTab bundle={bundle} lang="en" t={TRANSLATIONS.en} />) }

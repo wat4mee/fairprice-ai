@@ -6,6 +6,7 @@ import { sellerApi, sellerErrorKey, sellerLimits } from '../seller-api'
 import type { Key } from '../locales/uz'
 import SellerChat from '../components/SellerChat'
 import SellerCommission from '../components/SellerCommission'
+import SellerDiscountCheck from '../components/SellerDiscountCheck'
 import Icon from '../components/Icon'
 
 const PAGE_SIZE = 25
@@ -162,6 +163,7 @@ export default function Seller() {
     </section>
     {active && <section className="seller-management" aria-labelledby="seller-manage-title">
       <div className="seller-section-top"><div><p className="seller-kicker">{active.store_name} · {t('seller.offers', { count: active.offers })}</p><h2 id="seller-manage-title">{t('seller.manage')}</h2></div></div>
+      <SellerDiscountCheck key={`discount-${active.store_id}`} storeId={active.store_id} />
       <div className="seller-manage-grid"><SellerCommission key={`commission-${active.store_id}`} store={active} /><SellerChat key={`chat-${active.store_id}`} storeId={active.store_id} /></div>
     </section>}
   </div>
