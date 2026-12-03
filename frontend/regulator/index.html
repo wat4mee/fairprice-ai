@@ -5,30 +5,33 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FairPrice · Qo'mita</title>
 <style>
-:root{--bg:#f4f3ee;--card:#fff;--line:#d8d5ca;--t:#181816;--s:#54534d;--accent:#0b4f8c;--accent-bg:#e6f1fb;--ok:#1f5c0c;--ok-bg:#eaf3de;--err:#8a1c1c;--err-bg:#fcebeb;--warn:#6e3a04;--warn-bg:#faeeda}
+@font-face{font-family:'Outfit';src:url('fonts/outfit.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Work Sans';src:url('fonts/work-sans.woff2') format('woff2');font-weight:100 900;font-display:swap}
+:root{--bg:#f3f8ff;--card:#fff;--line:#dce9fb;--t:#0b1b33;--s:#5b6b82;--accent:#2059b5;--brand:#3b82f6;--hover:#2563eb;--accent-bg:#eaf2ff;--ok:#168058;--ok-bg:#e7f5ee;--err:#bc3945;--err-bg:#fdecee;--warn:#a66a08;--warn-bg:#fdf3df;--r:14px;--shadow:0 5px 22px rgb(42 90 153 / 6%);--display:'Outfit',system-ui,sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--t);overflow-x:clip}
-body{font:14px/1.5 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
+body{font:14px/1.5 "Work Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
 html.demo-mode body{font-size:18px;line-height:1.55}
 :where(a,button,input,select,textarea):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .top{background:#fff;border-bottom:1px solid var(--line);padding:12px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.logo{font-weight:700;font-size:1.3em;color:var(--accent)}
+.logo{font-family:var(--display);font-weight:720;font-size:1.45em;letter-spacing:-.065em;color:var(--t);display:inline-flex;align-items:center;gap:3px}
+.logo::after{content:'';height:7px;width:7px;margin-top:.42em;border-radius:50%;background:var(--brand)}
 .top a{color:var(--accent);text-decoration:none;font-weight:600;margin-left:auto;padding:8px 10px;border-radius:8px;white-space:nowrap}
 .top a:hover{background:var(--accent-bg)}
 .wrap{padding:18px 24px 30px}
 .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
-.kpi{background:#e7e5dc;border-radius:10px;padding:10px 12px;min-width:0}
+.kpi{background:#fff;border:1px solid var(--line);box-shadow:var(--shadow);border-radius:var(--r);padding:10px 12px;min-width:0}
 .kpi div:first-child{font-size:.82em;color:var(--s)}
-.kpi div:last-child{font-size:1.65em;font-weight:700}
+.kpi div:last-child{font-family:var(--display);font-size:1.65em;font-weight:720;letter-spacing:-.04em}
 .cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px;min-width:0}
-h1.page-h{margin:0 0 12px;font-size:1.25em;font-weight:700}
-h2{font-size:1.05em;margin:0 0 8px;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:var(--r);padding:14px 16px;margin-bottom:14px;min-width:0}
+h1.page-h{margin:0 0 12px;font-family:var(--display);font-size:1.4em;font-weight:720;letter-spacing:-.035em}
+h2{font-family:var(--display);font-size:1.1em;margin:0 0 8px;font-weight:700;letter-spacing:-.025em}
 .sec{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .filters{display:flex;gap:8px;flex-wrap:wrap}
 select,input,textarea{font:inherit;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff;color:var(--t);min-height:38px}
 .row-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 8px;border:none;border-top:1px solid var(--line);background:transparent;color:var(--t);font:inherit;text-align:left;cursor:pointer;border-radius:6px}
-.row-btn:hover{background:#faf9f5}
+.row-btn:hover{background:#f6faff}
 .row-btn.sel{background:var(--accent-bg)}
 .row-main{min-width:0;flex:1}
 .mut{color:var(--s);font-size:.86em}
@@ -39,13 +42,13 @@ select,input,textarea{font:inherit;border:1px solid var(--line);border-radius:8p
 .r{background:var(--err-bg);color:var(--err)}
 .a{background:var(--warn-bg);color:var(--warn)}
 .b{background:var(--accent-bg);color:var(--accent)}
-.n{background:#eeece4;color:#403f3b}
-.rec{background:#eeece4;border-radius:8px;padding:10px 12px;margin:12px 0}
+.n{background:#eef2f8;color:#425b7d}
+.rec{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:12px 0}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-button.act{font:inherit;border:1px solid #9e9b8f;background:#fff;color:var(--t);border-radius:8px;padding:8px 13px;font-weight:600;cursor:pointer;min-height:40px}
-button.act:hover{background:#f3f2ec}
-button.act.p{background:var(--accent);color:#fff;border-color:var(--accent)}
-button.act.p:hover{background:#093f70}
+button.act{font:inherit;border:1px solid #a3bddf;background:#fff;color:var(--t);border-radius:8px;padding:8px 13px;font-weight:600;cursor:pointer;min-height:40px}
+button.act:hover{background:var(--bg)}
+button.act.p{background:var(--brand);color:var(--t);border-color:var(--brand)}
+button.act.p:hover{background:var(--hover);border-color:var(--hover);color:#fff}
 button.act:disabled{opacity:.6;cursor:wait}
 .kv{display:grid;grid-template-columns:minmax(130px,180px) minmax(0,1fr);word-break:break-word;gap:6px 12px;font-size:.92em}
 .kv dt{color:var(--s);margin:0}
@@ -57,7 +60,7 @@ button.act:disabled{opacity:.6;cursor:wait}
 .state-box{border:1px solid var(--line);border-radius:10px;padding:12px;margin:6px 0}
 .state-box.err{border-color:#e5a3a3;background:var(--err-bg);color:var(--err)}
 .state-box p{margin:0 0 8px}
-.skel{height:54px;border-radius:8px;margin-top:8px;background:linear-gradient(90deg,#e9e7de 25%,#f2f0e8 50%,#e9e7de 75%);background-size:200% 100%;animation:shimmer 1.2s infinite}
+.skel{height:54px;border-radius:8px;margin-top:8px;background:linear-gradient(90deg,#e6effb 25%,#f3f8ff 50%,#e6effb 75%);background-size:200% 100%;animation:shimmer 1.2s infinite}
 @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.skel{animation:none}}
 .print-only{display:none}
