@@ -241,3 +241,20 @@ def test_public_summary_excludes_private_fields_and_keeps_closed_apis_locked(mon
     assert client.get("/demo/public-summary").status_code == 200
     for closed_path in ("/demo/violations", "/demo/index", "/demo/notices", "/regulator/"):
         assert client.get(closed_path).status_code == 401
+
+
+def test_open_demo_mode_is_explicit_opt_in(monkeypatch):
+    """INSPECTOR_AUTH_DISABLED=1 открывает демо без логина; без флага по-прежнему 403 (deny-by-default)."""
+    from fastapi.testclient import TestClient
+
+    from backend.app.main import app
+
+    for name in ("INSPECTOR_AUTH_USER", "INSPECTOR_AUTH_PASSWORD_HASH", "INSPECTOR_AUTH_PASSWORD", "INSPECTOR_AUTH_DISABLED"):
+        monkeypatch.delenv(name, raising=False)
+    anon = TestClient(app)
+    assert anon.get("/demo/violations").status_code == 403
+    monkeypatch.setenv("INSPECTOR_AUTH_DISABLED", "true")          # не "1" — не считается
+    assert anon.get("/demo/violations").status_code == 403
+    monkeypatch.setenv("INSPECTOR_AUTH_DISABLED", "1")
+    assert anon.get("/demo/violations").status_code == 200
+    assert anon.get("/regulator/").status_code == 200
