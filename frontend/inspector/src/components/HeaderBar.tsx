@@ -1,3 +1,6 @@
+import { useEffect, useRef } from 'react';
+import { closeLanguageMenu, htmlLang, LANGUAGE_OPTIONS, languageMenuKey } from '../../../shared/uzbek';
+import '../../../shared/language-menu.css';
 import { type Lang, type TranslationDict } from "../i18n/translations";
 
 interface HeaderBarProps {
@@ -6,13 +9,14 @@ interface HeaderBarProps {
   t: TranslationDict;
 }
 
-const LANG_OPTIONS: { code: Lang; shortLabel: string; fullLabel: string }[] = [
-  { code: "uz", shortLabel: "UZ", fullLabel: "O‘zbekcha" },
-  { code: "ru", shortLabel: "RU", fullLabel: "Русский" },
-  { code: "en", shortLabel: "EN", fullLabel: "English" },
-];
-
 export function HeaderBar({ lang, onLangChange, t }: HeaderBarProps) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  const active = LANGUAGE_OPTIONS.find(option => option.code === lang)!;
+  useEffect(() => {
+    const close = (event: PointerEvent) => { if (!menu.current?.contains(event.target as Node)) closeLanguageMenu(menu.current, false) };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, []);
   return (
     <>
       <div className="fp-demo-banner">
@@ -70,27 +74,16 @@ export function HeaderBar({ lang, onLangChange, t }: HeaderBarProps) {
             </a>
           </div>
 
-          <div
-            className="fp-lang-switch"
-            role="group"
-            aria-label={t.langGroupLabel}
-          >
-            {LANG_OPTIONS.map((opt) => (
-              <button
-                key={opt.code}
-                type="button"
-                className="fp-lang-btn"
-                lang={opt.code}
-                aria-label={opt.fullLabel}
-                title={opt.fullLabel}
-                aria-pressed={lang === opt.code}
-                data-lang={opt.code}
-                onClick={() => onLangChange(opt.code)}
-              >
-                {opt.shortLabel}
-              </button>
-            ))}
-          </div>
+          <details className="language-picker" ref={menu} onKeyDown={languageMenuKey}
+            onBlur={event => { const to = event.relatedTarget as Node | null; if (to && !event.currentTarget.contains(to)) closeLanguageMenu(menu.current, false) }}>
+            <summary aria-label={`${t.langGroupLabel}: ${active.label}`}><span className="language-flag" aria-hidden="true">{active.flag}</span><span>{active.label}</span>
+              <svg className="language-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m3 6 5 5 5-5" /></svg></summary>
+            <div className="language-options" role="group" aria-label={t.langGroupLabel}>{LANGUAGE_OPTIONS.map(option =>
+              <button type="button" key={option.code} lang={htmlLang(option.code)} aria-label={option.name}
+                aria-pressed={lang === option.code} onClick={() => { onLangChange(option.code); closeLanguageMenu(menu.current) }}>
+                {option.label}<span aria-hidden="true">{lang === option.code ? '✓' : ''}</span>
+              </button>)}</div>
+          </details>
         </div>
       </header>
     </>

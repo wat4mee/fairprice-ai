@@ -8,11 +8,14 @@ import { ErrorBoundary, LangSwitch } from './components/ui'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { State } from './components/ui'
 
+import { useCompareList } from './compareList'
+import { useBasket } from './basketList'
 import Assistant from './components/Assistant'
 import type { AssistantContext } from './types'
 import { usePageReveal } from './components/motion'
 import DashboardIntro from './components/DashboardIntro'
 
+const Basket = lazy(() => import('./pages/Basket'))
 const Seller = lazy(() => import('./pages/Seller'))
 const StoreDashboard = lazy(() => import('./pages/StoreDashboard'))
 const Insights = lazy(() => import('./pages/Insights'))
@@ -32,6 +35,8 @@ function ScrollTop() {
 
 export default function App() {
   const { t } = useI18n()
+  const compareCount = useCompareList().length
+  const basketCount = useBasket().length
   const [context, setContext] = useState<AssistantContext>()
   const { pathname } = useLocation()
   usePageReveal(pathname)
@@ -48,7 +53,8 @@ export default function App() {
             onClick={event => { if (pathname === '/') { event.preventDefault(); window.location.reload() } }}>FairPrice</Link>
           <nav aria-label={t('nav.main')}>
             <Link to="/insights" aria-current={pathname === '/insights' ? 'page' : undefined}>{t('ins.title')}</Link>
-            <Link to="/compare" aria-current={pathname === '/compare' ? 'page' : undefined}>{t('nav.compare')}</Link>
+            <Link to="/compare" aria-current={pathname === '/compare' ? 'page' : undefined}>{t('nav.compare')}{compareCount > 0 && <span className="cmp-count" aria-label={t('compare.count', { n: compareCount })}>{compareCount}</span>}</Link>
+            <Link to="/basket" aria-current={pathname === '/basket' ? 'page' : undefined}>{t('nav.basket')}{basketCount > 0 && <span className="cmp-count" aria-label={t('basket.count', { n: basketCount })}>{basketCount}</span>}</Link>
             <Link className="nav-seller" to="/seller" aria-current={pathname === '/seller' ? 'page' : undefined}>{t('nav.seller')}</Link>
             <Link className="btn nav-store-dashboard" to="/store-dashboard" aria-current={pathname === '/store-dashboard' ? 'page' : undefined}>{t('nav.storeDashboard')}</Link>
             <a className="btn pri nav-cta" href="/regulator/">{t('nav.inspector')}</a>
@@ -66,6 +72,7 @@ export default function App() {
             <Route path="/seller" element={<Suspense fallback={<State loading error={null} />}><Seller /></Suspense>} />
             <Route path="/store-dashboard" element={<Suspense fallback={<State loading error={null} />}><StoreDashboard /></Suspense>} />
             <Route path="/compare" element={<Compare />} />
+            <Route path="/basket" element={<Suspense fallback={<State loading error={null} />}><Basket /></Suspense>} />
             <Route path="*" element={<div className="state"><p>{t('page.notfound')}</p><Link className="btn" to="/">{t('page.home')}</Link></div>} />
           </Routes>
         </ErrorBoundary>

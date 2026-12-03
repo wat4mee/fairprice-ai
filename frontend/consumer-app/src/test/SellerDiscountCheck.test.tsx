@@ -86,13 +86,14 @@ describe('discount checks', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Checking discount…' }))
     expect(sellerApi.discountCheck).toHaveBeenCalledTimes(1)
     const signal = vi.mocked(sellerApi.discountCheck).mock.calls[0][1]!
+    fireEvent.click(document.querySelector('.language-picker summary')!)
     fireEvent.click(screen.getByRole('button', { name: 'RU · Русский' }))
     expect(signal.aborted).toBe(true)
     await act(async () => resolve(discountFixture))
     expect(screen.queryByRole('article')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Проверить' })).toBeEnabled()
   })
-  it.each([['uz', 'Chegirma tekshiruvi'], ['ru', 'Проверка скидки'], ['en', 'Discount check']])('renders the panel in %s', async (lang, title) => {
+  it.each([['uz', 'Çegirma tekşiruvi'], ['ru', 'Проверка скидки'], ['en', 'Discount check']])('renders the panel in %s', async (lang, title) => {
     localStorage.setItem('lang', lang); view(); await screen.findByRole('combobox')
     expect(screen.getByRole('heading', { name: title })).toBeVisible()
   })

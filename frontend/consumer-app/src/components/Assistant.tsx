@@ -2,13 +2,13 @@ import { FormEvent, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError, askAssistant } from '../api'
 import { useI18n } from '../i18n'
-import type { AssistantAnswer, AssistantContext } from '../types'
+import type { AssistantAnswer, AssistantContext, Lang } from '../types'
 import Icon from './Icon'
 
-type Message = { question: string; answer?: AssistantAnswer; error?: 'assistant.retry' | 'assistant.limit' | 'assistant.invalid' }
+type Message = { lang?: Lang; question: string; answer?: AssistantAnswer; error?: 'assistant.retry' | 'assistant.limit' | 'assistant.invalid' }
 
 export default function Assistant({ context }: { context?: AssistantContext }) {
-  const { t, money, lang } = useI18n()
+  const { t, money, lang, text } = useI18n()
   const panel = useRef<HTMLDialogElement>(null)
   const launcher = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -27,7 +27,7 @@ export default function Assistant({ context }: { context?: AssistantContext }) {
     setMessages(m => [...m, { question }])
     let completed: Message
     try {
-      completed = { question, answer: await askAssistant(question, lang, context) }
+      completed = { question, lang, answer: await askAssistant(question, lang, context) }
     } catch (e) {
       completed = { question, error: e instanceof ApiError && e.status === 429 ? 'assistant.limit' : e instanceof ApiError && e.status === 422 ? 'assistant.invalid' : 'assistant.retry' }
     } finally {
@@ -65,12 +65,12 @@ export default function Assistant({ context }: { context?: AssistantContext }) {
           <p className="chat-question">{m.question}</p>
           {m.error && <p role="alert">{t(m.error)}</p>}
           {m.answer && <>
-            {m.answer.text && <p>{m.answer.text}</p>}
+            {m.answer.text && <p>{m.lang === 'uz' ? text(m.answer.text) : m.answer.text}</p>}
             {m.answer.rows.length > 0 && <div className="table-scroll" tabIndex={0}><table><thead><tr><th scope="col">{t('assistant.item')}</th><th scope="col">{t('assistant.fact')}</th></tr></thead><tbody>
-              {m.answer.rows.map((r,n) => <tr key={n}><th scope="row">{r.name}{r.pack && <small> · {r.pack}</small>}</th><td>
-                {r.store && <b>{r.store} </b>}{r.price != null && money(r.price)}{r.detail && <small>{r.detail}</small>}</td></tr>)}
+              {m.answer.rows.map((r,n) => <tr key={n}><th scope="row">{m.lang === 'uz' ? text(r.name) : r.name}{r.pack && <small> · {m.lang === 'uz' ? text(r.pack) : r.pack}</small>}</th><td>
+                {r.store && <b>{m.lang === 'uz' ? text(r.store) : r.store} </b>}{r.price != null && money(r.price)}{r.detail && <small>{m.lang === 'uz' ? text(r.detail) : r.detail}</small>}</td></tr>)}
             </tbody></table></div>}
-            {m.answer.links.map(link => <Link key={link.href} to={link.href} onClick={() => panel.current?.close()}>{link.label} →</Link>)}
+            {m.answer.links.map(link => <Link key={link.href} to={link.href} onClick={() => panel.current?.close()}>{m.lang === 'uz' ? text(link.label) : link.label} →</Link>)}
           </>}
         </div>)}
         {pending && <p className="typing" role="status">{t('assistant.typing')} <span aria-hidden>•••</span></p>}

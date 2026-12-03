@@ -241,8 +241,8 @@ def template() -> Response:
 @router.post("/upload")
 async def upload(file: UploadFile = File(...), store_name: str = Form(...), lang: str = Form("uz")) -> dict:
     name = store_name.strip()
-    if not 2 <= len(name) <= 40:
-        raise HTTPException(422, "store_name")
+    if not 2 <= len(name) <= 40 or any(ch in name for ch in "<>") or any(ord(ch) < 32 for ch in name):
+        raise HTTPException(422, "store_name")  # HTML/boshqaruv belgilari: do'kon nomi vitrina va panelda ko'rsatiladi
     raw = await file.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
         raise HTTPException(400, "too_large")

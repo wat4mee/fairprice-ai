@@ -1,4 +1,6 @@
-import { Component, CSSProperties, KeyboardEvent, ReactNode, useCallback, useEffect, useState } from 'react'
+import { closeLanguageMenu, htmlLang, languageMenuKey } from '../../../shared/uzbek'
+import '../../../shared/language-menu.css'
+import { Component, KeyboardEvent, ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { imgUrl } from '../api'
 import { LANGS, useI18n } from '../i18n'
 import type { Verdict } from '../types'
@@ -70,16 +72,24 @@ export function moveTab(event: KeyboardEvent<HTMLButtonElement>) {
 }
 
 export function LangSwitch() {
-  const { lang, setLang, t } = useI18n()
-  return (
-    <div className="seg langs" role="group" aria-label={t('nav.language')} style={{ '--active': LANGS.findIndex(l => l.code === lang) } as CSSProperties}>
-      {LANGS.map((l) => (
-        <button key={l.code} lang={l.code} aria-label={`${l.label} · ${l.name}`} className={lang === l.code ? 'on' : ''} aria-pressed={lang === l.code} onClick={() => setLang(l.code)}>
-          {l.label}
-        </button>
-      ))}
-    </div>
-  )
+  const { locale, setLang, t } = useI18n()
+  const menu = useRef<HTMLDetailsElement>(null)
+  const active = LANGS.find(option => option.code === locale)!
+  useEffect(() => {
+    const close = (event: PointerEvent) => { if (!menu.current?.contains(event.target as Node)) closeLanguageMenu(menu.current, false) }
+    document.addEventListener('pointerdown', close)
+    return () => document.removeEventListener('pointerdown', close)
+  }, [])
+  return <details className="language-picker" ref={menu} onKeyDown={languageMenuKey}
+    onBlur={event => { const to = event.relatedTarget as Node | null; if (to && !event.currentTarget.contains(to)) closeLanguageMenu(menu.current, false) }}>
+    <summary aria-label={`${t('nav.language')}: ${active.label}`}><span className="language-flag" aria-hidden="true">{active.flag}</span><span>{active.label}</span>
+      <svg className="language-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m3 6 5 5 5-5" /></svg></summary>
+    <div className="language-options" role="group" aria-label={t('nav.language')}>{LANGS.map(option =>
+      <button type="button" key={option.code} lang={htmlLang(option.code)} aria-label={`${option.label} · ${option.name}`}
+        aria-pressed={locale === option.code} onClick={() => { setLang(option.code); closeLanguageMenu(menu.current) }}>
+        {option.label}<span aria-hidden="true">{locale === option.code ? '✓' : ''}</span>
+      </button>)}</div>
+  </details>
 }
 
 function Fallback() {

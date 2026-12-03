@@ -1,3 +1,4 @@
+import { toStandardUzbek } from '../../shared/uzbek'
 import type { Category, DealsResp, FamilyResp, HistoryResp, OffersResp, SearchResp } from './types'
 import { dailySelection } from './recommendations'
 
@@ -52,13 +53,13 @@ export async function getCategories(): Promise<Category[]> {
 export async function search(q: string, category: string, limit = 30): Promise<SearchResp> {
   if (USE_MOCKS) {
     const d = await mock<SearchResp>('consumer_search')
-    const s = q.trim().toLowerCase()
+    const s = toStandardUzbek(q).trim().toLowerCase()
     const items = d.items.filter(
-      (i) => (!s || [...Object.values(i.name), i.brand].join(' ').toLowerCase().includes(s)) && (!category || i.category.code === category),
+      (i) => (!s || toStandardUzbek([...Object.values(i.name), i.brand].join(' ')).toLowerCase().includes(s)) && (!category || i.category.code === category),
     )
     return { ...d, query: q, total: items.length, items: items.slice(0, limit) }
   }
-  const p = new URLSearchParams({ q, limit: String(limit) })
+  const p = new URLSearchParams({ q: toStandardUzbek(q), limit: String(limit) })
   if (category) p.set('category', category)
   return get(`/consumer/search?${p}`)
 }
@@ -77,6 +78,10 @@ export async function getHomeDeals(category: string): Promise<DealsResp> {
   const data = await getDeals(category, 100)
   const items = dailySelection(data.items, item => item.family)
   return { ...data, total: items.length, items }
+}
+
+export async function getCompare(ids: string[]): Promise<import('./types').CompareResp> {
+  return get(`/consumer/compare?ids=${encodeURIComponent(ids.join(','))}`)
 }
 
 export async function getFamily(id: string): Promise<FamilyResp> {
@@ -139,8 +144,20 @@ export async function askAssistant(message: string, lang: import('./types').Lang
   const signal = AbortSignal.timeout(90000)
   const response = await fetch(API + '/consumer/assistant', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, signal,
-    body: JSON.stringify({ message, lang, ...context })
+    body: JSON.stringify({ message: lang === 'uz' ? toStandardUzbek(message) : message, lang, ...context })
   })
   if (!response.ok) throw new ApiError(response.status, String(response.status))
   return await response.json() as import('./types').AssistantAnswer
+}
+
+export async function getBasketPlan(items: { product_id: string; qty: number }[], maxStores = 3): Promise<import('./types').BasketPlanResp> {
+  let response: Response
+  try {
+    response = await fetch(API + '/consumer/basket/plan', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(TIMEOUT_MS),
+      body: JSON.stringify({ items, max_stores: maxStores }),
+    })
+  } catch { throw new ApiError(0, 'network') }
+  if (!response.ok) throw new ApiError(response.status, `API ${response.status}`)
+  return await response.json() as import('./types').BasketPlanResp
 }

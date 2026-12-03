@@ -22,6 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.app.assistant import router as _assistant_router
+from backend.app.basket import router as _basket_router
 from backend.app.consumer import router as _consumer_router
 from backend.app.demo import D, router as _demo_router
 from backend.app.seller import restore as _restore_sellers, router as _seller_router
@@ -62,10 +63,24 @@ app.add_middleware(
     allow_methods=["GET", "POST", "HEAD", "OPTIONS"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def _security_headers(request, call_next):
+    """Asosiy xavfsizlik sarlavhalari (CSP yo'q: Vite va Google Fonts bilan sinab ko'rilmagan)."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    return response
+
+
 app.include_router(_demo_router)
 app.include_router(_assistant_router)
 app.include_router(_seller_router)
 app.include_router(_consumer_router)  # /consumer/* — sintetik baza API; mount'dan OLDIN, statik sahifa uni yopib qo'ymasin
+app.include_router(_basket_router)    # /consumer/basket/* — aqlli savat (mount'dan oldin)
 
 for _mod in ("demo_protocol", "demo_import"):  # демо-роутеры в отдельных файлах: есть файл — подключаем
     try:

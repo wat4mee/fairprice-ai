@@ -1,3 +1,4 @@
+import { toStandardUzbek } from '../../shared/uzbek'
 import type { I18n, Lang } from './types'
 
 export type ShowcaseCategory = 'food' | 'electronics' | 'medicine'
@@ -343,7 +344,7 @@ export function computeShowcaseMetrics(
 }
 
 export function parseLocalProductDraft(rawText: string, lang: Lang): ParsedAiDraft {
-  const text = rawText.trim()
+  const text = toStandardUzbek(rawText).trim()
   const lower = text.toLowerCase()
 
   let category: ShowcaseCategory = 'food'
@@ -408,7 +409,7 @@ const STOP_WORDS = new Set([
 ])
 
 function tokenize(text: string): string[] {
-  return text
+  return toStandardUzbek(text)
     .toLowerCase()
     .replace(/[«»"'‘’`.,:;!?()/%-]/g, ' ')
     .split(/\s+/)

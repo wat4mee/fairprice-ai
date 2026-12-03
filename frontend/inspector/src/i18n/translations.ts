@@ -1,6 +1,7 @@
+import { newAlphabetDictionary, type BaseLang, type UiLang } from '../../../shared/uzbek';
 import { SELLER_TRANSLATIONS, type SellerCopy } from "./seller";
 
-export type Lang = "uz" | "ru" | "en";
+export type Lang = UiLang;
 
 export type NavTab = "overview" | "cases" | "messages" | "commissions" | "stores" | "ai_quality";
 
@@ -245,7 +246,7 @@ export interface TranslationDict {
   currencyUnit: string;
 }
 
-export const TRANSLATIONS: Record<Lang, TranslationDict> = {
+const BASE_TRANSLATIONS: Record<BaseLang, TranslationDict> = {
   uz: {
     seller: SELLER_TRANSLATIONS.uz,
     appTitle: "Fair Price — Raqobat / Inspektor",
@@ -1129,3 +1130,5 @@ export const TRANSLATIONS: Record<Lang, TranslationDict> = {
     currencyUnit: "UZS",
   },
 };
+
+export const TRANSLATIONS: Record<Lang, TranslationDict> = { ...BASE_TRANSLATIONS, "uz-new": newAlphabetDictionary(BASE_TRANSLATIONS.uz) };

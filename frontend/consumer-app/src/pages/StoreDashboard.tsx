@@ -40,7 +40,7 @@ function loadSessionState(): StoredSessionState {
 }
 
 export default function StoreDashboard() {
-  const { t, lang, money } = useI18n()
+  const { t, lang, money, tr } = useI18n()
   const [tab, setTab] = useState<DashboardTab>('overview')
   const [period, setPeriod] = useState<ShowcasePeriod>('30d')
   const [salesFilter, setSalesFilter] = useState<SalesFilter>('all')
@@ -242,9 +242,9 @@ export default function StoreDashboard() {
                         />
                       )}
                       <div>
-                        <strong className="sd-prod-title">{product.name[lang]}</strong>
+                        <strong className="sd-prod-title">{tr(product.name)}</strong>
                         <span className="sd-prod-meta">
-                          {product.pack[lang]} · {t(`cat.${product.category}`)} · {product.stock}{' '}
+                          {tr(product.pack)} · {t(`cat.${product.category}`)} · {product.stock}{' '}
                           {t('sd.kpi.unitsSuffix')}
                         </span>
                       </div>
@@ -570,7 +570,7 @@ export default function StoreDashboard() {
               {notifications.map((n) => (
                 <li key={n.id} className={`sd-notice-item ${n.read ? 'is-read' : ''}`}>
                   <div className="sd-notice-top">
-                    <span className="sd-muted">{n.date[lang]}</span>
+                    <span className="sd-muted">{tr(n.date)}</span>
                     {n.read ? (
                       <span className="sd-status sd-status--active">{t('sd.notifications.readBadge')}</span>
                     ) : (
@@ -588,8 +588,8 @@ export default function StoreDashboard() {
                       </button>
                     )}
                   </div>
-                  <strong>{n.title[lang]}</strong>
-                  <p className="sd-muted">{n.body[lang]}</p>
+                  <strong>{tr(n.title)}</strong>
+                  <p className="sd-muted">{tr(n.body)}</p>
                 </li>
               ))}
             </ul>

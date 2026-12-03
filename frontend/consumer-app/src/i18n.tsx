@@ -1,3 +1,4 @@
+import { baseLang, displayUzbek, htmlLang, isUiLang, LANGUAGE_OPTIONS, normalizeLang, type UiLang } from '../../shared/uzbek'
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { Flag, I18n, Lang } from './types'
 import { uz } from './locales/uz'
@@ -6,27 +7,25 @@ import { ru } from './locales/ru'
 import { en } from './locales/en'
 
 const DICT: Record<Lang, Record<Key, string>> = { uz, ru, en }
-export const LANGS: { code: Lang; label: string; name: string }[] = [
-  { code: 'uz', label: 'UZ', name: 'O‘zbekcha' },
-  { code: 'ru', label: 'RU', name: 'Русский' },
-  { code: 'en', label: 'EN', name: 'English' },
-]
+export const LANGS = LANGUAGE_OPTIONS
 const UNIT: Record<string, I18n> = {
   kg: { uz: 'kg', ru: 'кг', en: 'kg' },
   L: { uz: 'l', ru: 'л', en: 'L' },
   dona: { uz: 'dona', ru: 'шт.', en: 'pc' },
 }
 
-function initialLang(): Lang {
+function initialLang(): UiLang {
   const saved = localStorage.getItem('lang')
-  if (saved === 'uz' || saved === 'ru' || saved === 'en') return saved
+  if (isUiLang(saved)) return normalizeLang(saved)
   const nav = (navigator.language || 'uz').slice(0, 2)
-  return nav === 'ru' ? 'ru' : nav === 'en' ? 'en' : 'uz'
+  return nav === 'ru' ? 'ru' : nav === 'en' ? 'en' : 'uz-new'
 }
 
 interface Ctx {
   lang: Lang
-  setLang: (l: Lang) => void
+  locale: UiLang
+  setLang: (l: UiLang) => void
+  text: (value: string) => string
   t: (key: Key, vars?: Record<string, string | number | undefined>) => string
   tr: (o: I18n) => string
   money: (n: number) => string
@@ -36,16 +35,19 @@ interface Ctx {
 const I18nCtx = createContext<Ctx | null>(null)
 
 export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Lang>(initialLang)
+  const [locale, setLocale] = useState<UiLang>(initialLang)
+  const setLang = (l: UiLang) => setLocale(normalizeLang(l))
+  const lang = baseLang(locale)
+  const text = useCallback((value: string) => displayUzbek(value, locale), [locale])
   const t = useCallback<Ctx['t']>(
-    (key, vars) => DICT[lang][key].replace(/\{(\w+)\}/g, (_, k: string) => String(vars?.[k] ?? '')),
-    [lang],
+    (key, vars) => text(DICT[lang][key].replace(/\{(\w+)\}/g, (_, k: string) => String(vars?.[k] ?? ''))),
+    [lang, text],
   )
   const value = useMemo<Ctx>(() => {
-    const money = (n: number) => `${Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ${DICT[lang].currency}`
+    const money = (n: number) => `${Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ${text(DICT[lang].currency)}`
     const flagText = (f: Flag) => {
       const key = `flag.${f.code}` as Key
-      if (!(key in DICT[lang])) return f.text
+      if (!(key in DICT[lang])) return text(f.text)
       const p = f.params
       const m = (k: string) => (typeof p[k] === 'number' ? money(p[k] as number) : '')
       return t(key, {
@@ -56,14 +58,14 @@ export function LangProvider({ children }: { children: ReactNode }) {
         stock: p.stock as number, hours: p.hours as number,
       })
     }
-    return { lang, setLang, t, tr: (o) => o[lang] ?? o.uz, money, unit: (u) => UNIT[u]?.[lang] ?? u, flagText }
-  }, [lang, t])
+    return { lang, locale, setLang, t, text, tr: (o) => text(o[lang] ?? o.uz), money, unit: (u) => text(UNIT[u]?.[lang] ?? u), flagText }
+  }, [lang, locale, t, text])
 
   useEffect(() => {
-    localStorage.setItem('lang', lang)
-    document.documentElement.lang = lang
-    document.title = DICT[lang]['app.title']
-  }, [lang])
+    localStorage.setItem('lang', locale)
+    document.documentElement.lang = htmlLang(locale)
+    document.title = text(DICT[lang]['app.title'])
+  }, [lang, locale, text])
 
   return <I18nCtx.Provider value={value}>{children}</I18nCtx.Provider>
 }

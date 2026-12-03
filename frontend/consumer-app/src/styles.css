@@ -966,3 +966,82 @@ nav a.nav-store-dashboard[aria-current] {
 .seller-discount-update { margin: 0; font-size: .8rem; color: var(--link); line-height: 1.6 }.seller-discount-update:empty { display: none }
 @media (max-width: 700px) { .seller-discount-grid { grid-template-columns: minmax(0,1fr); gap: 20px }.seller-discount-result { padding: 18px }.seller-discount-placeholder { min-height: 180px; padding: 24px }.seller-discount .seller-panel-heading { align-items: flex-start }.seller-discount-verdict h4 { font-size: 1.05rem } }
 @media (prefers-reduced-motion: reduce) { .seller-discount-result { animation: none } }
+
+/* Taqqoslash v2: qidiruv, toifalar, jadval va g'olib ko'rsatkichlar */
+.cmp-search { display: grid; gap: 12px; margin: 16px 0 }
+.cmp-search input { width: 100%; max-width: 560px; min-height: 48px; padding: 10px 14px; border: 1px solid #a4bfdf; border-radius: 12px; background: white; font: inherit; font-size: 1rem }
+.cmp-examples { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 6px 0 14px }
+.cmp-bar { display: flex; align-items: center; gap: 14px; margin: 16px 0 8px }
+.cmp-wrap { margin-top: 8px }
+.cmp-table { width: 100%; min-width: 560px; border-collapse: separate; border-spacing: 0; background: white; border: 1px solid var(--line); border-radius: 14px; overflow: hidden }
+.cmp-table th, .cmp-table td { padding: 14px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere }
+.cmp-table tbody tr:last-child th, .cmp-table tbody tr:last-child td { border-bottom: 0 }
+.cmp-table thead th { position: relative; background: var(--tint); min-width: 180px; padding-top: 18px }
+.cmp-table thead th .cmp-title { display: flex; margin: 8px 0 }
+.cmp-table thead th select { width: 100%; min-height: 40px; border: 1px solid #a4bfdf; border-radius: 10px; padding: 6px 10px; background: white; font: inherit; cursor: pointer }
+.cmp-table tbody th { width: 170px; font-weight: 600; color: var(--mut); font-size: .86rem; background: #fbfdff }
+.cmp-table td.win { background: #eaf7f1; box-shadow: inset 3px 0 0 var(--ok) }
+.cmp-table .win-tag { display: block; color: var(--ok); font-weight: 650; margin-top: 4px }
+@media (prefers-reduced-motion: no-preference) { .cmp-table { animation: enter 220ms ease-out } }
+/* «Taqqoslashga qo'shish» tugmasi kartada va navigatsiyadagi hisoblagich */
+.fam-wrap { position: relative; display: block }
+.fam-wrap > .card { height: 100% }
+.fam-compare { position: absolute; z-index: 2; left: 12px; top: 12px; min-height: 40px; padding: 6px 12px; border-radius: 999px; font-size: .78rem; font-weight: 650; background: #ffffffee; color: var(--link); border: 1px solid var(--line); backdrop-filter: blur(6px) }
+.fam-compare:hover { border-color: var(--accent) }
+.fam-compare.on { background: var(--accent); color: var(--ink); border-color: var(--accent) }
+.cmp-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--ink); font-size: .72rem; font-weight: 700 }
+.cmp-table thead th .thumb { width: 96px; height: 96px; max-height: none; aspect-ratio: 1; border-radius: 12px }
+
+/* Aqlli savat */
+.fam-actions { position: absolute; z-index: 2; left: 12px; right: 48px; top: 12px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none }
+.fam-actions button { position: static; pointer-events: auto }
+.fam-basket { min-height: 40px; padding: 6px 12px; border-radius: 999px; font-size: .78rem; font-weight: 650; background: var(--ink); color: white; border: 1px solid var(--ink) }
+.fam-basket.on { background: #eaf7f1; color: var(--ink); border-color: var(--ok) }
+.fam-basket:disabled { opacity: .55; cursor: not-allowed }
+.bsk-add { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-block: 12px }
+.bsk-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px }
+.bsk-items, .bsk-lines { list-style: none; margin: 0; padding: 0 }
+.bsk-items li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line) }
+.bsk-items .thumb { width: 64px; height: 64px; aspect-ratio: 1; border-radius: 10px }
+.bsk-name { display: flex; flex-direction: column; overflow-wrap: anywhere }
+.bsk-qty { display: flex; align-items: center; gap: 6px }
+.bsk-qty button { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: white; color: var(--link); font-size: 1.2rem }
+.bsk-qty button:disabled, .bsk-go .btn:disabled { opacity: .5; cursor: not-allowed }
+.bsk-qty output { min-width: 28px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums }
+.bsk-remove { min-height: 44px }
+.bsk-demo { padding: 10px 14px; border: 1px dashed #bdd3f2; border-radius: 10px; background: var(--tint); font-size: .85rem }
+.bsk-alert { padding: 12px 14px; border: 1px solid var(--warn); border-left-width: 4px; border-radius: 10px }
+.bsk-result.busy { opacity: .55 }
+.bsk-rec h2 { margin: 0; overflow-wrap: anywhere }
+.bsk-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px }
+.bsk-option, .bsk-store { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r); background: white; box-shadow: var(--shadow); min-width: 0 }
+.bsk-option.on { border: 2px solid var(--accent); padding: 15px }
+.bsk-option h3, .bsk-store h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 }
+.bsk-option .price { font-size: 1.35rem; font-weight: 700 }
+.bsk-option .btn { margin-top: auto; min-height: 44px }
+.bsk-stores { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; align-items: start }
+.bsk-lines li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--line) }
+.bsk-lines li.doubt { padding-left: 10px; border-left: 4px double var(--warn) }
+.bsk-lines li.fake { border-left-color: var(--bad) }
+.bsk-sum { white-space: nowrap }
+.bsk-warn { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .8rem }
+.bsk-totals { margin: 0; display: grid; gap: 4px }
+.bsk-totals > div { display: flex; justify-content: space-between; gap: 12px }
+.bsk-totals dt { color: var(--mut) } .bsk-totals dd { margin: 0; font-weight: 650; text-align: right }
+.bsk-totals .grand { border-top: 1px solid var(--line); padding-top: 6px; font-size: 1.05rem }
+.bsk-note { margin: 0; font-size: .83rem; color: var(--mut) } .bsk-note.bad { color: var(--bad); font-weight: 650 }
+.bsk-go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px }
+@media (max-width: 700px) {
+  .bsk-options { grid-template-columns: minmax(0, 1fr) }
+  .bsk-items li { grid-template-columns: 52px minmax(0, 1fr); gap: 8px 12px }
+  .bsk-items .thumb { width: 52px; height: 52px }
+  .bsk-remove { justify-self: end }
+}
+@media (prefers-reduced-motion: no-preference) { .bsk-result { transition: opacity 180ms ease } }
+/* Tor kartada ikki tugma rasmni yopmasin: karta ostida, birining tagida biri */
+@media (max-width: 700px) {
+  .fam-wrap { display: flex; flex-direction: column; gap: 6px }
+  .fam-wrap > .card { height: auto; flex: 1 }
+  .fam-actions { position: static; flex-direction: column }
+  .fam-actions button { min-height: 44px; width: 100% }
+}
