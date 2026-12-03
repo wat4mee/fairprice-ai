@@ -1705,3 +1705,6 @@ textarea {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* <main tabindex="-1"> dasturiy fokus nishoni: Safari'da butun sahifa atrofida kontur chizilmasin */
+main#main-content:focus, main#main-content:focus-visible { outline: none }
