@@ -101,6 +101,21 @@ export interface DemoProduct {
   offers: DemoOffer[];
 }
 
+export interface LegalBasisEntry {
+  act: string;
+  act_no: string | null;
+  date: string | null;
+  lex_url: string;
+  article: string | null;
+  quote_uz: string | null;
+  definition_uz: string;
+  status: "fact_basis" | "signal_basis" | "proposal";
+  act_i18n?: LocalizedText;
+  definition_i18n?: LocalizedText;
+  source_location?: string;
+  source_version?: string;
+}
+
 export interface DemoViolation {
   id: string;
   kind: ViolationKind;
@@ -113,6 +128,7 @@ export interface DemoViolation {
   pack_i18n?: LocalizedText;
   summary_uz: string;
   evidence: Record<string, unknown>;
+  legal?: LegalBasisEntry[];
   recommendation?: {
     action: "approve" | "review" | "reject" | string;
     text: string;
@@ -122,7 +138,7 @@ export interface DemoViolation {
 
 export interface DemoNotice {
   id: string;
-  kind: "PRICE" | "COMMISSION";
+  kind: "PRICE" | "COMMISSION" | string;
   store_id: string;
   store_name: string;
   sender_type?: "marketplace" | "seller" | string;
@@ -136,6 +152,7 @@ export interface DemoNotice {
   new: number;
   unit: string;
   reason: string;
+  summary_uz?: string;
   submitted_at: string;
   effective_at: string;
   status: "PENDING" | "APPROVED" | "REJECTED" | "SUSPICIOUS" | string;
@@ -147,6 +164,34 @@ export interface DemoNotice {
     text: string;
   };
   source?: string;
+}
+
+export type ConsumerPromoVerdict = "real" | "suspicious" | "fake" | "none" | string;
+
+export interface ConsumerProductOffer {
+  offer_id: string;
+  store: {
+    id: string;
+    name: string;
+    type?: string;
+    rating?: number | null;
+  };
+  price: number;
+  old_price?: number | null;
+  shown_discount_pct?: number | null;
+  promo_verdict?: ConsumerPromoVerdict | null;
+  rating?: number | null;
+  badges?: string[];
+}
+
+export interface ConsumerProductOffersResponse {
+  note?: string;
+  product?: {
+    id: string;
+    unit?: string;
+    qty?: number;
+  };
+  offers: ConsumerProductOffer[];
 }
 
 export interface DemoCommissionsResponse {
@@ -198,6 +243,7 @@ export interface InspectorCase {
   coverageDays: number | null;
   coverageReason: string | null;
   evidenceRows: EvidenceRow[];
+  legal?: LegalBasisEntry[];
   noticeId: string | null;
   reviewDecision: "confirm" | "reject" | null;
   pdfUrl: string | null;

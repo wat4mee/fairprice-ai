@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { baseLang, displayUzbek, newAlphabetDictionary, toNewUzbek, toStandardUzbek } from '../../../shared/uzbek'
+import { baseLang, displayUzbek, LANGUAGE_OPTIONS, newAlphabetDictionary, toNewUzbek, toStandardUzbek } from '../../../shared/uzbek'
 import { LangProvider, useI18n } from '../i18n'
 import { LangSwitch } from '../components/ui'
 import { askAssistant, search } from '../api'
@@ -39,7 +39,8 @@ describe('Uzbek alphabet from the reference', () => {
   it('switches ÖZ, updates catalog text and currency, persists, and restores the other languages', () => {
     const rendered = view()
     fireEvent.click(document.querySelector('summary')!)
-    expect(Array.from(document.querySelectorAll('.language-options button')).map(button => button.getAttribute('aria-label'))).toEqual(['ÖZ · Özbekça — yangi alifbo', 'RU · Русский', 'EN · English', 'O’Z · O‘zbekcha'])
+    expect(screen.queryByRole('button', { name: /O’Z/ })).toBeNull()                 // eski alifbo olib tashlangan
+    expect(document.querySelectorAll('.language-options button')).toHaveLength(3)
     fireEvent.click(screen.getByRole('button', { name: 'ÖZ · Özbekça — yangi alifbo' }))
     expect(screen.getByRole('heading')).toHaveTextContent('Taqqoslaş')
     expect(screen.getByText('Qöy göşti')).toBeVisible()
@@ -50,7 +51,7 @@ describe('Uzbek alphabet from the reference', () => {
     expect(document.querySelector('details')).not.toHaveAttribute('open')
     rendered.unmount(); view()
     expect(screen.getByText('Qöy göşti')).toBeVisible()
-    for (const [name, heading] of [['RU · Русский', 'Сравнение'], ['EN · English', 'Compare'], ['O’Z · O‘zbekcha', 'Taqqoslash'], ['ÖZ · Özbekça — yangi alifbo', 'Taqqoslaş']]) {
+    for (const [name, heading] of [['RU · Русский', 'Сравнение'], ['EN · English', 'Compare'], ['ÖZ · Özbekça — yangi alifbo', 'Taqqoslaş']]) {
       fireEvent.click(document.querySelector('summary')!)
       fireEvent.click(screen.getByRole('button', { name }))
       expect(screen.getByRole('heading')).toHaveTextContent(heading)
@@ -62,31 +63,17 @@ describe('Uzbek alphabet from the reference', () => {
     fireEvent.keyDown(trigger, { key: 'ArrowDown' })
     expect(screen.getByRole('button', { name: 'ÖZ · Özbekça — yangi alifbo' })).toHaveFocus()
     fireEvent.keyDown(document.activeElement!, { key: 'End' })
-    expect(screen.getByRole('button', { name: 'O’Z · O‘zbekcha' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'EN · English' })).toHaveFocus()
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
     expect(trigger).toHaveFocus(); expect(document.querySelector('details')).not.toHaveAttribute('open')
     fireEvent.click(trigger); fireEvent.pointerDown(document.body)
     expect(document.querySelector('details')).not.toHaveAttribute('open')
   })
-  it('restores plain Uzbek without converting it to the new alphabet', () => {
+  it('maps a saved or default plain uz to ÖZ (old Uzbek removed)', () => {
     localStorage.setItem('lang', 'uz')
     view()
-    expect(screen.getByText('uz / uz')).toBeVisible()
-    expect(screen.getByRole('heading')).toHaveTextContent('Taqqoslash')
-    expect(screen.getByText('Qo‘y go‘shti')).toBeVisible()
-    expect(screen.getByText("6 100 so'm")).toBeVisible()
-    expect(localStorage.getItem('lang')).toBe('uz')
-  })
-  it('persists a selected O’Z and restores it after remount', () => {
-    const rendered = view()
-    fireEvent.click(document.querySelector('summary')!)
-    fireEvent.click(screen.getByRole('button', { name: 'O’Z · O‘zbekcha' }))
-    expect(localStorage.getItem('lang')).toBe('uz')
-    expect(document.querySelector('summary')).toHaveTextContent('O’Z')
-    expect(document.querySelector('details')).not.toHaveAttribute('open')
-    rendered.unmount(); view()
-    expect(screen.getByRole('heading')).toHaveTextContent('Taqqoslash')
-    expect(document.querySelector('summary')).toHaveTextContent('O’Z')
+    expect(screen.getByText('uz-new / uz')).toBeVisible()
+    expect(screen.getByRole('heading')).toHaveTextContent('Taqqoslaş')
   })
   it('keeps the menu open when blur has no related target (Safari does not focus clicked buttons)', () => {
     view()
@@ -106,5 +93,22 @@ describe('Uzbek alphabet from the reference', () => {
     await askAssistant('Eng arzon çoy qayerda?', baseLang('uz-new'))
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2))
     expect(JSON.parse(String(fetcher.mock.calls[1][1]?.body))).toMatchObject({ message: 'Eng arzon choy qayerda?', lang: 'uz' })
+  })
+  it('renders shared inline SVG flags without Windows emoji letter duplication (#1)', () => {
+    for (const opt of LANGUAGE_OPTIONS) {
+      expect(opt.flag).not.toMatch(/[\u{1F1E6}-\u{1F1FF}]/u)
+    }
+    view()
+    const summary = document.querySelector('summary')!
+    const flagEl = summary.querySelector('.language-flag')!
+    expect(flagEl).toHaveAttribute('aria-hidden', 'true')
+    expect(flagEl.querySelector('svg')).not.toBeNull()
+    expect(summary.textContent?.trim()).toBe('EN')
+    expect(flagEl).toHaveAttribute('data-flag', 'gb')
+
+    fireEvent.click(summary)
+    fireEvent.click(screen.getByRole('button', { name: 'RU · Русский' }))
+    expect(summary.textContent?.trim()).toBe('RU')
+    expect(summary.querySelector('.language-flag')).toHaveAttribute('data-flag', 'ru')
   })
 })

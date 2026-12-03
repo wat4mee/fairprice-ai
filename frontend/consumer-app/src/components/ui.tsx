@@ -1,4 +1,4 @@
-import { closeLanguageMenu, htmlLang, languageMenuKey } from '../../../shared/uzbek'
+import { closeLanguageMenu, htmlLang, LANGUAGE_FLAG_SHAPES, languageMenuKey, type FlagCode } from '../../../shared/uzbek'
 import '../../../shared/language-menu.css'
 import { Component, KeyboardEvent, ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { imgUrl } from '../api'
@@ -71,6 +71,28 @@ export function moveTab(event: KeyboardEvent<HTMLButtonElement>) {
   tabs[next].click()
 }
 
+function LanguageFlagIcon({ flag }: { flag: FlagCode }) {
+  return (
+    <span className="language-flag" data-flag={flag} aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" focusable="false" aria-hidden="true">
+        {LANGUAGE_FLAG_SHAPES[flag].map((shape, idx) =>
+          shape.tag === 'circle' ? (
+            <circle key={idx} cx={shape.cx} cy={shape.cy} r={shape.r} fill={shape.fill} />
+          ) : (
+            <path
+              key={idx}
+              d={shape.d}
+              fill={shape.fill ?? 'none'}
+              stroke={shape.stroke}
+              strokeWidth={shape.strokeWidth}
+            />
+          ),
+        )}
+      </svg>
+    </span>
+  )
+}
+
 export function LangSwitch() {
   const { locale, setLang, t } = useI18n()
   const menu = useRef<HTMLDetailsElement>(null)
@@ -82,7 +104,7 @@ export function LangSwitch() {
   }, [])
   return <details className="language-picker" ref={menu} onKeyDown={languageMenuKey}
     onBlur={event => { const to = event.relatedTarget as Node | null; if (to && !event.currentTarget.contains(to)) closeLanguageMenu(menu.current, false) }}>
-    <summary aria-label={`${t('nav.language')}: ${active.label}`}><span className="language-flag" aria-hidden="true">{active.flag}</span><span>{active.label}</span>
+    <summary aria-label={`${t('nav.language')}: ${active.label}`}><LanguageFlagIcon flag={active.flag} /><span>{active.label}</span>
       <svg className="language-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m3 6 5 5 5-5" /></svg></summary>
     <div className="language-options" role="group" aria-label={t('nav.language')}>{LANGS.map(option =>
       <button type="button" key={option.code} lang={htmlLang(option.code)} aria-label={`${option.label} · ${option.name}`}

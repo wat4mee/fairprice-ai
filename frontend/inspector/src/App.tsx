@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   fetchDemoNotices,
   loadInspectorBundle,
@@ -15,6 +15,7 @@ import { GlobalSearch } from "./components/GlobalSearch";
 import { HeaderBar } from "./components/HeaderBar";
 import { isNoticeUnread, MessagesTab } from "./components/MessagesTab";
 import { NavBar } from "./components/NavBar";
+import { NoticeToast, type ActiveNoticeToast } from "./components/NoticeToast";
 import { ProductCatalogView } from "./components/ProductCatalogView";
 import { AiQualityTab, CommissionsTab, OverviewTab, StoresTab } from "./components/SecondaryTabs";
 import { type NavTab } from "./i18n/translations";
@@ -85,15 +86,36 @@ export function App() {
   const [refreshingNotices, setRefreshingNotices] = useState(false);
   const [feedbackById, setFeedbackById] = useState<Record<string, string>>({});
   const [metricsState, setMetricsState] = useState<MetricsProbeResult>({ status: "idle" });
+  const [activeToast, setActiveToast] = useState<ActiveNoticeToast | null>(null);
+  const seenNoticeIdsRef = useRef<Set<string> | null>(null);
+  const inFlightPollRef = useRef(false);
+  const readNoticeIdsRef = useRef(readNoticeIds);
+  readNoticeIdsRef.current = readNoticeIds;
+  const toastTimerRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const fetchAll = useCallback(async () => {
     setPhase("loading");
     setErrorDetail("");
     try {
       const data = await loadInspectorBundle();
+      if (!mountedRef.current) return;
+      seenNoticeIdsRef.current = new Set(data.notices.map((n) => n.id));
       setBundle(data);
       setPhase("ready");
     } catch (err) {
+      if (!mountedRef.current) return;
       setErrorDetail(err instanceof Error ? err.message : String(err));
       setPhase("error");
     }
@@ -162,26 +184,136 @@ export function App() {
     pushAppRoute("messages", senderId, null);
   }, []);
 
+  const syncNoticesUpdate = useCallback((latest: InspectorBundle["notices"]) => {
+    setBundle((prev) =>
+      prev
+        ? {
+            ...prev,
+            notices: latest,
+            commissions: {
+              ...prev.commissions,
+              notices: latest.filter((n) => n.kind === "COMMISSION"),
+            },
+          }
+        : prev,
+    );
+  }, []);
+
   const handleRefreshNotices = useCallback(async () => {
     setRefreshingNotices(true);
     try {
       const latest = await fetchDemoNotices();
-      setBundle((prev) =>
-        prev
-          ? {
-              ...prev,
-              notices: latest,
-              commissions: {
-                ...prev.commissions,
-                notices: latest.filter((n) => n.kind === "COMMISSION"),
-              },
-            }
-          : prev,
-      );
+      if (!mountedRef.current) return;
+      const seen = seenNoticeIdsRef.current ?? new Set<string>();
+      for (const n of latest) seen.add(n.id);
+      seenNoticeIdsRef.current = seen;
+      syncNoticesUpdate(latest);
     } finally {
-      setRefreshingNotices(false);
+      if (mountedRef.current) setRefreshingNotices(false);
     }
+  }, [syncNoticesUpdate]);
+
+  const showNoticeToast = useCallback((toast: ActiveNoticeToast) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    setActiveToast(toast);
+    toastTimerRef.current = window.setTimeout(() => {
+      toastTimerRef.current = null;
+      if (mountedRef.current) setActiveToast(null);
+    }, 8000);
   }, []);
+
+  const dismissNoticeToast = useCallback(() => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setActiveToast(null);
+  }, []);
+
+  const handleOpenToast = useCallback(
+    (toast: ActiveNoticeToast) => {
+      dismissNoticeToast();
+      setActiveTab("messages");
+      setSelectedProductId(null);
+      setSelectedSenderId(toast.notice.store_id);
+      setHighlightedNoticeId(toast.notice.id);
+      pushAppRoute("messages", toast.notice.store_id, null);
+    },
+    [dismissNoticeToast],
+  );
+
+  const pollNotices = useCallback(async () => {
+    if (inFlightPollRef.current) return;
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+    inFlightPollRef.current = true;
+    try {
+      const latest = await fetchDemoNotices();
+      if (!mountedRef.current) return;
+      const seen = seenNoticeIdsRef.current;
+      if (!seen) {
+        seenNoticeIdsRef.current = new Set(latest.map((n) => n.id));
+        syncNoticesUpdate(latest);
+        return;
+      }
+      const unseen = latest.filter((n) => !seen.has(n.id));
+      for (const n of latest) seen.add(n.id);
+      syncNoticesUpdate(latest);
+
+      const notifyCandidates = unseen.filter(
+        (n) =>
+          !readNoticeIdsRef.current.has(n.id) &&
+          n.unread !== false &&
+          n.status !== "APPROVED" &&
+          n.status !== "REJECTED",
+      );
+      if (notifyCandidates.length > 0) {
+        const newest = notifyCandidates[0];
+        showNoticeToast({ notice: newest, extraCount: notifyCandidates.length - 1 });
+      }
+    } catch {
+      // Transient polling errors must not clear unread state or previous notices
+    } finally {
+      inFlightPollRef.current = false;
+    }
+  }, [showNoticeToast, syncNoticesUpdate]);
+
+  useEffect(() => {
+    if (phase !== "ready") return;
+    let intervalId: number | null = null;
+
+    const clearPollInterval = () => {
+      if (intervalId !== null) {
+        window.clearInterval(intervalId);
+        intervalId = null;
+      }
+    };
+
+    const startPollInterval = () => {
+      clearPollInterval();
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      intervalId = window.setInterval(() => {
+        void pollNotices();
+      }, 10_000);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        clearPollInterval();
+      } else {
+        void pollNotices();
+        startPollInterval();
+      }
+    };
+
+    startPollInterval();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      clearPollInterval();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [phase, pollNotices]);
 
   const cases: InspectorCase[] = useMemo(() => {
     if (!bundle) return [];
@@ -338,7 +470,13 @@ export function App() {
       <a className="fp-skip-link" href="#main-content">
         {t.skipToContent}
       </a>
-      <HeaderBar lang={lang} onLangChange={setLang} t={t} />
+      <HeaderBar
+        lang={lang}
+        onLangChange={setLang}
+        t={t}
+        unreadNoticesCount={unreadMessagesCount}
+        onOpenNotices={() => handleTabChange("messages")}
+      />
 
       <div className="fp-shell">
         <div className="fp-sheet">
@@ -478,6 +616,14 @@ export function App() {
           t={t}
         />
       )}
+      <NoticeToast
+        toast={activeToast}
+        meta={bundle?.meta ?? null}
+        lang={lang}
+        t={t}
+        onOpen={handleOpenToast}
+        onDismiss={dismissNoticeToast}
+      />
       </div>
     </div>
   );

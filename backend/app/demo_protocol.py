@@ -14,6 +14,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from ml.gen_explanations import entry_for
 from backend.app.demo import D, _offer_view, _product, _store_name
 from backend.app.inspector_auth import require_inspector_auth
+from backend.app.legal import legal_for
 
 router = APIRouter(prefix="/demo", tags=["demo"])
 
@@ -293,8 +294,11 @@ def render_demo_html(vid: str) -> str:
 
     rec = v.get("recommendation") or {}
     explanation = entry_for(v, "uz")
+    legal = legal_for(v["kind"])
     return _env.get_template("demo_protocol.html").render(
         violation=v,
+        legal=legal,
+        legal_proposal_only=all(item["status"] == "proposal" for item in legal),
         ai_text=explanation["text"] if explanation and explanation["source"] == "gemini" else None,
         demo_now=_fmt_ts_full(d["now"]),
         kind_uz=KIND_UZ.get(v["kind"], v["kind"]),

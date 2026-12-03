@@ -1,18 +1,53 @@
 // Вариант алфавита из пользовательского образца; язык API остаётся uz.
 export type BaseLang = 'uz' | 'ru' | 'en'
 export type UiLang = BaseLang | 'uz-new'
-export const LANGUAGE_OPTIONS: { code: UiLang; label: string; name: string; flag: string }[] = [
-  { code: 'uz-new', label: 'ÖZ', name: 'Özbekça — yangi alifbo', flag: '🇺🇿' },
-  { code: 'ru', label: 'RU', name: 'Русский', flag: '🇷🇺' },
-  { code: 'en', label: 'EN', name: 'English', flag: '🇬🇧' },
-  { code: 'uz', label: 'O’Z', name: 'O‘zbekcha', flag: '🇺🇿' },
+export type FlagCode = 'uz' | 'ru' | 'gb'
+export interface FlagShapeSpec {
+  tag: 'path' | 'circle'
+  fill?: string
+  stroke?: string
+  strokeWidth?: number
+  d?: string
+  cx?: number
+  cy?: number
+  r?: number
+}
+export const LANGUAGE_FLAG_SHAPES: Record<FlagCode, readonly FlagShapeSpec[]> = {
+  uz: [
+    { tag: 'path', d: 'M0 0 H24 V8 H0 Z', fill: '#0099b5' },
+    { tag: 'path', d: 'M0 8 H24 V9 H0 Z', fill: '#ce1126' },
+    { tag: 'path', d: 'M0 9 H24 V15 H0 Z', fill: '#ffffff' },
+    { tag: 'path', d: 'M0 15 H24 V16 H0 Z', fill: '#ce1126' },
+    { tag: 'path', d: 'M0 16 H24 V24 H0 Z', fill: '#1eb53a' },
+    { tag: 'path', d: 'M7.4 2.1 A2.1 2.1 0 1 0 7.4 6.1 A1.65 1.65 0 1 1 7.4 2.1 Z', fill: '#ffffff' },
+    { tag: 'circle', cx: 9.6, cy: 3.1, r: 0.55, fill: '#ffffff' },
+    { tag: 'circle', cx: 11.4, cy: 3.1, r: 0.55, fill: '#ffffff' },
+    { tag: 'circle', cx: 11.4, cy: 4.9, r: 0.55, fill: '#ffffff' },
+  ],
+  ru: [
+    { tag: 'path', d: 'M0 0 H24 V8 H0 Z', fill: '#ffffff' },
+    { tag: 'path', d: 'M0 8 H24 V16 H0 Z', fill: '#0039a6' },
+    { tag: 'path', d: 'M0 16 H24 V24 H0 Z', fill: '#d52b1e' },
+  ],
+  gb: [
+    { tag: 'path', d: 'M0 0 H24 V24 H0 Z', fill: '#012169' },
+    { tag: 'path', d: 'M0 0 L24 24 M24 0 L0 24', stroke: '#ffffff', strokeWidth: 4.2 },
+    { tag: 'path', d: 'M0 0 L24 24 M24 0 L0 24', stroke: '#c8102e', strokeWidth: 2 },
+    { tag: 'path', d: 'M12 0 V24 M0 12 H24', stroke: '#ffffff', strokeWidth: 6.8 },
+    { tag: 'path', d: 'M12 0 V24 M0 12 H24', stroke: '#c8102e', strokeWidth: 3.8 },
+  ],
+}
+export const LANGUAGE_OPTIONS: { code: UiLang; label: string; name: string; flag: FlagCode }[] = [
+  { code: 'uz-new', label: 'ÖZ', name: 'Özbekça — yangi alifbo', flag: 'uz' },
+  { code: 'ru', label: 'RU', name: 'Русский', flag: 'ru' },
+  { code: 'en', label: 'EN', name: 'English', flag: 'gb' },
 ]
 export const baseLang = (lang: UiLang): BaseLang => lang === 'uz-new' ? 'uz' : lang
 export const htmlLang = (lang: UiLang) => lang === 'uz-new' ? 'uz-Latn' : lang
 export const isUiLang = (lang: string | null | undefined): lang is UiLang =>
   lang === 'uz' || lang === 'uz-new' || lang === 'ru' || lang === 'en'
-// Сохраняем выбор алфавита: uz — обычная латиница, uz-new — новый вариант.
-export const normalizeLang = (lang: UiLang): UiLang => lang
+// Eski o'zbek alifbosi olib tashlangan: saqlangan yoki standart 'uz' har doim yangi alifboga (ÖZ) o'tadi.
+export const normalizeLang = (lang: UiLang): UiLang => lang === 'uz' ? 'uz-new' : lang
 
 // URL, адреса почты и фрагменты кода не являются узбекским текстом.
 const protectedText = /(https?:\/\/[^\s]+|www\.[^\s]+|[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?<![oOgG])`[^`]*`)/gi

@@ -1,7 +1,7 @@
 {#- PDF-протокол нарушения демо-платформы FairPrice AI. Данные: backend/app/demo_protocol.py -> render_demo_html(). Текст для пользователя — узбекский (латиница). -#}
 {%- macro som(n) -%}{% if n is not none %}<span class="nw">{{ "{:,}".format(n|int)|replace(",", " ") }} soʻm</span>{% else %}—{% endif %}{%- endmacro -%}
 {%- set SEV = {
-  "FACT": ("FACT", "fact", "Qoidabuzarlik raqamlar bilan qayd etilgan"),
+  "FACT": ("FACT", "fact", "Raqamlar bilan qayd etilgan holat — huquqiy baho inspektorniki"),
   "SIGNAL": ("SIGNAL", "signal", "Shubhali holat — inspektor tekshiruvi zarur")
 } -%}
 {%- set sv = SEV.get(violation.severity, SEV["SIGNAL"]) -%}
@@ -53,6 +53,10 @@
   .line { border-bottom: 0.5pt solid #101828; height: 18px; }
   .box { display: inline-block; width: 10px; height: 10px; border: 0.8pt solid #101828; vertical-align: -1px; margin-right: 4px; }
   .keep { page-break-inside: avoid; }
+  .legal-entry { padding: 8px 10px; margin: 7px 0; border: 0.5pt solid #D0D5DD; border-radius: 4px; }
+  .legal-entry p { margin: 4px 0; }
+  .legal-entry blockquote { margin: 6px 0; padding-left: 9px; border-left: 2pt solid #D0D5DD; font-size: 8.5pt; }
+  .legal-source { font-size: 7.5pt; overflow-wrap: anywhere; color: #2059B5; }
   .disclaimer { margin-top: 14px; padding: 7px 9px; border-left: 2.5pt solid #B42318; background: #FEF3F2; font-size: 8pt; color: #7A271A; }
   .watermark { position: fixed; top: 38%; left: 0; right: 0; text-align: center; font-size: 64pt; font-weight: 700; color: rgba(11, 37, 69, 0.06); transform: rotate(-30deg); }
 </style>
@@ -71,7 +75,7 @@
 <table class="verdict {{ sv[1] }}"><tr>
   <td style="width:32%">
     <span class="badge">{{ sv[0] }}</span>
-    <div class="small muted" style="margin-top:5px">{{ sv[2] }}</div>
+    <div class="small muted" style="margin-top:5px">{% if legal_proposal_only %}Taklif etilgan qoida boʻyicha qayd. Amaldagi qonun buzilishi haqidagi xulosa emas.{% else %}{{ sv[2] }}{% endif %}</div>
   </td>
   <td>
     <div class="kind-pill">{{ kind_uz }}</div>
@@ -154,8 +158,30 @@
 <p class="muted">{{ chart_note }}</p>
 {% endif %}
 
+<section class="keep" aria-labelledby="legal-title">
+<h2 id="legal-title">5. Huquqiy asos</h2>
+<p class="small muted">Yuridik maslahat emas, namoyish. FAKT — hisoblangan kuzatuv; huquqiy bahoni inspektor beradi.</p>
+{% if violation.severity == "SIGNAL" %}
+<p><b>Bu signal, qonun buzilishi isbotlanmagan; qaror inspektorniki.</b></p>
+{% endif %}
+{% for basis in legal %}
+<div class="legal-entry keep">
+  <p><b>{% if basis.status == "proposal" %}TAKLIF{% elif basis.status == "signal_basis" %}SIGNAL uchun huquqiy yoʻnalish{% else %}FAKTni tekshirish uchun huquqiy asos{% endif %}</b></p>
+  <p><b>{{ basis.act }}</b>{% if basis.act_no %} · {{ basis.act_no }}{% endif %}{% if basis.date %} · {{ basis.date }}{% endif %}</p>
+  {% if basis.article %}<p><b>{{ basis.article }}</b></p>{% endif %}
+  {% if basis.status == "proposal" %}<p><b>Taklif etilgan qoida, amaldagi norma emas.</b></p>
+  {% elif basis.status == "signal_basis" %}<p class="small">Bu signal, qonun buzilishi isbotlanmagan; qaror inspektorniki.</p>{% endif %}
+  <p>{{ basis.definition_uz }}</p>
+  {% if basis.quote_uz %}<blockquote lang="uz">{{ basis.quote_uz }}</blockquote>{% endif %}
+  {% if basis.source_location %}<p class="small muted">Hujjatdagi joy: {{ basis.source_location }}</p>{% endif %}
+  {% if basis.source_version %}<p class="small muted">Tekshirilgan tahrir: {{ basis.source_version }}</p>{% endif %}
+  <p class="legal-source">{% if basis.status == "proposal" %}Umumiy maʼlumot uchun, taklifning huquqiy asosi emas: {% else %}Manba: {% endif %}<a href="{{ basis.lex_url }}">{{ basis.lex_url }}</a></p>
+</div>
+{% endfor %}
+</section>
+
 <div class="keep">
-<h2>5. Inspektor imzosi va qarori</h2>
+<h2>6. Inspektor imzosi va qarori</h2>
 <p style="margin:2px 0 6px"><span class="box"></span>Tasdiqlandi &nbsp;&nbsp; <span class="box"></span>Rad etildi &nbsp;&nbsp; <span class="box"></span>Qoʻshimcha tekshiruv</p>
 <table class="sign">
   <tr><td style="width:16%" class="muted">Izoh</td><td colspan="3"><div class="line"></div></td></tr>
