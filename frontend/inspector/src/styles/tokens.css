@@ -73,3 +73,11 @@ h1, h2 { font-family: var(--fp-font-serif); letter-spacing: -0.03em; }
 @keyframes fp-seller-shimmer { from { background-position: 100% 0 } to { background-position: -100% 0 } }
 @media (max-width: 600px) { .fp-seller-chat { padding: 18px }.fp-seller-message { width: 96%; padding: 12px }.fp-seller-chat-heading h2 { font-size: 22px }.fp-seller-chat-heading { align-items: flex-start } }
 @media (prefers-reduced-motion: reduce) { .fp-seller-chat, .fp-seller-chat *, .fp-seller-button { animation: none !important; transition: none !important; scroll-behavior: auto !important } }
+
+/* Черновик AI не отправляется автоматически; редактор и отправка остаются раздельными. */
+.fp-seller-editor-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap }
+.fp-seller-draft-button { background: var(--fp-canvas); gap: 8px }.fp-seller-draft-button svg { flex: none }
+.fp-seller-draft-status { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; border: 1px solid var(--fp-rule); border-radius: 8px; padding: 12px 14px; background: var(--fp-canvas); color: var(--fp-green); font-size: 12px; line-height: 1.6 }
+.fp-seller-draft-status:empty { display: none }.fp-seller-draft-status > span { font-size: 11px; color: var(--fp-muted) }
+.fp-seller-form .fp-seller-undo { align-self: flex-start; font-size: 12px }.fp-seller-form textarea[aria-invalid=true] { border-color: var(--fp-crimson) }
+@media (max-width: 600px) { .fp-seller-editor-heading { align-items: flex-start; flex-direction: column }.fp-seller-draft-button { width: 100% } }

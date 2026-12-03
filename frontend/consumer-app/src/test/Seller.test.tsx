@@ -7,11 +7,12 @@ import SellerCommission from '../components/SellerCommission'
 import { LangProvider } from '../i18n'
 import { sellerApi } from '../seller-api'
 import { SellerApiError } from '../../../shared/seller'
-import { commitFixture, messageFixture, storeFixture, uploadFixture } from '../../../shared/seller.test-fixtures'
+import { commitFixture, messageFixture, offersFixture, storeFixture, uploadFixture } from '../../../shared/seller.test-fixtures'
 
 beforeEach(() => {
   localStorage.setItem('lang', 'en')
   vi.spyOn(sellerApi, 'stores').mockResolvedValue([])
+  vi.spyOn(sellerApi, 'offers').mockResolvedValue(offersFixture)
   vi.spyOn(sellerApi, 'chat').mockResolvedValue({ store_id: 's16', messages: [] })
   vi.spyOn(sellerApi, 'upload').mockResolvedValue(uploadFixture)
   vi.spyOn(sellerApi, 'commit').mockResolvedValue(commitFixture)

@@ -1,8 +1,10 @@
 import { sellerEn } from './seller'
+import { storeDashEn } from './storeDashboard'
 import type { Key } from './uz'
 
 export const en: Record<Key, string> = {
   ...sellerEn,
+  ...storeDashEn,
   "home.eyebrow": "Evidence for every purchase",
   "home.evidence": "Prices backed by evidence",
   "home.preview": "Same product. Different prices.",
