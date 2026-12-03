@@ -66,6 +66,45 @@ Har javobda `"note": "DEMO MA'LUMOT — sintetik"` bor, UI'da doim ko'rsatilsin.
 Виды нарушений: `FAKE_DISCOUNT` (FACT, слой A, тот же `ml.analyze`), `NO_NOTICE_INCREASE`, `NOTICE_TOO_LATE`, `NO_NOTICE_COMMISSION` (FACT по предложенному правилу), `SYNC_INCREASE`, `PRICE_GOUGING`, `PRICE_ANOMALY` (SIGNAL). Также SIGNAL: `INSTALLMENT_MARKUP` (слой E) и `FAKE_SCARCITY` (слой F).
 Рекомендация (`recommendation.action`: `approve` / `review` / `reject`) формируется правилами в `ml/notices.py`; это подсказка инспектору, не решение.
 
+### Правовые основания нарушений (добавочное поле `legal`)
+
+`GET /demo/violations` и `GET /demo/cartels` сохраняют существующие поля и добавляют
+`legal: LegalBasis[]` каждому нарушению. Отдельного JSON `/demo/violations/{id}` нет;
+PDF по существующему маршруту использует тот же реестр `backend/data/legal/legal_basis.json`.
+
+```ts
+type LegalBasis = {
+  act: string; act_no: string | null; date: string | null;
+  lex_url: string; // только https://lex.uz/; для предложения — справочный документ, не основание
+  article: string | null;
+  quote_uz: string | null; // дословный оригинал; не транслитерировать и не переводить как цитату
+  definition_uz: string;
+  status: 'fact_basis' | 'signal_basis' | 'proposal';
+  act_i18n?: { uz: string; ru: string; en: string };
+  definition_i18n?: { uz: string; ru: string; en: string };
+  source_location?: string; // точное место в документе, включая часть/пункт
+  source_version?: string; // дата проверенной редакции или дата проверки
+};
+```
+
+- Все девять известных типов имеют непустой `legal`. `fact_basis` означает наличие
+  проверяемой нормы для сопоставления фактов, а не установленную виновность.
+- `signal_basis` — только основание для проверки: сигнал не доказывает нарушение,
+  решение принимает инспектор. Порог детектора не считается законным пределом цены.
+- `NO_NOTICE_INCREASE`, `NOTICE_TOO_LATE`, `NO_NOTICE_COMMISSION` — только `proposal`:
+  `article`, `quote_uz`, `act_no`, `date` равны `null`; ссылка справочная. 48 часов и
+  уведомление о комиссии — предложения проекта, не действующая норма.
+- Если подходящая норма не подтверждена, возвращается `proposal` с объяснением,
+  без выдуманного номера статьи и без приписывания проектного текста закону.
+- Для `FAKE_DISCOUNT` проверен пункт 187²² (1-е приложение к ПКМ №75 от
+  13.02.2003): 30-дневный минимум с исключением сельскохозяйственной продукции.
+  Исключение явно указано в цитате и определении; применимость проверяет инспектор.
+- Источник 221-I от 26.04.1996 используется в заданной редакции 23.01.2025.
+  Статические ссылки/цитаты проверены вручную; сеть и LLM при запросе не используются.
+- UI и PDF показывают «Yuridik maslahat emas, namoyish». Поле `severity` и логика
+  детекторов не меняются; правовая квалификация и применимость исключений требуют
+  проверки инспектором. Клиенты, ещё не получившие `legal`, продолжают работать.
+
 ### Сопоставление уведомлений и сигналы (только синтетическое демо)
 
 - Уведомление относится к одному повышению одного магазина/товара (или маркетплейса).
