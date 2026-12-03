@@ -371,8 +371,11 @@ def metrics() -> dict[str, Any]:
     from ml.insights import snapshot
 
     matching = (snapshot().get("matching") or {}).get("metrics") or []
+    from ml.evaluate import load
+
     return {"source": "demo", "synthetic": True, **_detection_metrics(D()),
-            "matching": [m for m in matching if m.get("status") == "measured"]}
+            "matching": [m for m in matching if m.get("status") == "measured"],
+            "evaluation": load()}          # устойчивость на других базах, чувствительность порогов, доля проверенных текстов
 
 
 @router.get("/public-summary")

@@ -215,3 +215,16 @@ def test_metrics_endpoint_scores_detection_against_ground_truth():
     assert all(x["method"] and 0 <= x["f1"] <= 1 for x in m["matching"])
     assert TestClient(app_main.app).get("/demo/metrics").status_code in (401, 403)
     assert client.get("/metrics").status_code == 404
+
+
+def test_metrics_include_robustness_and_sensitivity():
+    """Оценка устойчивости: другие случайные базы и сдвиг порогов (ml/evaluate.py); пороги стоят на плато."""
+    ev = client.get("/demo/metrics").json()["evaluation"]
+    assert ev and ev["synthetic"] is True
+    micro = ev["robustness"]["micro"]
+    assert len(ev["robustness"]["seeds"]) == 10 and micro["precision"] >= 0.99 and micro["recall"] >= 0.99
+    sens = {s["threshold"]: s for s in ev["sensitivity"]}
+    cur = next(p for p in sens["OUTLIER_MIN_DEV_PCT"]["points"] if p["current"])
+    far = next(p for p in sens["OUTLIER_MIN_DEV_PCT"]["points"] if p["value"] == 30)
+    assert cur["precision"] == cur["recall"] == 1.0 and far["recall"] < 0.9      # порог сдвинут далеко: качество падает
+    assert ev["grounding"]["total"] == ev["grounding"]["gemini"] + ev["grounding"]["template"] > 0
