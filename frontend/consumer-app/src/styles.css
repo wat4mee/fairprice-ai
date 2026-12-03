@@ -347,3 +347,91 @@ nav a[aria-current] { text-decoration: none }
 nav a.nav-cta { min-height: 40px; padding: 8px 16px; border-radius: 10px; color: var(--ink); font-weight: 650; padding-block: 8px }
 nav a.nav-cta::after { display: none }
 nav a.nav-cta:hover { color: white }
+
+/* Портал магазина: те же цвета, поля и ритм, что у витрины. */
+nav a.nav-seller { color: var(--link); white-space: nowrap }
+.seller-page { padding-block: 30px 12px; min-width: 0 }
+.seller-hero { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 36px; padding: clamp(24px,4vw,44px); border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(115deg,#fff 18%,#edf5ff) }
+.seller-hero h1 { font-size: clamp(2rem,4vw,3.25rem); line-height: 1.1; letter-spacing: -.045em; max-width: 19ch; margin: 12px 0 16px }
+.seller-hero p:not(.seller-kicker) { color: var(--mut); max-width: 59ch; margin: 0 0 22px }
+.seller-kicker { color: var(--link); font-size: .76rem; letter-spacing: .075em; font-weight: 650; margin: 0 0 12px; overflow-wrap: anywhere }
+.seller-hero-art { position: relative; flex: none; margin-inline: 20px; display: grid; place-items: center; width: 150px; height: 150px; border: 1px solid #cee0fb; border-radius: 50%; box-shadow: 0 0 0 20px #e3eeff55,0 0 0 40px #e3eeff33 }
+.seller-hero-art > span { display: grid; place-items: center; width: 108px; height: 108px; border-radius: 24px; color: var(--link); background: white; border: 1px solid var(--line); box-shadow: 0 12px 30px #22519912; transform: rotate(-5deg); animation: seller-float 7s ease-in-out infinite }
+.seller-hero-art > i { position: absolute; display: grid; place-items: center; bottom: 4px; right: 8px; width: 40px; height: 40px; background: var(--link); color: white; border: 4px solid #edf5ff; border-radius: 50% }
+.seller-steps { list-style: none; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; padding: 0; margin: 26px 0 }
+.seller-steps li { display: flex; align-items: center; gap: 11px; color: var(--mut); font-size: .85rem; position: relative }
+.seller-steps li > span { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: var(--tint); font-size: .85rem }
+.seller-steps .is-reached { color: var(--link) }.seller-steps .is-reached > span { border-color: #afcbf3; background: #e8f1ff }
+.seller-steps [aria-current] > span { background: var(--link); border-color: var(--link); color: white; box-shadow: 0 0 0 4px #eaf2ff }
+.seller-panel { min-width: 0; border: 1px solid var(--line); border-radius: var(--r); padding: clamp(20px,3vw,32px); background: white; box-shadow: var(--shadow); animation: seller-enter 220ms ease-out both }
+.seller-panel h2, .seller-existing h2, .seller-management h2 { font-size: clamp(1.3rem,2vw,1.6rem); margin: 0 0 12px; letter-spacing: -.025em }
+.seller-panel h3 { font-size: 1.15rem; margin: 0 0 12px; letter-spacing: -.02em }
+.seller-upload { display: grid; grid-template-columns: 1fr 1.2fr; gap: clamp(28px,5vw,64px) }
+.seller-upload-intro > p, .seller-muted { color: var(--mut); font-size: .92rem; margin: 0 0 20px }
+.seller-upload-intro > small { display: block; color: var(--mut); font-size: .8rem; line-height: 1.65; margin-top: 20px; max-width: 42ch }
+.seller-icon { display: inline-grid; place-items: center; width: 48px; height: 48px; flex: none; color: var(--link); background: var(--tint); border: 1px solid var(--line); border-radius: 13px; margin-bottom: 20px }
+.seller-form { display: flex; flex-direction: column; align-items: stretch; gap: 10px; min-width: 0 }
+.seller-form label, .seller-store-select label { font-size: .86rem; font-weight: 600; color: var(--ink) }
+.seller-form label:not(:first-child) { margin-top: 12px }
+.seller-form input, .seller-form textarea, .seller-store-select select { min-width: 0; width: 100%; padding: 12px 14px; font: inherit; font-size: 1rem; line-height: 1.5; color: var(--ink); background: white; border: 1px solid #a4bfdF; border-radius: 10px; min-height: 48px }
+.seller-form textarea { resize: vertical; max-height: 360px }
+.seller-form input[aria-invalid=true], .seller-form textarea[aria-invalid=true] { border-color: var(--bad) }
+.seller-form :disabled { opacity: .65; cursor: not-allowed }
+.seller-form small, .seller-store-select small { display: block; color: var(--mut); font-size: .78rem; line-height: 1.55 }
+.seller-form small > span { float: right; font-variant-numeric: tabular-nums }
+.seller-form > .btn { margin-top: 10px; align-self: flex-start; max-width: 100%; text-align: left }
+.seller-file-box { background: var(--tint); border: 1px dashed #a4bfe6; border-radius: 12px; padding: 16px }
+.seller-file-box input { border: 0; padding: 0; background: transparent; max-width: 100%; font-size: .85rem; min-height: 44px }
+.seller-file-box input::file-selector-button { min-height: 44px; border: 1px solid #b5cdf1; border-radius: 8px; padding: 8px 12px; margin-right: 12px; background: white; color: var(--link); cursor: pointer; font: inherit; font-weight: 600 }
+.seller-file-target { position: relative; min-height: 48px; margin-bottom: 10px; border: 1px solid #b5cdf1; border-radius: 8px; background: white; color: var(--link) }
+.seller-file-target > span { display: flex; align-items: center; gap: 10px; padding: 12px; font-size: .86rem; font-weight: 600; overflow-wrap: anywhere }.seller-file-target svg { flex: none }
+.seller-file-target input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer }.seller-file-target:focus-within { outline: 3px solid var(--hover); outline-offset: 3px }
+.seller-alert { border-left: 3px solid var(--accent); border-radius: 6px; padding: 12px 16px; background: var(--tint); font-size: .86rem; line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; margin: 8px 0 }
+.seller-alert p { margin: 0 0 8px }.seller-alert .btn { font-size: .8rem; min-height: 44px; padding-block: 6px }
+.seller-loading { display: grid; gap: 8px }.seller-loading .skeleton { height: 14px; width: 100% }.seller-loading .skeleton:last-child { width: 70% }
+.seller-section-top, .seller-actions, .seller-pagination { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap }
+.seller-section-top { margin-bottom: 24px }.seller-section-top h2 { margin-bottom: 0 }.seller-section-top .seller-kicker { margin-bottom: 8px }
+.seller-actions { justify-content: flex-start; margin-top: 14px; gap: 12px }.seller-actions [role=status] { color: var(--mut); font-size: .8rem }
+.seller-stats { margin: 0 0 24px; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); border: 1px solid var(--line); border-radius: 12px; background: var(--tint) }
+.seller-stats > div { padding: 18px 20px }.seller-stats > div + div { border-left: 1px solid var(--line) }
+.seller-stats dt { font-size: .78rem; color: var(--mut) }.seller-stats dd { margin: 4px 0 0; color: var(--ink); font: 600 1.7rem var(--display); font-variant-numeric: tabular-nums }
+.seller-analysis { padding: 20px; background: linear-gradient(115deg,var(--tint),white); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 24px }
+.seller-analysis > p { line-height: 1.7; font-size: .94rem; white-space: pre-wrap; overflow-wrap: anywhere; margin-block: 14px 10px }.seller-analysis small { color: var(--mut); font-size: .78rem }
+.seller-warnings { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 16px; font-size: .85rem }.seller-warnings ul { padding-left: 20px; margin-bottom: 0 }.seller-warnings li + li { margin-top: 6px }
+.seller-table-hint { color: var(--mut); font-size: .78rem; margin-bottom: 10px }.seller-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px }
+.seller-table { width: 100%; border-collapse: collapse; text-align: left; min-width: 790px; font-size: .85rem }
+.seller-table th, .seller-table td { padding: 15px 14px; border-bottom: 1px solid var(--line); vertical-align: top; font-variant-numeric: tabular-nums }
+.seller-table thead { background: var(--tint); color: var(--mut); font-size: .74rem }.seller-table tbody th { font-weight: 400; min-width: 180px; max-width: 260px; overflow-wrap: anywhere }
+.seller-table tbody tr:last-child > * { border-bottom: 0 }.seller-table small { display: block; margin-top: 6px; font-size: .75rem; color: var(--mut); font-weight: 400 }
+.seller-table .badge { display: inline-flex; margin-top: 6px; white-space: nowrap; font-size: .75rem }.seller-table .seller-row-error { border-left: 2px solid var(--bad); padding-left: 8px; color: var(--ink) }
+.seller-pagination { margin-block: 16px; font-size: .8rem; color: var(--mut) }.seller-pagination > div { display: flex; gap: 8px }.seller-pagination .btn { font-size: .8rem }
+.seller-commit { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-top: 26px; margin-top: 24px; border-top: 1px solid var(--line) }
+.seller-commit p { max-width: 66ch; color: var(--mut); font-size: .85rem; margin: 8px 0 0 }.seller-commit .btn { flex: none }.seller-commit h3 { margin: 0 }
+.seller-success { display: flex; gap: 22px; align-items: flex-start; background: linear-gradient(115deg,white,var(--tint)) }.seller-success .seller-icon { background: white }.seller-success p { color: var(--mut) }
+.seller-existing { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; padding: 28px 0; margin-top: 16px; border-bottom: 1px solid var(--line) }
+.seller-existing h2 { font-size: 1.15rem }.seller-existing p { font-size: .8rem; color: var(--mut); max-width: 55ch; line-height: 1.7; margin-bottom: 0 }
+.seller-store-select { display: flex; flex-direction: column; gap: 9px; min-width: 0 }.seller-store-select select { cursor: pointer }
+.seller-management { padding-top: 32px }.seller-manage-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 24px; align-items: start }
+.seller-pending { margin-top: 24px; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--tint) }.seller-pending p { font-size: .9rem; line-height: 1.7 }.seller-pending small { color: var(--mut); font-size: .8rem }
+.seller-panel-heading { display: flex; align-items: center; gap: 14px; margin-bottom: 16px }.seller-panel-heading h3 { margin-bottom: 5px }.seller-panel-heading p { margin: 0; font-size: .78rem; color: var(--mut) }.seller-panel-heading .seller-icon { margin: 0 }
+.seller-chat-log { min-height: 160px; max-height: 370px; overflow: auto; overscroll-behavior: contain; padding: 8px 4px 16px; margin-bottom: 14px; scrollbar-gutter: stable; border-bottom: 1px solid var(--line) }
+.seller-chat-empty { padding: 30px 12px; color: var(--mut); text-align: center; font-size: .87rem }
+.seller-message { width: 94%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px 12px 12px 3px; margin: 10px 0; animation: seller-enter 180ms ease-out both }
+.seller-message-own { margin-left: auto; background: var(--tint); border-radius: 12px 12px 3px 12px }.seller-message p { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .88rem; line-height: 1.6 }
+.seller-message-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; justify-content: space-between; color: var(--mut); font-size: .68rem }.seller-message-meta strong { color: var(--link); font-size: .73rem }
+.seller-chat-loading { color: var(--mut); font-size: .85rem }.seller-chat-loading .skeleton { height: 56px; margin-top: 12px; width: 80% }
+@keyframes seller-enter { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+@keyframes seller-float { 0%,100% { transform: translateY(0) rotate(-5deg) } 50% { transform: translateY(-5px) rotate(-2deg) } }
+@media (max-width: 1050px) and (min-width: 701px) { .bar { flex-wrap: wrap }.bar nav { gap: 16px; margin-left: auto }.bar .lang { margin-left: auto } }
+@media (max-width: 700px) {
+  .seller-page { padding-top: 18px }.seller-hero { padding: 24px; gap: 0 }.seller-hero-art { display: none }.seller-hero h1 { max-width: 20ch; font-size: 2.15rem }.seller-hero p:not(.seller-kicker) { font-size: .9rem }.seller-hero .badge { font-size: .7rem }
+  .seller-steps { grid-template-columns: 1fr 1fr; gap: 16px 12px; margin-block: 22px }.seller-steps li { font-size: .74rem; gap: 9px }.seller-steps li > span { width: 30px; height: 30px }
+  .seller-upload, .seller-existing, .seller-manage-grid { grid-template-columns: minmax(0,1fr); gap: 26px }.seller-panel { padding: 20px }.seller-upload-intro > small { max-width: none }.seller-upload-intro .seller-icon { display: none }
+  .seller-stats { grid-template-columns: 1fr 1fr }.seller-stats > div { padding: 14px }.seller-stats > div:nth-child(3) { border-left: 0 }.seller-stats > div:nth-child(n+3) { border-top: 1px solid var(--line) }.seller-stats dd { font-size: 1.4rem }
+  .seller-analysis { padding: 15px }.seller-commit { flex-direction: column; align-items: stretch; gap: 18px }.seller-commit .btn { justify-content: center }.seller-success { gap: 14px }.seller-success .seller-icon { display: none }
+  .seller-file-box { padding: 12px }.seller-form > .btn { align-self: stretch; justify-content: center }.seller-section-top .btn { font-size: .8rem }.seller-management { padding-top: 26px }.seller-message { width: 96% }
+  .bar nav .nav-seller { min-height: 44px }.seller-actions { align-items: stretch }.seller-actions .btn { font-size: .85rem }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seller-page *, .seller-page *::before, .seller-page *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important }
+}
