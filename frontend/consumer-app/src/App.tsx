@@ -42,7 +42,8 @@ export default function App() {
       <div className="demo-banner"><i className="dot" aria-hidden />{t('demo.banner')}</div>
       <header className="top">
         <div className="wrap bar">
-          <Link to="/" className="logo" aria-current={pathname === '/' ? 'page' : undefined}>FairPrice</Link>
+          <Link to="/" className="logo" aria-current={pathname === '/' ? 'page' : undefined}
+            onClick={event => { if (pathname === '/') { event.preventDefault(); window.location.reload() } }}>FairPrice</Link>
           <nav aria-label={t('nav.main')}>
             <Link to="/insights" aria-current={pathname === '/insights' ? 'page' : undefined}>{t('ins.title')}</Link>
             <Link to="/compare" aria-current={pathname === '/compare' ? 'page' : undefined}>{t('nav.compare')}</Link>
