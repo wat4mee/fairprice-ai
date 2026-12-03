@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getFamily, getHistory, getOffers } from '../api'
 import { useI18n } from '../i18n'
+import { setCompare, useCompareList } from '../compareList'
 import { State, Thumb, VerdictBadge, useAsync, moveTab } from '../components/ui'
 import DriversPanel from '../components/DriversPanel'
 import { useSearchParams } from 'react-router-dom'
@@ -57,6 +58,7 @@ function SelectedOffer({ pid, store, onSelection }: Selection & { pid: string; s
 
 export default function ProductPage({ onSelection }: Selection) {
   const { t, tr, money, unit } = useI18n()
+  const stored = useCompareList()
   const { id = '' } = useParams()
   const [query] = useSearchParams()
   const fam = useAsync(() => getFamily(id), [id])
@@ -117,7 +119,7 @@ export default function ProductPage({ onSelection }: Selection) {
           <span><b>{best.store.name}</b> · {tr(best.store.city)}</span>
         </section>
       )}
-      {pid && <Link to={`/compare?ids=${pid}`} className="link">{t('product.compare')} →</Link>}
+      {pid && <Link to={`/compare?ids=${[...stored.filter(x => x !== pid), pid].slice(-3).join(',')}`} className="link" onClick={() => setCompare([...stored.filter(x => x !== pid), pid])}>{t('product.compare')} →</Link>}
 
       {list.length > 0 && <h2>{t('product.stores', { n: list.length })}</h2>}
       <ul className="offers">

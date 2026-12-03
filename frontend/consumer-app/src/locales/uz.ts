@@ -169,7 +169,58 @@ export const uz = {
   'chart.date': 'Sana: {d}',
 
   'compare.title': 'Taqqoslash',
-  'compare.hint': '2–3 ta tovarni tanlang.',
+
+  'compare.add': "Taqqoslashga qo‘shish",
+
+  'compare.added': "Taqqoslashda",
+
+  'compare.count': "{n} ta tovar taqqoslashda",
+
+  'compare.hint': "Tovar qidiring va 2–3 tasini tanlang.",
+
+  'compare.search': "Tovar nomi yoki toifa",
+
+  'compare.all': "Hammasi",
+
+  'compare.selected': "Tanlangan: {n} / 3",
+
+  'compare.clear': "Tozalash",
+
+  'compare.examples': "Tayyor misollar",
+
+  'compare.ex.milk': "Sut qadoqlari",
+
+  'compare.ex.phone': "Telefonlar",
+
+  'compare.ex.bread': "Non va baton",
+
+  'compare.none': "Hech narsa topilmadi.",
+
+  'compare.pack': "Qadoq",
+
+  'compare.row.price': "Eng arzon narx",
+
+  'compare.row.unit': "Birlik narxi",
+
+  'compare.row.store': "Eng arzon do‘kon",
+
+  'compare.row.stores': "Do‘konlar soni",
+
+  'compare.row.spread': "Do‘konlar orasidagi farq",
+
+  'compare.row.quality': "Sifat bahosi",
+
+  'compare.row.promo': "Chegirma tekshiruvi",
+
+  'compare.best': "Eng yaxshi",
+
+  'compare.promo': "{real} haqiqiy · {fake} soxta",
+
+  'compare.notSameCat': "Tovarlar turli toifada: narxni to‘g‘ridan-to‘g‘ri taqqoslab bo‘lmaydi.",
+
+  'compare.notUnits': "Birliklar har xil: birlik narxi bo‘yicha g‘olib aniqlanmadi.",
+
+  'compare.pickMore': "Taqqoslash uchun yana bitta tovar tanlang.",
   'compare.stores': "{store} · {n} do'kon",
 
   'state.loading': 'Yuklanmoqda…',

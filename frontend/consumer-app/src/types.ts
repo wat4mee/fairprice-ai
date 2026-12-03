@@ -73,3 +73,13 @@ export interface UnitStats {
   examples: Record<'kg' | 'L' | 'dona' | 'pack', I18n[]>
   ai: { classified: number; rejected: number; missing: number }
 }
+
+export interface CompareItem {
+  product_id: string; family: { id: string; name: I18n; image: string; category: { code: string; name: I18n }; quality_score: number }
+  pack: I18n; unit: string; offers_count: number; min_price: number; median_price: number; max_price: number; spread_pct: number
+  cheapest_store: Store; unit_price: UnitPrice | null; verdicts: { real: number; fake: number; suspicious: number }; flags: number
+}
+export interface CompareResp {
+  note: string; items: CompareItem[]; same_category: boolean; comparable_units: boolean
+  winners: { price: string | null; unit_price: string | null; quality: string | null; spread: string | null }
+}
