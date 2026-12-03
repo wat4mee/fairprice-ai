@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { getFamily, getHistory, getOffers } from '../api'
 import { useI18n } from '../i18n'
 import { setCompare, useCompareList } from '../compareList'
+import { BASKET_MAX, QTY_MAX, addToBasket, useBasket } from '../basketList'
 import { State, Thumb, VerdictBadge, useAsync, moveTab } from '../components/ui'
 import DriversPanel from '../components/DriversPanel'
 import { useSearchParams } from 'react-router-dom'
@@ -59,6 +60,7 @@ function SelectedOffer({ pid, store, onSelection }: Selection & { pid: string; s
 export default function ProductPage({ onSelection }: Selection) {
   const { t, tr, money, unit } = useI18n()
   const stored = useCompareList()
+  const basket = useBasket()
   const { id = '' } = useParams()
   const [query] = useSearchParams()
   const fam = useAsync(() => getFamily(id), [id])
@@ -82,6 +84,9 @@ export default function ProductPage({ onSelection }: Selection) {
   const pack = offers.data ? tr(offers.data.product.pack) : ''
   const selected = list.find(o => o.offer_id === selOffer) ?? list.find(o => o.store.id === query.get('store')) ?? best
   const series = hist.data?.series.find(s => s.offer_id === selected?.offer_id)
+  const inBasket = basket.find(l => l.product_id === pid)?.qty ?? 0
+  const basketBlock = !inBasket && basket.length >= BASKET_MAX ? t('basket.full', { max: BASKET_MAX })
+    : inBasket >= QTY_MAX ? t('basket.maxQty', { max: QTY_MAX }) : ''
 
   return (
     <>
@@ -119,6 +124,11 @@ export default function ProductPage({ onSelection }: Selection) {
           <span><b>{best.store.name}</b> · {tr(best.store.city)}</span>
         </section>
       )}
+      {best && <div className="bsk-add">
+        <button type="button" className="btn pri" disabled={!!basketBlock} onClick={() => addToBasket(pid)}>{t('basket.add')}</button>
+        <span role="status">{inBasket > 0 && t('basket.inQty', { n: inBasket })} {basketBlock}</span>
+        {inBasket > 0 && <Link className="link" to="/basket">{t('basket.open')} →</Link>}
+      </div>}
       {pid && <Link to={`/compare?ids=${[...stored.filter(x => x !== pid), pid].slice(-3).join(',')}`} className="link" onClick={() => setCompare([...stored.filter(x => x !== pid), pid])}>{t('product.compare')} →</Link>}
 
       {list.length > 0 && <h2>{t('product.stores', { n: list.length })}</h2>}
