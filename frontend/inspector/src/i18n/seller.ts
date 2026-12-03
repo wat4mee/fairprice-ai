@@ -12,6 +12,16 @@ const uz = {
   demo: 'Sintetik demo · suhbat ochiq.',
   table: 'Do‘konlar va portal orqali qo‘shilgan takliflar',
   tableHint: 'Barcha ustunlar uchun jadvalni yon tomonga suring.',
+  draftAction: "AI javob loyihasi",
+  draftLoading: "AI loyiha tayyorlamoqda…",
+  draftNotice: "AI loyihasi, yuborishdan oldin tahrirlang",
+  draftModeAi: "AI yozdi",
+  draftModeSimple: "Shablon asosida",
+  draftError: "Javob loyihasi olinmadi. Avvalgi matn saqlandi; qayta urinib ko‘ring.",
+  draftUnavailable: "AI loyiha xizmati hozircha mavjud emas. Javobni o‘zingiz yozishingiz mumkin.",
+  draftStoreMissing: "Do‘kon topilmadi. Do‘konlar ro‘yxatini yangilang.",
+  draftTooLong: "Yuborishdan oldin matnni {max} belgigacha qisqartiring.",
+  draftUndo: "Avvalgi matnni qaytarish",
 }
 export type SellerCopy = typeof uz
 const ru: SellerCopy = {
@@ -28,6 +38,16 @@ const ru: SellerCopy = {
   demo: 'Синтетическое демо · переписка открыта.',
   table: 'Магазины и предложения, добавленные через портал',
   tableHint: 'Прокрутите таблицу вбок, чтобы увидеть все столбцы.',
+  draftAction: "AI-черновик ответа",
+  draftLoading: "AI готовит черновик…",
+  draftNotice: "Черновик AI: отредактируйте перед отправкой",
+  draftModeAi: "Написано AI",
+  draftModeSimple: "По шаблону",
+  draftError: "Не удалось получить черновик. Предыдущий текст сохранён; попробуйте снова.",
+  draftUnavailable: "Сервис AI-черновиков пока недоступен. Вы можете написать ответ вручную.",
+  draftStoreMissing: "Магазин не найден. Обновите список магазинов.",
+  draftTooLong: "Перед отправкой сократите текст до {max} символов.",
+  draftUndo: "Вернуть предыдущий текст",
 }
 const en: SellerCopy = {
   portal: 'Via portal', commission: 'Commission', chat: 'Chat', openChat: 'Open conversation',
@@ -43,5 +63,15 @@ const en: SellerCopy = {
   demo: 'Synthetic demo · conversations are public.',
   table: 'Stores and offers added through the portal',
   tableHint: 'Scroll the table sideways to see all columns.',
+  draftAction: "AI reply draft",
+  draftLoading: "Preparing AI draft…",
+  draftNotice: "AI draft — edit before sending",
+  draftModeAi: "Written by AI",
+  draftModeSimple: "From a template",
+  draftError: "Could not get a draft. Your previous text is saved; please try again.",
+  draftUnavailable: "AI drafts are not available yet. You can write your reply manually.",
+  draftStoreMissing: "Store not found. Refresh the store list.",
+  draftTooLong: "Shorten the text to {max} characters before sending.",
+  draftUndo: "Restore previous text",
 }
 export const SELLER_TRANSLATIONS = { uz, ru, en }
