@@ -402,16 +402,16 @@ describe("Fair Price A3 Inspector Cabinet", () => {
     const { unmount } = render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "Oshirilgan narxdan chegirma" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Oşirilgan narxdan çegirma" })).toBeInTheDocument();
     });
 
     expect(screen.getByText("FairPrice")).toBeInTheDocument();
     expect(screen.getByText("Sintetik ma’lumotlar")).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/\b(DEMO|Демо|Demo)\b/);
     expect(screen.getAllByText(/Anor Savdo/).length).toBeGreaterThanOrEqual(1);
-    expect(document.documentElement.lang).toBe("uz");
-    expect(screen.getByText("71 400 so‘m")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /PDF protokolini yuklash/i })).toHaveAttribute(
+    expect(document.documentElement.lang).toBe("uz-Latn");
+    expect(screen.getByText("71 400 söm")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /PDF protokolini yuklaş/i })).toHaveAttribute(
       "href",
       "/demo/violations/v_2/protocol.pdf",
     );
@@ -455,15 +455,15 @@ describe("Fair Price A3 Inspector Cabinet", () => {
     fireEvent.click(screen.getByRole("tab", { name: /Xabarlar/i }));
     expect(window.location.pathname).toBe("/regulator/messages");
 
-    // Korzinka n_6: effective 2026-12-04T11:00Z -> deadline 2026-12-02T11:00Z = 2-dekabr, 16:00 (Toshkent), exact 48:00 -> O‘z vaqtida
-    expect(screen.getAllByText(/Shartli ssenariy, real ma’lumot emas/i).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText("2-dekabr, 16:00 (Toshkent)").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("O‘z vaqtida")).toBeInTheDocument();
+    // Korzinka n_6: effective 2026-12-04T11:00Z -> deadline 2026-12-02T11:00Z = 2-dekabr, 16:00 (Toşkent), exact 48:00 -> Öz vaqtida
+    expect(screen.getAllByText(/Şartli ssenariy, real ma’lumot emas/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("2-dekabr, 16:00 (Toşkent)").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("Öz vaqtida")).toBeInTheDocument();
 
-    // Switch sender to Ipak Yo'li Mall -> n_4759: effective 2026-12-04T11:59Z -> deadline 2-dekabr, 16:59 (Toshkent), submitted 17:00 -> Kechikish bilan
+    // Switch sender to Ipak Yo'li Mall -> n_4759: effective 2026-12-04T11:59Z -> deadline 2-dekabr, 16:59 (Toşkent), submitted 17:00 -> Keçikiş bilan
     fireEvent.click(screen.getByRole("button", { name: /Ipak Yo‘li Mall/i }));
-    expect(screen.getByText("2-dekabr, 16:59 (Toshkent)")).toBeInTheDocument();
-    expect(screen.getByText("Kechikish bilan")).toBeInTheDocument();
+    expect(screen.getByText("2-dekabr, 16:59 (Toşkent)")).toBeInTheDocument();
+    expect(screen.getByText("Keçikiş bilan")).toBeInTheDocument();
 
     // Switch to RU to verify localized Tashkent Deadline card wording
     fireEvent.click(document.querySelector(".language-picker summary")!);
@@ -473,16 +473,16 @@ describe("Fair Price A3 Inspector Cabinet", () => {
 
     // Switch back to UZ and check Anor Savdo -> missing submitted_at (unknown) + missing effective_at (no deadline)
     fireEvent.click(document.querySelector(".language-picker summary")!);
-    fireEvent.click(screen.getByRole("button", { name: "O‘zbekcha" }));
+    fireEvent.click(screen.getByRole("button", { name: "Özbekça — yangi alifbo" }));
     fireEvent.click(screen.getByRole("button", { name: /Anor Savdo/i }));
     expect(screen.getByText("Holat noma’lum")).toBeInTheDocument();
-    expect(screen.getByText("Dedlayn ko‘rsatilmagan")).toBeInTheDocument();
+    expect(screen.getByText("Dedlayn körsatilmagan")).toBeInTheDocument();
 
     // One-way inbox only: no reply message input
     expect(screen.queryByPlaceholderText(/reply|javob|ответ/i)).not.toBeInTheDocument();
 
     // Jump directly to linked Anor Savdo dossier card
-    fireEvent.click(screen.getAllByRole("button", { name: /Ish kartasiga/i })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: /Iş kartasiga/i })[0]);
     expect(window.location.pathname).toBe("/regulator/cases/v_2");
   });
 
@@ -509,7 +509,7 @@ describe("Fair Price A3 Inspector Cabinet", () => {
 
     // No-results state
     fireEvent.change(search, { target: { value: "not_existing_xyz" } });
-    expect(screen.getByText("Hech narsa topilmadi")).toBeInTheDocument();
+    expect(screen.getByText("Heç narsa topilmadi")).toBeInTheDocument();
   });
 
   it("switches to SIGNAL case via queue and handles INSUFFICIENT_DATA honestly", async () => {
@@ -518,17 +518,17 @@ describe("Fair Price A3 Inspector Cabinet", () => {
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "Oshirilgan narxdan chegirma" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Oşirilgan narxdan çegirma" })).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /SIGNAL.*Bir vaqtdagi narx ko‘tarilishi/i }));
-    expect(screen.getByRole("heading", { name: "Bir vaqtdagi narx ko‘tarilishi" })).toBeInTheDocument();
-    expect(screen.getByText("SIGNAL · qo‘shimcha tekshiruv")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /SIGNAL.*Bir vaqtdagi narx kötarilişi/i }));
+    expect(screen.getByRole("heading", { name: "Bir vaqtdagi narx kötarilişi" })).toBeInTheDocument();
+    expect(screen.getByText("SIGNAL · qöşimça tekşiruv")).toBeInTheDocument();
 
     // Check PRICE_ANOMALY non-accusatory copy in uz/ru/en while FAKE_DISCOUNT remains intact
-    fireEvent.click(screen.getByRole("button", { name: /SIGNAL.*Narx noodatiy oshgan · tekshirish kerak/i }));
+    fireEvent.click(screen.getByRole("button", { name: /SIGNAL.*Narx noodatiy oşgan · tekşiriş kerak/i }));
     expect(
-      screen.getByRole("heading", { name: "Narx noodatiy oshgan · tekshirish kerak" }),
+      screen.getByRole("heading", { name: "Narx noodatiy oşgan · tekşiriş kerak" }),
     ).toBeInTheDocument();
     fireEvent.click(document.querySelector(".language-picker summary")!);
     fireEvent.click(screen.getByRole("button", { name: "Русский" }));
@@ -557,14 +557,14 @@ describe("Fair Price A3 Inspector Cabinet", () => {
 
     render(<App />);
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "Server ma’lumotini yuklab bo‘lmadi" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Server ma’lumotini yuklab bölmadi" })).toBeInTheDocument();
     });
 
     vi.stubGlobal("fetch", mockFetchWith(fx, false));
-    fireEvent.click(screen.getByRole("button", { name: "Qayta urinish" }));
+    fireEvent.click(screen.getByRole("button", { name: "Qayta uriniş" }));
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "Tekshiruv uchun holat topilmadi" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Tekşiruv uçun holat topilmadi" })).toBeInTheDocument();
     });
 
     const fullFx = makeBundleFixtures();
@@ -609,7 +609,7 @@ describe("Fair Price A3 Inspector Cabinet", () => {
     });
 
     fireEvent.click(screen.getByRole("tab", { name: /Xabarlar/i }));
-    fireEvent.click(screen.getAllByRole("button", { name: "Tasdiqlash" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Tasdiqlaş" })[0]);
 
     await waitFor(() => {
       expect(reviewSpy).toHaveBeenCalledWith(

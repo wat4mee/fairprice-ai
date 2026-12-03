@@ -1,4 +1,4 @@
-import { baseLang, htmlLang, isUiLang } from '../../../shared/uzbek';
+import { baseLang, htmlLang, isUiLang, normalizeLang } from '../../../shared/uzbek';
 import { useCallback, useEffect, useState } from "react";
 import { TRANSLATIONS, type Lang, type TranslationDict } from "./translations";
 
@@ -57,18 +57,18 @@ export function resolveInitialLang(): Lang {
   if (typeof window !== "undefined") {
     const paramLang = new URLSearchParams(window.location.search).get("lang");
     if (isSupportedLang(paramLang)) {
-      return paramLang;
+      return normalizeLang(paramLang) as Lang;
     }
     try {
       const stored = window.localStorage.getItem("lang") || window.localStorage.getItem(LANG_STORAGE_KEY);
       if (isSupportedLang(stored)) {
-        return stored;
+        return normalizeLang(stored) as Lang;
       }
     } catch {
       // Ignore storage access errors in restricted frames
     }
   }
-  return "uz";
+  return "uz-new" as Lang;
 }
 
 export function formatCurrency(amount: number | null | undefined, lang: Lang): string {
@@ -153,7 +153,8 @@ export function useI18n(): {
 } {
   const [lang, setLangState] = useState<Lang>(resolveInitialLang);
 
-  const setLang = useCallback((next: Lang) => {
+  const setLang = useCallback((requested: Lang) => {
+    const next = normalizeLang(requested) as Lang;
     setLangState(next);
     try {
       window.localStorage.setItem(LANG_STORAGE_KEY, next);
