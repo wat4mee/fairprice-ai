@@ -4,6 +4,19 @@ import { uploadFixture } from '../../../shared/seller.test-fixtures'
 
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
 describe('seller API contract', () => {
+  it('uses the exact offers, discount and draft contracts without sending a chat message', async () => {
+    const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }); vi.stubGlobal('fetch', fetcher)
+    const api = createSellerApi('/api')
+    await api.offers('s/16')
+    await api.discountCheck({ store_id: 's16', product_id: 'p0003', old_price: 8000, new_price: 6000, lang: 'ru' })
+    await api.draft('s/16', 'en')
+    expect(fetcher.mock.calls[0][0]).toBe('/api/seller/stores/s%2F16/offers')
+    expect(fetcher.mock.calls[0][1].method).toBeUndefined()
+    expect(fetcher.mock.calls.slice(1).map(([url, init]) => [url, init.method, JSON.parse(init.body)])).toEqual([
+      ['/api/seller/discount-check', 'POST', { store_id: 's16', product_id: 'p0003', old_price: 8000, new_price: 6000, lang: 'ru' }],
+      ['/api/seller/chat/s%2F16/draft', 'POST', { lang: 'en' }],
+    ])
+  })
   it('uploads multipart fields without breaking the browser boundary', async () => {
     const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => uploadFixture })
     vi.stubGlobal('fetch', fetcher)
