@@ -36,7 +36,7 @@ export default function AddProductAiModal({
   onClose,
   onSubmit,
 }: AddProductAiModalProps) {
-  const { t, lang, money } = useI18n()
+  const { t, lang, money, tr, text } = useI18n()
   const [step, setStep] = useState<1 | 2 | 3>(1)
   const [description, setDescription] = useState('')
   const [name, setName] = useState('')
@@ -66,9 +66,9 @@ export default function AddProductAiModal({
       setErrorKey(null)
       if (editingProduct) {
         setStep(2)
-        setName(editingProduct.name[lang] || editingProduct.name.uz)
+        setName(tr(editingProduct.name) || editingProduct.name.uz)
         setCategory(editingProduct.category)
-        setPack(editingProduct.pack[lang] || editingProduct.pack.uz)
+        setPack(tr(editingProduct.pack) || editingProduct.pack.uz)
         setPriceInput(String(editingProduct.price))
         setStockInput(String(editingProduct.stock))
         setPreviewUrl(editingProduct.previewImageUrl)
@@ -134,11 +134,11 @@ export default function AddProductAiModal({
 
   const handleParseStep1 = (event: FormEvent) => {
     event.preventDefault()
-    const source = description.trim() || AI_PRESETS[0].description[lang]
+    const source = description.trim() || tr(AI_PRESETS[0].description)
     const parsed = parseLocalProductDraft(source, lang)
-    setName(parsed.name)
+    setName(text(parsed.name))
     setCategory(parsed.category)
-    setPack(parsed.pack)
+    setPack(text(parsed.pack))
     setPriceInput(String(parsed.price))
     setStockInput(String(parsed.stock))
     setErrorKey(null)
@@ -233,9 +233,9 @@ export default function AddProductAiModal({
                     key={preset.id}
                     type="button"
                     className="sd-preset-btn"
-                    onClick={() => setDescription(preset.description[lang])}
+                    onClick={() => setDescription(tr(preset.description))}
                   >
-                    {preset.label[lang]}
+                    {tr(preset.label)}
                   </button>
                 ))}
               </div>
@@ -293,7 +293,7 @@ export default function AddProductAiModal({
                   {t('sd.ai.matchBody', {
                     title: match.matchedTitle,
                     price: money(match.product.price),
-                    pack: match.product.pack[lang],
+                    pack: tr(match.product.pack),
                   })}
                 </p>
               </div>
@@ -419,7 +419,7 @@ export default function AddProductAiModal({
                   {t('sd.ai.matchBody', {
                     title: match.matchedTitle,
                     price: money(match.product.price),
-                    pack: match.product.pack[lang],
+                    pack: tr(match.product.pack),
                   })}
                 </p>
               </div>

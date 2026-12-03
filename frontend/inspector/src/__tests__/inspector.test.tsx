@@ -416,6 +416,7 @@ describe("Fair Price A3 Inspector Cabinet", () => {
       "/demo/violations/v_2/protocol.pdf",
     );
 
+    fireEvent.click(document.querySelector(".language-picker summary")!);
     fireEvent.click(screen.getByRole("button", { name: "Русский" }));
     expect(document.documentElement.lang).toBe("ru");
     expect(screen.getByText("Синтетические данные")).toBeInTheDocument();
@@ -425,6 +426,7 @@ describe("Fair Price A3 Inspector Cabinet", () => {
     expect(screen.getByText("71 400 сум")).toBeInTheDocument();
     expect(window.localStorage.getItem(LANG_STORAGE_KEY)).toBe("ru");
 
+    fireEvent.click(document.querySelector(".language-picker summary")!);
     fireEvent.click(screen.getByRole("button", { name: "English" }));
     expect(document.documentElement.lang).toBe("en");
     expect(screen.getByText("Synthetic data")).toBeInTheDocument();
@@ -464,11 +466,13 @@ describe("Fair Price A3 Inspector Cabinet", () => {
     expect(screen.getByText("Kechikish bilan")).toBeInTheDocument();
 
     // Switch to RU to verify localized Tashkent Deadline card wording
+    fireEvent.click(document.querySelector(".language-picker summary")!);
     fireEvent.click(screen.getByRole("button", { name: "Русский" }));
     expect(screen.getByText("2 декабря, 16:59 (Ташкент)")).toBeInTheDocument();
     expect(screen.getByText("С опозданием")).toBeInTheDocument();
 
     // Switch back to UZ and check Anor Savdo -> missing submitted_at (unknown) + missing effective_at (no deadline)
+    fireEvent.click(document.querySelector(".language-picker summary")!);
     fireEvent.click(screen.getByRole("button", { name: "O‘zbekcha" }));
     fireEvent.click(screen.getByRole("button", { name: /Anor Savdo/i }));
     expect(screen.getByText("Holat noma’lum")).toBeInTheDocument();
@@ -526,8 +530,10 @@ describe("Fair Price A3 Inspector Cabinet", () => {
     expect(
       screen.getByRole("heading", { name: "Narx noodatiy oshgan · tekshirish kerak" }),
     ).toBeInTheDocument();
+    fireEvent.click(document.querySelector(".language-picker summary")!);
     fireEvent.click(screen.getByRole("button", { name: "Русский" }));
     expect(screen.getByRole("heading", { name: "Необычный рост · стоит проверить" })).toBeInTheDocument();
+    fireEvent.click(document.querySelector(".language-picker summary")!);
     fireEvent.click(screen.getByRole("button", { name: "English" }));
     expect(
       screen.getByRole("heading", { name: "Unusual price increase · needs review" }),
@@ -798,6 +804,7 @@ describe("Fair Price A3 Inspector Cabinet", () => {
     });
 
     // Switch to RU and check queue & dossier display localized egg name/pack instead of Uzbek
+    fireEvent.click(document.querySelector(".language-picker summary")!);
     fireEvent.click(screen.getByRole("button", { name: "Русский" }));
     expect(screen.getAllByText(/Яйца «Chorsu» · 10 шт\./).length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText(/Tuxum «Chorsu» · 10 dona/)).not.toBeInTheDocument();
@@ -828,6 +835,7 @@ describe("Fair Price A3 Inspector Cabinet", () => {
     expect(eggOpts.some((el) => /Яйца «Chorsu» · 10 шт\./.test(el.textContent || ""))).toBe(true);
     expect(eggOpts.some((el) => /(Сахар|Shakar|Sugar)/.test(el.textContent || ""))).toBe(false);
 
+    fireEvent.click(document.querySelector(".language-picker summary")!);
     fireEvent.click(screen.getByRole("button", { name: "English" }));
     fireEvent.change(search, { target: { value: "eggs" } });
     eggOpts = screen.getAllByRole("option");
@@ -847,11 +855,13 @@ describe("Fair Price A3 Inspector Cabinet", () => {
     const uzLink = screen.getByRole("link", { name: "Vitrinaga" });
     expect(uzLink).toHaveAttribute("href", "/app/");
 
+    fireEvent.click(document.querySelector(".language-picker summary")!);
     fireEvent.click(screen.getByRole("button", { name: "Русский" }));
     const ruLink = screen.getByRole("link", { name: "К витрине" });
     expect(ruLink).toHaveAttribute("href", "/app/");
     expect(window.localStorage.getItem("lang")).toBe("ru");
 
+    fireEvent.click(document.querySelector(".language-picker summary")!);
     fireEvent.click(screen.getByRole("button", { name: "English" }));
     const enLink = screen.getByRole("link", { name: "To storefront" });
     expect(enLink).toHaveAttribute("href", "/app/");

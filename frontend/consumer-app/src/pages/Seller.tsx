@@ -13,7 +13,7 @@ const PAGE_SIZE = 25
 const steps = ['seller.step.upload', 'seller.step.review', 'seller.step.commit', 'seller.step.manage'] as const
 
 export default function Seller() {
-  const { t, lang, money } = useI18n()
+  const { t, lang, money, text } = useI18n()
   const [name, setName] = useState(''), [file, setFile] = useState<File | null>(null)
   const [upload, setUpload] = useState<SellerUpload | null>(null)
   const [committed, setCommitted] = useState<SellerCommit | null>(null)
@@ -115,17 +115,17 @@ export default function Seller() {
         ['seller.rows.failed', upload.rows_failed], ['seller.commission.current', upload.commission_pct === null ? '—' : `${upload.commission_pct}%`],
       ] as const).map(([key, value]) => <div key={key}><dt>{t(key)}</dt><dd>{value}</dd></div>)}</dl>
       <div className="seller-analysis"><span className="badge b-info"><Icon name="spark" size={16} />{t(upload.ai.mode === 'gemini' ? 'seller.ai.gemini' : 'seller.ai.simple')}</span>
-        <p>{upload.ai.text}</p><small>{t('seller.ai.note')}</small>
-        {upload.ai.warnings.length > 0 && <div className="seller-warnings"><strong>{t('seller.warnings')}</strong><ul>{upload.ai.warnings.map((warning, i) => <li key={i}>{warning}</li>)}</ul></div>}
+        <p>{text(upload.ai.text)}</p><small>{t('seller.ai.note')}</small>
+        {upload.ai.warnings.length > 0 && <div className="seller-warnings"><strong>{t('seller.warnings')}</strong><ul>{upload.ai.warnings.map((warning, i) => <li key={i}>{text(warning)}</li>)}</ul></div>}
       </div>
       <p className="seller-table-hint" id="seller-table-hint">{t('seller.table.hint')}</p>
       <div className="seller-table-wrap" role="region" tabIndex={0} aria-label={t('seller.table.caption')} aria-describedby="seller-table-hint">
         <table className="seller-table"><caption className="sr-only">{t('seller.table.caption')}</caption><thead><tr>
           {(['line', 'product', 'qty', 'price', 'market', 'status'] as const).map(col => <th key={col} scope="col">{t(`seller.col.${col}`)}</th>)}
         </tr></thead><tbody>{pageRows.map((row, index) => <tr key={`${row.line}-${index}`}>
-          <td>{row.line}</td><th scope="row"><strong>{row.name || '—'}</strong>
-            {row.match && <small>{row.match.name} · {row.match.pack}<br />{t('seller.match', { pct: Math.round(row.match.confidence * 100) })}</small>}
-            {row.error && <small className="seller-row-error">{row.error}</small>}</th>
+          <td>{row.line}</td><th scope="row"><strong>{text(row.name || '—')}</strong>
+            {row.match && <small>{text(row.match.name)} · {text(row.match.pack)}<br />{t('seller.match', { pct: Math.round(row.match.confidence * 100) })}</small>}
+            {row.error && <small className="seller-row-error">{text(row.error)}</small>}</th>
           <td>{row.qty ?? '—'}</td><td><strong>{row.price === null ? '—' : money(row.price)}</strong>
             {row.price_flag && <span className={`badge ${row.price_flag === 'ok' ? 'b-ok' : 'b-warn'}`}>{t(`seller.price.${row.price_flag}`)}</span>}</td>
           <td>{row.market ? <><span>{t('seller.market.median', { price: money(row.market.median) })}</span>

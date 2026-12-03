@@ -1,4 +1,5 @@
-export type LangCode = "uz" | "ru" | "en";
+import { baseLang, displayUzbek, type UiLang } from '../../../shared/uzbek';
+export type LangCode = UiLang;
 
 export interface LocalizedText {
   uz: string;
@@ -11,15 +12,15 @@ export function pickLocalized(
   fallback: string | null | undefined,
   lang: LangCode,
 ): string {
-  const fromLang = i18n?.[lang];
+  const fromLang = i18n?.[baseLang(lang)];
   if (typeof fromLang === "string" && fromLang.trim()) {
-    return fromLang;
+    return displayUzbek(fromLang, lang);
   }
   const fromUz = i18n?.uz;
   if (typeof fromUz === "string" && fromUz.trim()) {
-    return fromUz;
+    return displayUzbek(fromUz, lang);
   }
-  return fallback || "";
+  return displayUzbek(fallback || "", lang);
 }
 
 export type Severity = "FACT" | "SIGNAL" | "INSUFFICIENT_DATA" | "NORMAL";

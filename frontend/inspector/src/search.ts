@@ -1,3 +1,4 @@
+import { toStandardUzbek } from '../../shared/uzbek';
 import type { InspectorBundle } from "./api/client";
 import { resolveEntityName } from "./api/entities";
 import { pickLocalized, type InspectorCase, type LangCode } from "./api/types";
@@ -24,7 +25,7 @@ const APOSTROPHES = /['’‘`ʻʼʹ′\u02bb\u02bc]/g;
 
 /** Normalize text across case, `ё -> е`, whitespace, and all Uzbek apostrophe variants. */
 export function normalizeSearch(raw: string): string {
-  return raw
+  return toStandardUzbek(raw)
     .toLowerCase()
     .replace(/ё/g, "е")
     .replace(APOSTROPHES, "'")

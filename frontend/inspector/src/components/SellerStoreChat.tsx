@@ -1,3 +1,4 @@
+import { baseLang, displayUzbek } from '../../../shared/uzbek'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { mergeSellerMessages, pollSeller, SELLER_LIMITS, SellerApiError, sellerDate, type SellerAiMode, type SellerMessage, type SellerStore } from '../../../shared/seller'
 import { sellerApi } from '../api/seller'
@@ -45,12 +46,12 @@ export default function SellerStoreChat({ store, lang, t, onClose }: { store: Se
     const controller = new AbortController(); aiRequest.current = controller
     setAiBusy(true); setAiError(null); setSent(false)
     try {
-      const data = await sellerApi.draft(store.store_id, lang, controller.signal)
+      const data = await sellerApi.draft(store.store_id, baseLang(lang), controller.signal)
       if (controller.signal.aborted) return
       if (!data.text.trim()) throw new Error('empty_draft')
       // Только заполняем редактор: отправка всегда остаётся отдельным действием инспектора.
       setPreviousDraft(draft ? { text: draft, mode: aiMode } : null)
-      setDraft(data.text); setAiMode(data.mode); setSendError(false)
+      setDraft(displayUzbek(data.text, lang)); setAiMode(data.mode); setSendError(false)
     } catch (error) {
       if (!controller.signal.aborted) setAiError(error instanceof SellerApiError && error.code === 'store_not_found' ? 'draftStoreMissing' :
         error instanceof SellerApiError && [404, 405, 501, 502, 503].includes(error.status) ? 'draftUnavailable' : 'draftError')
@@ -72,7 +73,7 @@ export default function SellerStoreChat({ store, lang, t, onClose }: { store: Se
     <div className="fp-seller-chat-log" role="log" aria-label={t.chatTitle} aria-live="polite" aria-relevant="additions" tabIndex={0}>
       {!loading && !messages.length && <p className="fp-seller-empty">{t.empty}</p>}
       {messages.map(message => <article key={message.id} className={`fp-seller-message ${message.from === 'inspector' ? 'fp-seller-message-own' : ''}`}>
-        <div><strong>{t[message.from]}</strong><time dateTime={message.at}>{sellerDate(message.at, lang)}</time></div><p>{message.text}</p>
+        <div><strong>{t[message.from]}</strong><time dateTime={message.at}>{sellerDate(message.at, baseLang(lang))}</time></div><p>{message.text}</p>
       </article>)}
     </div>
     <form className="fp-seller-form" onSubmit={send}>
