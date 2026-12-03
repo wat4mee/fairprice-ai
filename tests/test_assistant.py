@@ -39,7 +39,9 @@ def test_limits_and_untrusted_input():
 
 def test_phone_synonyms_use_the_local_catalog():
     for question in ("Nega telefon narxi oshdi?", "Почему выросла цена телефона?", "Why did the phone price rise?"):
-        assert a.candidates(question, None) == a.candidates("smartfon", None)
+        ids = a.candidates(question, None)
+        assert ids and ids == a.candidates("smartfon", None) == a.candidates("telefon", None)   # не пусто: чипы «смартфон» не должны вести в «нет данных»
+    assert a.candidates("смартфон", None) == a.candidates("smartphone", None) == a.candidates("telefon", None)
 
 
 @pytest.mark.parametrize("invented", [False, True])

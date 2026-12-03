@@ -86,7 +86,8 @@ def normal(s):
 def candidates(message, context):
     q, ids = normal(message), []
     # Разговорные названия ведут к тому же каталогу, а не к ответу из памяти модели.
-    q = re.sub(r"\b(?:telefon(?:lar(?:ni)?)?|телефон(?:ы|а|ов)?|phones?)\b", "smartfon", q)
+    # В каталоге «Telefon» (после перехода на универсальные названия): смартфон/smartphone → то же семейство.
+    q = re.sub(r"\b(?:smartfon(?:lar(?:ni)?)?|смартфон(?:ы|а|ов)?|smartphones?)\b", "telefon", q)
     for uz, labels in i18n.BASE.items():
         if any(re.search(r"(?<!\w)" + re.escape(normal(w)) + r"(?:lar(?:ni)?|ni|ning|ы|и|а|ов|s)?(?!\w)", q) for w in (uz, *labels)):
             for family in consumer.search(q=uz, limit=100)["items"]:
