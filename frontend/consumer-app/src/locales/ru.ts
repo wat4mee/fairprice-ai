@@ -1,6 +1,8 @@
+import { sellerRu } from './seller'
 import type { Key } from './uz'
 
 export const ru: Record<Key, string> = {
+  ...sellerRu,
   "home.eyebrow": "Факты для вашего выбора",
   "home.evidence": "Цены на основе данных",
   "home.preview": "Один товар. Разные цены.",

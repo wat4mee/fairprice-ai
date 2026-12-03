@@ -13,6 +13,7 @@ import type { AssistantContext } from './types'
 import { usePageReveal } from './components/motion'
 import DashboardIntro from './components/DashboardIntro'
 
+const Seller = lazy(() => import('./pages/Seller'))
 const Insights = lazy(() => import('./pages/Insights'))
 
 function ScrollTop() {
@@ -47,6 +48,7 @@ export default function App() {
           <nav aria-label={t('nav.main')}>
             <Link to="/insights" aria-current={pathname === '/insights' ? 'page' : undefined}>{t('ins.title')}</Link>
             <Link to="/compare" aria-current={pathname === '/compare' ? 'page' : undefined}>{t('nav.compare')}</Link>
+            <Link className="nav-seller" to="/seller" aria-current={pathname === '/seller' ? 'page' : undefined}>{t('nav.seller')}</Link>
             <a className="btn pri nav-cta" href="/regulator/">{t('nav.inspector')}</a>
           </nav>
           <LangSwitch />
@@ -59,12 +61,13 @@ export default function App() {
             <Route path="/search" element={<Results />} />
             <Route path="/product/:id" element={<ProductPage onSelection={setContext} />} />
             <Route path="/insights" element={<Suspense fallback={<State loading error={null} />}><Insights /></Suspense>} />
+            <Route path="/seller" element={<Suspense fallback={<State loading error={null} />}><Seller /></Suspense>} />
             <Route path="/compare" element={<Compare />} />
             <Route path="*" element={<div className="state"><p>{t('page.notfound')}</p><Link className="btn" to="/">{t('page.home')}</Link></div>} />
           </Routes>
         </ErrorBoundary>
       </main>
-      <Assistant context={context} />
+      {pathname !== '/seller' && <Assistant context={context} />}
       <footer className="foot wrap"><small>{t('footer.note')}</small></footer>
     </>
   )

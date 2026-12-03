@@ -44,3 +44,32 @@
 }
 
 h1, h2 { font-family: var(--fp-font-serif); letter-spacing: -0.03em; }
+
+/* Магазины портала и переписка с продавцом. */
+.fp-seller-note { color: var(--fp-muted); font-size: 13px; line-height: 1.65; margin: 16px 0 }
+.fp-seller-alert { background: var(--fp-canvas); border-left: 3px solid var(--fp-brand); border-radius: 6px; padding: 14px 18px; margin: 18px 0; font-size: 14px; line-height: 1.65 }
+.fp-seller-alert p { margin: 0 0 8px }
+.fp-seller-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 14px; color: var(--fp-green); border: 1px solid var(--fp-rule-strong); border-radius: 9px; background: white; font: 600 13px var(--fp-font-sans); cursor: pointer; transition: background 180ms ease,border-color 180ms ease,transform 180ms ease }
+.fp-seller-button:hover { background: var(--fp-canvas); border-color: var(--fp-green-hover) }.fp-seller-button:active { transform: translateY(1px) }
+.fp-seller-button[aria-pressed=true], .fp-seller-button-primary { background: var(--fp-green); color: white; border-color: var(--fp-green) }
+.fp-seller-button-primary:hover { background: var(--fp-green-hover); color: white }.fp-seller-button:disabled { opacity: .55; cursor: not-allowed }
+.fp-seller-table { min-width: 780px }.fp-seller-table tbody th { font-weight: 500; color: var(--fp-ink); padding: 14px; border-bottom: 1px solid var(--fp-rule); text-transform: none; letter-spacing: 0; text-align: left; max-width: 240px; overflow-wrap: anywhere }
+.fp-seller-tag { display: table; color: var(--fp-green); border: 1px solid var(--fp-rule); border-radius: 5px; background: var(--fp-canvas); font: 500 11px var(--fp-font-sans); padding: 3px 7px; margin-top: 6px }
+.fp-seller-chat { max-width: 820px; padding: clamp(20px,3vw,32px); margin-top: 28px; border: 1px solid var(--fp-rule); border-radius: 14px; background: white; box-shadow: var(--fp-shadow-sheet); animation: fp-seller-enter 220ms ease-out both }
+.fp-seller-chat-heading { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between }.fp-seller-chat-heading h2 { margin: 8px 0 0; font: 600 25px var(--fp-font-serif); letter-spacing: -.025em; overflow-wrap: anywhere }
+.fp-seller-chat-log { min-height: 120px; max-height: 370px; padding: 8px 4px 16px; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; border-bottom: 1px solid var(--fp-rule); margin-bottom: 20px }
+.fp-seller-message { width: 88%; border: 1px solid var(--fp-rule); border-radius: 12px 12px 12px 3px; padding: 14px 16px; margin: 10px 0; animation: fp-seller-enter 180ms ease-out both }
+.fp-seller-message-own { margin-left: auto; background: var(--fp-canvas); border-radius: 12px 12px 3px 12px }
+.fp-seller-message > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--fp-muted) }.fp-seller-message strong { color: var(--fp-green); font-size: 12px }
+.fp-seller-message p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 0; font-size: 14px; line-height: 1.65 }
+.fp-seller-empty { padding: 28px 12px; text-align: center; color: var(--fp-muted); font-size: 14px; line-height: 1.7 }
+.fp-seller-form { display: flex; flex-direction: column; gap: 10px }.fp-seller-form label { font-size: 14px; font-weight: 600 }
+.fp-seller-form textarea { width: 100%; min-height: 100px; max-height: 360px; border: 1px solid var(--fp-rule-strong); border-radius: 10px; padding: 12px 14px; font: 16px/1.6 var(--fp-font-sans); color: var(--fp-ink); background: white; resize: vertical }
+.fp-seller-form small { color: var(--fp-muted); font-size: 12px; line-height: 1.6 }.fp-seller-form small > span { float: right; font-variant-numeric: tabular-nums }
+.fp-seller-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 6px }.fp-seller-actions [role=status] { font-size: 12px; color: var(--fp-muted) }
+.fp-seller-loading { color: var(--fp-muted); font-size: 13px }.fp-seller-loading > div { height: 50px; width: 80%; border-radius: 12px; background: linear-gradient(100deg,#edf5ff 20%,white 45%,#edf5ff 70%); background-size: 200% 100%; animation: fp-seller-shimmer 1.5s ease-in-out infinite; margin-top: 10px }
+.fp-seller-chat :focus-visible, .fp-seller-button:focus-visible { outline: 3px solid var(--fp-ring); outline-offset: 3px }
+@keyframes fp-seller-enter { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+@keyframes fp-seller-shimmer { from { background-position: 100% 0 } to { background-position: -100% 0 } }
+@media (max-width: 600px) { .fp-seller-chat { padding: 18px }.fp-seller-message { width: 96%; padding: 12px }.fp-seller-chat-heading h2 { font-size: 22px }.fp-seller-chat-heading { align-items: flex-start } }
+@media (prefers-reduced-motion: reduce) { .fp-seller-chat, .fp-seller-chat *, .fp-seller-button { animation: none !important; transition: none !important; scroll-behavior: auto !important } }

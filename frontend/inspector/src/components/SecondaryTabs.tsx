@@ -1,3 +1,4 @@
+import SellerStores from "./SellerStores";
 import type { InspectorBundle, MetricsProbeResult } from "../api/client";
 import { isSyntheticBrandScenario, resolveEntityName } from "../api/entities";
 import type { DemoNotice } from "../api/types";
@@ -186,52 +187,8 @@ export function CommissionsTab({
   );
 }
 
-export function StoresTab({ bundle, t }: TabProps) {
-  const { meta, products, violations } = bundle;
-  const offerCount: Record<string, number> = {};
-  const violCount: Record<string, number> = {};
-
-  for (const p of products) {
-    for (const o of p.offers) {
-      offerCount[o.store_id] = (offerCount[o.store_id] || 0) + 1;
-    }
-  }
-  for (const v of violations) {
-    violCount[v.store_id] = (violCount[v.store_id] || 0) + 1;
-  }
-
-  return (
-    <section className="fp-tab-section fp-panel-reveal" aria-labelledby="fp-stores-title">
-      <p className="fp-eyebrow fp-eyebrow--normal">{t.stores.eyebrow}</p>
-      <h1 id="fp-stores-title" className="fp-case-title">
-        {t.stores.title}
-      </h1>
-      <p className="fp-case-subtitle">{t.stores.subtitle}</p>
-
-      <div className="fp-table-wrap" style={{ marginTop: "24px" }}>
-        <table className="fp-table">
-          <thead>
-            <tr>
-              <th>{t.stores.storeCol}</th>
-              <th className="num">{t.stores.offersCol}</th>
-              <th className="num">{t.stores.violationsCol}</th>
-              <th className="num">{t.stores.factorCol}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {meta.stores.map((s) => (
-              <tr key={s.id}>
-                <td>{resolveEntityName(s.id, s.name, meta)}</td>
-                <td className="num">{offerCount[s.id] ?? 0}</td>
-                <td className="num">{violCount[s.id] ?? 0}</td>
-                <td className="num">{s.factor != null ? `${s.factor.toFixed(2)}×` : "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
+export function StoresTab(props: TabProps) {
+  return <SellerStores {...props} />;
 }
 
 export function AiQualityTab({ metricsState, t }: AiQualityTabProps) {

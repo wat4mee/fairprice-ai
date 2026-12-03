@@ -1,0 +1,47 @@
+const uz = {
+  portal: 'Portal orqali', commission: 'Komissiya', chat: 'Chat', openChat: 'Suhbatni ochish',
+  chatTitle: 'Do‘kon bilan suhbat', close: 'Suhbatni yopish',
+  unavailable: 'Portal do‘konlarini yangilab bo‘lmadi. Mavjud ma’lumotlar ko‘rsatilmoqda.',
+  retry: 'Qayta urinish', empty: 'Hali xabar yo‘q. Do‘konga birinchi xabarni yozing.',
+  loading: 'Suhbat yuklanmoqda…', refresh: 'Har {seconds} soniyada yangilanadi',
+  refreshError: 'Suhbatni yangilab bo‘lmadi. Avtomatik qayta uriniladi.',
+  sendError: 'Xabar yuborilmadi. Matn saqlandi, qayta urinib ko‘ring.',
+  seller: 'Do‘kon', inspector: 'Inspektor', message: 'Xabaringiz', send: 'Xabar yuborish',
+  sending: 'Yuborilmoqda…', sent: 'Xabar yuborildi',
+  hint: '{max} belgigacha. Shaxsiy ma’lumot yozmang.',
+  demo: 'Sintetik demo · suhbat ochiq.',
+  table: 'Do‘konlar va portal orqali qo‘shilgan takliflar',
+  tableHint: 'Barcha ustunlar uchun jadvalni yon tomonga suring.',
+}
+export type SellerCopy = typeof uz
+const ru: SellerCopy = {
+  portal: 'Через портал', commission: 'Комиссия', chat: 'Чат', openChat: 'Открыть переписку',
+  chatTitle: 'Переписка с магазином', close: 'Закрыть переписку',
+  unavailable: 'Не удалось обновить магазины портала. Показаны доступные данные.',
+  retry: 'Повторить', empty: 'Сообщений пока нет. Напишите магазину первым.',
+  loading: 'Загружаем переписку…', refresh: 'Обновляется каждые {seconds} секунд',
+  refreshError: 'Не удалось обновить чат. Попробуем снова автоматически.',
+  sendError: 'Сообщение не отправлено. Текст сохранён, попробуйте снова.',
+  seller: 'Магазин', inspector: 'Инспектор', message: 'Ваше сообщение', send: 'Отправить сообщение',
+  sending: 'Отправляем…', sent: 'Сообщение отправлено',
+  hint: 'До {max} символов. Не указывайте персональные данные.',
+  demo: 'Синтетическое демо · переписка открыта.',
+  table: 'Магазины и предложения, добавленные через портал',
+  tableHint: 'Прокрутите таблицу вбок, чтобы увидеть все столбцы.',
+}
+const en: SellerCopy = {
+  portal: 'Via portal', commission: 'Commission', chat: 'Chat', openChat: 'Open conversation',
+  chatTitle: 'Store conversation', close: 'Close conversation',
+  unavailable: 'Could not refresh portal stores. Available data is shown.',
+  retry: 'Try again', empty: 'No messages yet. Start the conversation with this store.',
+  loading: 'Loading conversation…', refresh: 'Refreshes every {seconds} seconds',
+  refreshError: 'Could not refresh the chat. Retrying automatically.',
+  sendError: 'Message not sent. Your text is saved; please try again.',
+  seller: 'Store', inspector: 'Inspector', message: 'Your message', send: 'Send message',
+  sending: 'Sending…', sent: 'Message sent',
+  hint: 'Up to {max} characters. Do not include personal information.',
+  demo: 'Synthetic demo · conversations are public.',
+  table: 'Stores and offers added through the portal',
+  tableHint: 'Scroll the table sideways to see all columns.',
+}
+export const SELLER_TRANSLATIONS = { uz, ru, en }
