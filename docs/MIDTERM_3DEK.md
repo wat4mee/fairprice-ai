@@ -7,19 +7,21 @@ Barcha raqamlar `python -m demodata.generate` va jonli serverdan olingan, hammas
 | Nima | Manzil | Eslatma |
 |---|---|---|
 | Xaridor | https://fairprice.indiasouthcentral.cloudapp.azure.com/app/ | ochiq, tilni UZ qilib qo'y |
-| Qo'mita | https://fairprice.indiasouthcentral.cloudapp.azure.com/regulator/ | login `admin` / `admin` (brauzer so'raydi). Oldindan kirib qo'y |
+| Qo'mita | https://fairprice.indiasouthcentral.cloudapp.azure.com/regulator/ | hozir loginsiz ochiq (demo). Hakaton tugagach himoyani qaytarish kerak |
 | Salomatlik | `/health` | 420 tovar · 15 do'kon · 2 224 taklif · 204 buzilish |
 
 Demo tovari: **Shokolad, 90 g** (`/app/product/p0027`): bitta tovarda haqiqiy aksiya, soxta aksiya va yuqori narx bor.
 
-## 3 daqiqalik ssenariy
-**0:00–0:30 Muammo (20 ball).** «11.11 da Uzum'da 500 mingdan ortiq tovar chegirmada edi, bu bir yil oldingidan 3 baravar ko'p. Qo'lda tekshirib bo'lmaydi. 1-iyundan VMQ № 75 kuchda: chegirmadan oldingi narx = oxirgi 30 kunning eng past narxi, sotuvchi buni isbotlashi shart. Xaridor ham, Qo'mita ham buni tekshira olmaydi.»
+## 3 daqiqalik ssenariy (mentor maslahati: bolniy nuqtadan boshlash)
+Hikoya: **aldandi → isbotlandi → oldindan to'xtatildi**. Bitta og'riq (chegirmaga ishonib bo'lmaydi) uch kishiga tegadi.
 
-**0:30–1:15 Xaridor (MVP).** Qidiruvga «shokolad» → tovar sahifasi: do'konlar narxi yonma-yon, birlik narxi (so'm/kg), eng arzon belgisi. Pastda soxta aksiya: «Shubhali chegirma: avval narx oshirilgan» va «Batafsil». «Narx nega oshdi?» tugmasi → omillar. Yordamchi (o'ng pastdagi tugma): «Eng arzon shokolad qayerda?»
+**0:00–0:50 Xaridor aldanadi.** «11.11 da Uzum'da 500 mingdan ortiq tovar chegirmada edi. Qaysi biri haqiqiy?» Demo: Xaridor, Shokolad 90 g (`/app/product/p0027`): bir do'konda «−22%», lekin narx avval oshirilgan: «Shubhali chegirma: avval narx oshirilgan», 30 kunlik grafik, «Narx nega oshdi?».
 
-**1:15–2:15 Qo'mita (MVP + AI).** Holatlar: «Oshirilgan narxdan chegirma», dalillar (aksiyadagi narx, 30 kunlik minimum, ko'rsatilgan eski narx), narx grafigi. Xabarlar: 48 soatlik taymer, komissiya xabarnomasi. «Tasdiqlash / Rad etish» va **PDF bayonnoma**. Oxirida **AI sifati** tabi.
+**0:50–1:50 Inspektor dalilsiz qoladi.** «Qo'mita minglab holatni qo'lda tekshira olmaydi.» Demo: `/regulator/` → Holatlar: «Oshirilgan narxdan chegirma», dalillar (30 kunlik minimum, ko'rsatilgan eski narx), Tasdiqlash / Rad etish, PDF bayonnoma. Keyin AI sifati tabi (204 buzilish: 110 fakt, 94 signal; 10 ta boshqa bazada tekshiruv).
 
-**2:15–3:00 AI va xulosa (25 ball).** Texnik asos (pastda). «Ikki platforma bitta bazada: xaridor halol narxni, inspektor dalilni va tayyor bayonnomani ko'radi.»
+**1:50–2:40 Oldindan to'xtatish.** «Yaxshisi, buzilish bo'lmasin.» Demo: `/app/seller` → Excel yuklash → tahlil → «Chegirma tekshiruvi» («bunday eski narx soxta bo'ladi, qonuniy narx 14 900») → komissiya so'rovi → inspektorda 48 soatlik xabarnoma va AI javob loyihasi. Ko'rgazma kabineti: `/app/store-dashboard` (sintetik «Anor Market»).
+
+**2:40–3:00 Xulosa.** «Uch ekran, bitta baza. Aldanishdan oldin to'xtatamiz.» Taqdimot dekidagi 7 slayd shu tartibda.
 
 ## AI haqida 30 soniyalik javob (jyuri uchun eng muhim)
 1. **FACT (qoida):** soxta chegirma, 48 soatlik xabarnoma, komissiya. Yetarli ma'lumot bo'lmasa tizim aybdor demaydi (fail-closed).
@@ -47,7 +49,7 @@ Rollar: Muhammadshahzod backend va server · Umarxo'ja ML va inspektor kabineti 
 
 ## Sahnadan oldin 5 daqiqalik tekshiruv
 - [ ] `/health` 420 / 15 / 2224 / 204 chiqadi
-- [ ] Qo'mitaga kirilgan (`admin`/`admin`), «Holatlar» ochiq
+- [ ] Qo'mita ochiq, «Holatlar» tanlangan; `/app/seller` bir marta ochilgan (sovuq start ~7 s)
 - [ ] Xaridor'da `/app/product/p0027` ochiq, til UZ
 - [ ] Internet zaxirasi: telefon hotspot; skrinlar papkasi (`docs/pdf/screens/`)
 - [ ] Zaxira video **hali yo'q**: ekran yozuvi kerak bo'lsa 09:00 gacha 2 daqiqalik yozib qo'y
