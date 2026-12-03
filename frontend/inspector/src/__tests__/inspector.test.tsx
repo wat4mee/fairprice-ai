@@ -844,15 +844,22 @@ describe("Fair Price A3 Inspector Cabinet", () => {
       expect(screen.getByRole("link", { name: "Vitrinaga" })).toBeInTheDocument();
     });
 
+    const uzBtn = screen.getByRole("button", { name: "O‘zbekcha" });
+    const ruBtn = screen.getByRole("button", { name: "Русский" });
+    const enBtn = screen.getByRole("button", { name: "English" });
+    expect(uzBtn).toHaveTextContent("UZ");
+    expect(ruBtn).toHaveTextContent("RU");
+    expect(enBtn).toHaveTextContent("EN");
+
     const uzLink = screen.getByRole("link", { name: "Vitrinaga" });
     expect(uzLink).toHaveAttribute("href", "/app/");
 
-    fireEvent.click(screen.getByRole("button", { name: "Русский" }));
+    fireEvent.click(ruBtn);
     const ruLink = screen.getByRole("link", { name: "К витрине" });
     expect(ruLink).toHaveAttribute("href", "/app/");
     expect(window.localStorage.getItem("lang")).toBe("ru");
 
-    fireEvent.click(screen.getByRole("button", { name: "English" }));
+    fireEvent.click(enBtn);
     const enLink = screen.getByRole("link", { name: "To storefront" });
     expect(enLink).toHaveAttribute("href", "/app/");
     expect(window.localStorage.getItem("lang")).toBe("en");
