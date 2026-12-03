@@ -5,13 +5,14 @@ export const LANGUAGE_OPTIONS: { code: UiLang; label: string; name: string; flag
   { code: 'uz-new', label: 'ÖZ', name: 'Özbekça — yangi alifbo', flag: '🇺🇿' },
   { code: 'ru', label: 'RU', name: 'Русский', flag: '🇷🇺' },
   { code: 'en', label: 'EN', name: 'English', flag: '🇬🇧' },
+  { code: 'uz', label: 'O’Z', name: 'O‘zbekcha', flag: '🇺🇿' },
 ]
 export const baseLang = (lang: UiLang): BaseLang => lang === 'uz-new' ? 'uz' : lang
 export const htmlLang = (lang: UiLang) => lang === 'uz-new' ? 'uz-Latn' : lang
 export const isUiLang = (lang: string | null | undefined): lang is UiLang =>
   lang === 'uz' || lang === 'uz-new' || lang === 'ru' || lang === 'en'
-// Eski o'zbek alifbosi olib tashlangan: saqlangan yoki standart 'uz' har doim yangi alifboga (ÖZ) o'tadi.
-export const normalizeLang = (lang: UiLang): UiLang => lang === 'uz' ? 'uz-new' : lang
+// Сохраняем выбор алфавита: uz — обычная латиница, uz-new — новый вариант.
+export const normalizeLang = (lang: UiLang): UiLang => lang
 
 // URL, адреса почты и фрагменты кода не являются узбекским текстом.
 const protectedText = /(https?:\/\/[^\s]+|www\.[^\s]+|[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?<![oOgG])`[^`]*`)/gi
