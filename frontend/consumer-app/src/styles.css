@@ -1038,3 +1038,10 @@ nav a.nav-store-dashboard[aria-current] {
   .bsk-remove { justify-self: end }
 }
 @media (prefers-reduced-motion: no-preference) { .bsk-result { transition: opacity 180ms ease } }
+/* Tor kartada ikki tugma rasmni yopmasin: karta ostida, birining tagida biri */
+@media (max-width: 700px) {
+  .fam-wrap { display: flex; flex-direction: column; gap: 6px }
+  .fam-wrap > .card { height: auto; flex: 1 }
+  .fam-actions { position: static; flex-direction: column }
+  .fam-actions button { min-height: 44px; width: 100% }
+}
