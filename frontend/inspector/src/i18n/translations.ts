@@ -169,6 +169,13 @@ export interface TranslationDict {
     matchingTitle: string;
     methodCol: string;
     coverageCol: string;
+    robustTitle: string;
+    robustNote: string;
+    sensTitle: string;
+    thresholdCol: string;
+    valueCol: string;
+    currentLabel: string;
+    groundingNote: string;
   };
   messages: {
     eyebrow: string;
@@ -450,6 +457,13 @@ export const TRANSLATIONS: Record<Lang, TranslationDict> = {
       matchingTitle: "Tovarlarni moslashtirish (bir xil tovar turli do‘konlarda)",
       methodCol: "Usul",
       coverageCol: "Qamrov",
+      robustTitle: "Boshqa 10 ta tasodifiy bazada tekshiruv",
+      robustNote: "Qoidalar generatorning 10 ta boshqa tasodifiy bazasida (boshqa narx, do‘kon va buzilish joylari) qayta sinaldi: {tp} ta topildi, {fp} ta xato signal, {fn} ta o‘tkazib yuborildi.",
+      sensTitle: "Chegara sezgirligi",
+      thresholdCol: "Chegara",
+      valueCol: "Qiymat",
+      currentLabel: "Hozirgi",
+      groundingNote: "Gemini matnlari tekshiruvdan o‘tdi: {g} / {t} (qolgani shablon).",
     },
     messages: {
       eyebrow: "KIRUVCHI XABARNOMALAR / 48 SOAT TAKLIFI",
@@ -737,6 +751,13 @@ export const TRANSLATIONS: Record<Lang, TranslationDict> = {
       matchingTitle: "Сопоставление товаров (один товар в разных магазинах)",
       methodCol: "Метод",
       coverageCol: "Покрытие",
+      robustTitle: "Проверка на 10 других случайных базах",
+      robustNote: "Правила повторно проверены на 10 других случайных базах генератора (другие цены, магазины и места нарушений): найдено {tp}, ложных сигналов {fp}, пропущено {fn}.",
+      sensTitle: "Чувствительность порогов",
+      thresholdCol: "Порог",
+      valueCol: "Значение",
+      currentLabel: "Текущее",
+      groundingNote: "Тексты Gemini прошли проверку чисел: {g} из {t} (остальные заменены шаблоном).",
     },
     messages: {
       eyebrow: "ВХОДЯЩИЕ УВЕДОМЛЕНИЯ / ПРАВИЛО 48 ЧАСОВ",
@@ -1024,6 +1045,13 @@ export const TRANSLATIONS: Record<Lang, TranslationDict> = {
       matchingTitle: "Product matching (same product across stores)",
       methodCol: "Method",
       coverageCol: "Coverage",
+      robustTitle: "Check on 10 other random databases",
+      robustNote: "The rules were re-tested on 10 other random generator databases (different prices, stores and violation placement): {tp} found, {fp} false alerts, {fn} missed.",
+      sensTitle: "Threshold sensitivity",
+      thresholdCol: "Threshold",
+      valueCol: "Value",
+      currentLabel: "Current",
+      groundingNote: "Gemini texts passed the number check: {g} of {t} (the rest use a template).",
     },
     messages: {
       eyebrow: "INCOMING NOTICES / PROPOSED 48H RULE",

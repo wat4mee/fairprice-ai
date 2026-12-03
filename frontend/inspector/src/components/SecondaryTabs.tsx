@@ -197,6 +197,10 @@ export function AiQualityTab({ metricsState, t }: AiQualityTabProps) {
   type Match = { method: string; precision: number | null; recall: number | null; f1: number | null; coverage: number | null };
   const byKind = ((m?.by_kind as Row[] | undefined) ?? []);
   const matching = ((m?.matching as Match[] | undefined) ?? []);
+  type Sens = { threshold: string; current: number; points: { value: number; current: boolean; precision: number; recall: number }[] };
+  type Evaluation = { robustness: { seeds: number[]; micro: { tp: number; fp: number; fn: number; precision: number; recall: number } };
+    sensitivity: Sens[]; grounding: { total: number; gemini: number } };
+  const evaluation = (m?.evaluation as Evaluation | null | undefined) ?? null;
   const pct = (v: unknown) => (typeof v === "number" ? `${Math.round(v * 1000) / 10}%` : "—");
   const hasRealMetrics =
     metricsState.status === "ready" &&
@@ -267,6 +271,34 @@ export function AiQualityTab({ metricsState, t }: AiQualityTabProps) {
                 </tbody>
               </table>
             </div>
+          ) : null}
+
+          {evaluation ? (
+            <>
+              <h2 className="fp-section-tag" style={{ marginTop: "32px" }}>{t.aiQuality.robustTitle}</h2>
+              <div className="fp-kpi-strip">
+                <div className="fp-kpi-cell"><p className="fp-section-tag">{t.aiQuality.precisionLabel}</p><p className="fp-kpi-value">{pct(evaluation.robustness.micro.precision)}</p></div>
+                <div className="fp-kpi-cell"><p className="fp-section-tag">{t.aiQuality.recallLabel}</p><p className="fp-kpi-value">{pct(evaluation.robustness.micro.recall)}</p></div>
+              </div>
+              <p className="fp-footer-note">{t.aiQuality.robustNote.replace("{tp}", String(evaluation.robustness.micro.tp)).replace("{fp}", String(evaluation.robustness.micro.fp)).replace("{fn}", String(evaluation.robustness.micro.fn))}</p>
+              <div className="fp-table-wrap" style={{ marginTop: "24px" }}>
+                <table className="fp-table">
+                  <caption className="fp-section-tag" style={{ textAlign: "left" }}>{t.aiQuality.sensTitle}</caption>
+                  <thead><tr><th>{t.aiQuality.thresholdCol}</th><th>{t.aiQuality.valueCol}</th><th>{t.aiQuality.precisionLabel}</th><th>{t.aiQuality.recallLabel}</th></tr></thead>
+                  <tbody>
+                    {evaluation.sensitivity.flatMap((s) => s.points.map((pt) => (
+                      <tr key={`${s.threshold}-${pt.value}`}>
+                        <td>{s.threshold}</td>
+                        <td>{pt.value}{pt.current ? ` · ${t.aiQuality.currentLabel}` : ""}</td>
+                        <td>{pct(pt.precision)}</td>
+                        <td>{pct(pt.recall)}</td>
+                      </tr>
+                    )))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="fp-footer-note">{t.aiQuality.groundingNote.replace("{g}", String(evaluation.grounding.gemini)).replace("{t}", String(evaluation.grounding.total))}</p>
+            </>
           ) : null}
 
           {matching.length > 0 ? (
