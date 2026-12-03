@@ -212,17 +212,8 @@ def _analysis(lang: str, rows: list[dict]) -> dict:
         flag, m = r["price_flag"], r["market"]
         if flag in ("high", "low") and m:
             warnings.append(t[flag].format(name=r["name"], pct=abs(round((r["price"] / m["median"] - 1) * 100))))
+    # Xulosa jadval bilan aynan mos kelishi shart: shuning uchun matn faqat hisoblangan raqamlardan yig'iladi (Gemini emas).
     text, mode = t["summary"].format(**facts), "simple"
-    try:                                       # Gemini faqat so'zlab beradi; raqamlar tekshiriladi, o'tmasa shablon
-        from backend.app.assistant import client
-        from ml.llm import narrative
-        value, source, _ = narrative(client(), {**facts, "warnings": warnings[:5]}, lang if lang in ("uz", "ru", "en") else "uz", text,
-                                     "Write 2 short sentences summarising this store's price-list check for an inspector. "
-                                     "Use only the given numbers. Do not accuse anyone.")
-        if source == "gemini":
-            text, mode = value, "gemini"
-    except Exception:                          # noqa: BLE001
-        pass
     return {"mode": mode, "text": text, "warnings": warnings[:20]}
 
 
@@ -280,6 +271,10 @@ async def upload(file: UploadFile = File(...), store_name: str = Form(...), lang
             item["error"] = "Nom bo'sh"
         elif price is None or price <= 0:
             item["error"] = "Narx noto'g'ri"
+        elif str(cell("qty") or "").strip() and qty is None:
+            item["error"] = "Soni son bo'lishi kerak"
+        elif str(cell("commission") or "").strip() and rate is None:
+            item["error"] = "Foiz son bo'lishi kerak"
         elif qty is not None and (qty < 0 or qty != int(qty)):
             item["error"] = "Soni butun son (≥ 0) bo'lishi kerak"
         elif rate is not None and not 0 <= rate <= MAX_COMMISSION:
