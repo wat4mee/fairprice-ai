@@ -1,7 +1,9 @@
 import { sellerUz } from './seller'
+import { storeDashUz } from './storeDashboard'
 // O'zbekcha (lotin) — asosiy til; boshqa tillar shu kalitlar bo'yicha tekshiriladi (TypeScript)
 export const uz = {
   ...sellerUz,
+  ...storeDashUz,
   "home.eyebrow": "Xaridingiz uchun aniq dalillar",
   "home.evidence": "Narxlar dalil bilan",
   "home.preview": "Bir tovar. Turli narxlar.",
