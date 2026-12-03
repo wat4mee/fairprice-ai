@@ -132,3 +132,49 @@ def test_template_and_excel():
     r = client.post("/seller/upload", files={"file": ("n.xlsx", buf.getvalue(), "application/octet-stream")},
                     data={"store_name": "Excel do'kon"})
     assert r.status_code == 200 and r.json()["rows_ok"] == 1 and r.json()["rows"][0]["status"] == "matched"
+
+
+def _committed():
+    uid = up().json()["upload_id"]
+    return client.post("/seller/commit", json={"upload_id": uid}).json()["store_id"]
+
+
+def test_store_offers_and_discount_check_rules():
+    sid = _committed()
+    offers = client.get(f"/seller/stores/{sid}/offers").json()
+    assert len(offers) == 3 and all(o["price"] > 0 for o in offers)
+    sut = next(o for o in offers if o["name"] == "Sut")
+    price = sut["price"]                                                   # 6100: shu do'konning 30 kunlik minimumi
+    base = {"store_id": sid, "product_id": sut["product_id"], "lang": "uz"}
+    ok = client.post("/seller/discount-check", json={**base, "old_price": price, "new_price": price - 600}).json()
+    assert ok["verdict"] == "ok" and ok["min_30d"] == price and ok["legit_discount_pct"] == ok["shown_discount_pct"] > 0
+    fake = client.post("/seller/discount-check", json={**base, "old_price": price + 1900, "new_price": price - 100}).json()
+    assert fake["verdict"] == "fake" and fake["recommended_old_price"] == price and fake["shown_discount_pct"] > fake["legit_discount_pct"]
+    assert "soxta" in fake["text"] or fake["ai_mode"] == "gemini"
+    none = client.post("/seller/discount-check", json={**base, "old_price": price, "new_price": price}).json()
+    assert none["verdict"] == "no_discount"
+    assert client.post("/seller/discount-check", json={**base, "old_price": 0, "new_price": 5}).status_code == 422
+    assert client.post("/seller/discount-check", json={**base, "store_id": "s99", "old_price": 9, "new_price": 5}).status_code == 404
+    assert client.post("/seller/discount-check", json={**base, "product_id": "p0001", "old_price": 9, "new_price": 5}).status_code == 404
+    assert client.get("/seller/stores/s99/offers").status_code == 404
+
+
+def test_seeded_store_discount_uses_real_history():
+    """Haqiqiy soxta chegirma (FAKE_DISCOUNT) senariysidagi do'konda eski narx 30 kunlik minimumdan baland chiqadi."""
+    g = next(x for x in demo.D()["ground_truth"] if x["scenario"] == "fake")
+    o = demo.D()["offers"][f"{g['product_id']}|{g['store_id']}"]
+    r = client.post("/seller/discount-check", json={"store_id": g["store_id"], "product_id": g["product_id"],
+                                                    "old_price": o["old_price"], "new_price": o["prices"][-1]}).json()
+    assert r["verdict"] == "fake" and r["old_price"] > r["min_30d"]
+
+
+def test_ai_reply_draft_for_inspector():
+    sid = _committed()
+    generic = client.post(f"/seller/chat/{sid}/draft", json={"lang": "uz"}).json()
+    assert generic["text"] and generic["facts"] == {}
+    client.post("/seller/commission-request", json={"store_id": sid, "new_pct": 13.5, "reason": "Logistika qimmatlashdi"})
+    d = client.post(f"/seller/chat/{sid}/draft", json={"lang": "ru"}).json()
+    assert d["facts"]["old_pct"] == 11.0 and d["facts"]["new_pct"] == 13.5 and d["facts"]["jump_pp"] == 2.5 and d["facts"]["peers"]
+    assert d["text"] and d["mode"] in ("gemini", "simple")
+    assert len(client.get(f"/seller/chat/{sid}").json()["messages"]) == 1           # faqat so'rov xabari; qoralama avtomatik yuborilmaydi
+    assert client.post("/seller/chat/s99/draft").status_code == 404
