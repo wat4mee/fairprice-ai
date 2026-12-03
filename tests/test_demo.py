@@ -201,3 +201,17 @@ def test_matching_a_late_notice_does_not_touch_another_pending_notice():
     assert _match_notice(change, [late, future])["result"] == "TOO_LATE"
     assert late["status"] == "SUSPICIOUS" and future["status"] == "PENDING"
     assert "recommendation" not in future
+
+
+def test_metrics_endpoint_scores_detection_against_ground_truth():
+    """/demo/metrics: precision и recall по «листу ответов» синтетической базы; закрыт авторизацией; /metrics остаётся 404."""
+    d = D()
+    r = client.get("/demo/metrics")
+    assert r.status_code == 200
+    m = r.json()
+    assert m["synthetic"] is True and m["labeled"] == len(d["violations"]) == 204
+    assert m["precision"] == m["recall"] == m["f1"] == m["f1_5"] == 1.0
+    assert sum(k["expected"] for k in m["by_kind"]) == m["labeled"]
+    assert all(x["method"] and 0 <= x["f1"] <= 1 for x in m["matching"])
+    assert TestClient(app_main.app).get("/demo/metrics").status_code in (401, 403)
+    assert client.get("/metrics").status_code == 404

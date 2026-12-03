@@ -377,7 +377,7 @@ function mockFetchWith(fx: ReturnType<typeof makeBundleFixtures>, fail = false) 
     if (url === "/demo/notices") return Response.json(fx.notices);
     if (url === "/demo/commissions") return Response.json(fx.commissions);
     if (url === "/demo/index") return Response.json(fx.index);
-    if (url === "/metrics") return new Response("Not Found", { status: 404 });
+    if (url === "/demo/metrics") return new Response("Not Found", { status: 404 });
     return new Response("Not Found", { status: 404 });
   });
 }
@@ -569,11 +569,11 @@ describe("Fair Price A3 Inspector Cabinet", () => {
     await waitFor(() => {
       expect(screen.getByRole("tab", { name: "AI sifati" })).toBeInTheDocument();
     });
-    expect(fetchSpy.mock.calls.some(([url]) => String(url) === "/metrics")).toBe(false);
+    expect(fetchSpy.mock.calls.some(([url]) => String(url) === "/demo/metrics")).toBe(false);
 
     fireEvent.click(screen.getByRole("tab", { name: "AI sifati" }));
     await waitFor(() => {
-      expect(screen.getByText(/GET \/metrics → HTTP 404/i)).toBeInTheDocument();
+      expect(screen.getByText(/GET \/demo\/metrics → HTTP 404/i)).toBeInTheDocument();
     });
   });
 

@@ -158,6 +158,14 @@ export interface TranslationDict {
     recallLabel: string;
     f1Label: string;
     f15Label: string;
+    syntheticNote: string;
+    byKindTitle: string;
+    kindCol: string;
+    expectedCol: string;
+    foundCol: string;
+    matchingTitle: string;
+    methodCol: string;
+    coverageCol: string;
   };
   messages: {
     eyebrow: string;
@@ -421,15 +429,23 @@ export const TRANSLATIONS: Record<Lang, TranslationDict> = {
     aiQuality: {
       eyebrow: "MODEL SIFATI / METRIKALAR",
       title: "Inspektor belgilashi asosidagi aniqlik",
-      subtitle: "Tizim verifikatsiya ko‘rsatkichlari faqat haqiqiy belgilash bazasidan olinadi.",
+      subtitle: "Tizim ko‘rsatkichlari sintetik bazadagi atayin joylangan buzilishlar (javoblar varag‘i) bo‘yicha hisoblanadi.",
       unavailableTitle: "Jonli metrika ulanmagan",
       unavailableBody:
-        "Sintetik ma’lumotlar muhitida model sifat ko‘rsatkichlari to‘qib chiqarilmaydi. Asosiy /metrics yo‘lagi mavjud bo‘lganda haqiqiy raqamlar ko‘rsatiladi.",
+        "Sintetik ma’lumotlar muhitida model sifat ko‘rsatkichlari to‘qib chiqarilmaydi. Asosiy /demo/metrics yo‘lagi mavjud bo‘lganda haqiqiy raqamlar ko‘rsatiladi.",
       labeledLabel: "Belgilangan holatlar",
       precisionLabel: "Precision",
       recallLabel: "Recall",
       f1Label: "F1",
       f15Label: "F1.5",
+      syntheticNote: "Sintetik namoyish ma’lumoti: buzilishlar generator tomonidan atayin joylangan, shuning uchun 100% — qoidalar to‘g‘ri ishlashining tekshiruvi, haqiqiy bozordagi aniqlik emas.",
+      byKindTitle: "Buzilish turi",
+      kindCol: "Buzilish turi",
+      expectedCol: "Kutilgan",
+      foundCol: "Topilgan",
+      matchingTitle: "Tovarlarni moslashtirish (bir xil tovar turli do‘konlarda)",
+      methodCol: "Usul",
+      coverageCol: "Qamrov",
     },
     messages: {
       eyebrow: "KIRUVCHI XABARNOMALAR / 48 SOAT TAKLIFI",
@@ -699,15 +715,23 @@ export const TRANSLATIONS: Record<Lang, TranslationDict> = {
     aiQuality: {
       eyebrow: "КАЧЕСТВО МОДЕЛИ / МЕТРИКИ",
       title: "Точность по разметке инспекторов",
-      subtitle: "Метрики рассчитываются строго по реальной базе разметки.",
+      subtitle: "Показатели считаются по намеренно заложенным нарушениям синтетической базы (лист ответов).",
       unavailableTitle: "Живые метрики не подключены",
       unavailableBody:
-        "Для синтетических данных показатели качества модели не выдумываются. При подключении основного маршрута /metrics отображаются фактические значения.",
+        "Для синтетических данных показатели качества модели не выдумываются. При подключении основного маршрута /demo/metrics отображаются фактические значения.",
       labeledLabel: "Размечено кейсов",
       precisionLabel: "Precision",
       recallLabel: "Recall",
       f1Label: "F1",
       f15Label: "F1.5",
+      syntheticNote: "Синтетические демо-данные: нарушения заложены генератором, поэтому 100% — проверка корректности правил, а не точность на реальном рынке.",
+      byKindTitle: "Тип нарушения",
+      kindCol: "Тип нарушения",
+      expectedCol: "Ожидалось",
+      foundCol: "Найдено",
+      matchingTitle: "Сопоставление товаров (один товар в разных магазинах)",
+      methodCol: "Метод",
+      coverageCol: "Покрытие",
     },
     messages: {
       eyebrow: "ВХОДЯЩИЕ УВЕДОМЛЕНИЯ / ПРАВИЛО 48 ЧАСОВ",
@@ -977,15 +1001,23 @@ export const TRANSLATIONS: Record<Lang, TranslationDict> = {
     aiQuality: {
       eyebrow: "MODEL QUALITY / METRICS",
       title: "Validation against inspector labels",
-      subtitle: "Metrics come exclusively from verified inspector labels.",
+      subtitle: "Figures are computed against violations deliberately planted in the synthetic database (the answer key).",
       unavailableTitle: "Live metrics unavailable",
       unavailableBody:
-        "In a synthetic data environment, model accuracy numbers are never fabricated. Connect the primary /metrics endpoint to view real labeling statistics.",
+        "In a synthetic data environment, model accuracy numbers are never fabricated. Connect the primary /demo/metrics endpoint to view real labeling statistics.",
       labeledLabel: "Labeled cases",
       precisionLabel: "Precision",
       recallLabel: "Recall",
       f1Label: "F1",
       f15Label: "F1.5",
+      syntheticNote: "Synthetic demo data: violations are planted by the generator, so 100% verifies that the rules work as designed, not accuracy on a real market.",
+      byKindTitle: "Violation type",
+      kindCol: "Violation type",
+      expectedCol: "Expected",
+      foundCol: "Found",
+      matchingTitle: "Product matching (same product across stores)",
+      methodCol: "Method",
+      coverageCol: "Coverage",
     },
     messages: {
       eyebrow: "INCOMING NOTICES / PROPOSED 48H RULE",

@@ -85,7 +85,7 @@ export async function loadInspectorBundle(): Promise<InspectorBundle> {
 
 export async function loadOptionalMetrics(): Promise<MetricsProbeResult> {
   try {
-    const res = await fetch("/metrics", { credentials: "same-origin" });
+    const res = await fetch("/demo/metrics", { credentials: "same-origin" });
     if (!res.ok) {
       return { status: "unavailable", httpStatus: res.status };
     }
