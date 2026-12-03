@@ -334,27 +334,28 @@ export function App() {
   );
 
   return (
-    <div className="fp-shell">
+    <div className="fp-app-root">
       <a className="fp-skip-link" href="#main-content">
         {t.skipToContent}
       </a>
+      <HeaderBar lang={lang} onLangChange={setLang} t={t} />
 
-      <div className="fp-sheet">
-        <div className="fp-sheet-inner">
-          <HeaderBar lang={lang} onLangChange={setLang} t={t} />
-          <NavBar
-            activeTab={activeTab}
-            unreadMessagesCount={unreadMessagesCount}
-            onTabChange={handleTabChange}
-            t={t}
-            rightSlot={
-              <GlobalSearch
-                items={searchItems}
-                onSelectResult={handleSelectSearchResult}
-                t={t}
-              />
-            }
-          />
+      <div className="fp-shell">
+        <div className="fp-sheet">
+          <div className="fp-sheet-inner">
+            <NavBar
+              activeTab={activeTab}
+              unreadMessagesCount={unreadMessagesCount}
+              onTabChange={handleTabChange}
+              t={t}
+              rightSlot={
+                <GlobalSearch
+                  items={searchItems}
+                  onSelectResult={handleSelectSearchResult}
+                  t={t}
+                />
+              }
+            />
 
           <main id="main-content" tabIndex={-1}>
             {phase === "loading" && (
@@ -477,6 +478,7 @@ export function App() {
           t={t}
         />
       )}
+      </div>
     </div>
   );
 }
