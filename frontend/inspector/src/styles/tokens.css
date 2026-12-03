@@ -1,45 +1,41 @@
-@font-face{font-family:'Outfit';src:url('/regulator/fonts/outfit.woff2') format('woff2');font-weight:100 900;font-display:swap}
-@font-face{font-family:'Work Sans';src:url('/regulator/fonts/work-sans.woff2') format('woff2');font-weight:100 900;font-display:swap}
 :root {
-  --fp-canvas: #f3f8ff;
+  --fp-canvas: #f3f6fa;
   --fp-paper: #ffffff;
-  --fp-surface: #f6faff;
-  --fp-green: #2059b5;
-  --fp-green-hover: #2563eb;
-  --fp-ring: #2563eb;
-  --fp-ink: #0b1b33;
-  --fp-muted: #5b6b82;
-  --fp-rule: #dce9fb;
-  --fp-rule-strong: #a3bddf;
+  --fp-surface: #f8fafc;
+  --fp-green: #0e7490;
+  --fp-green-hover: #0b5e75;
+  --fp-ring: #0284c7;
+  --fp-ink: #0f172a;
+  --fp-muted: #475569;
+  --fp-rule: #e2e8f0;
+  --fp-rule-strong: #cbd5e1;
 
-  --fp-crimson: #bc3945;
+  --fp-crimson: #991b1b;
   --fp-fact-bg: #fef2f2;
   --fp-fact-border: #fecaca;
 
-  --fp-signal: #a66a08;
+  --fp-signal: #92400e;
   --fp-signal-bg: #fffbeb;
   --fp-signal-border: #fde68a;
 
-  --fp-ok: #168058;
+  --fp-ok: #065f46;
   --fp-ok-bg: #ecfdf5;
   --fp-ok-border: #a7f3d0;
 
-  --fp-status-bg: #eaf2ff;
-  --fp-status-border: #bcd4f5;
+  --fp-status-bg: #f0f9ff;
+  --fp-status-border: #bae6fd;
   --fp-insufficient-bg: #f1f5f9;
   --fp-insufficient-border: #cbd5e1;
-  --fp-plot-bg: #f6faff;
-  --fp-btn-sec-bg: #eaf2ff;
-  --fp-btn-sec-hover: #dce9fb;
+  --fp-plot-bg: #f8fbfd;
+  --fp-btn-sec-bg: #f1f5f9;
+  --fp-btn-sec-hover: #e2e8f0;
 
-  --fp-font-serif: 'Outfit', system-ui, sans-serif;
-  --fp-font-sans: 'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fp-font-serif: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fp-font-sans: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
   --fp-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
 
-  --fp-shadow-sheet: 0 8px 28px -10px rgba(42, 90, 153, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --fp-shadow-sheet: 0 8px 28px -10px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
   --fp-motion-fast: 150ms;
   --fp-motion-panel: 185ms;
   --fp-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
-
-h1, h2, .fp-brand-name { font-family: var(--fp-font-serif); letter-spacing: -0.03em; }
