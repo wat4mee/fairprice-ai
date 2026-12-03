@@ -101,6 +101,21 @@ export interface DemoProduct {
   offers: DemoOffer[];
 }
 
+export interface LegalBasisEntry {
+  act: string;
+  act_no: string | null;
+  date: string | null;
+  lex_url: string;
+  article: string | null;
+  quote_uz: string | null;
+  definition_uz: string;
+  status: "fact_basis" | "signal_basis" | "proposal";
+  act_i18n?: LocalizedText;
+  definition_i18n?: LocalizedText;
+  source_location?: string;
+  source_version?: string;
+}
+
 export interface DemoViolation {
   id: string;
   kind: ViolationKind;
@@ -113,6 +128,7 @@ export interface DemoViolation {
   pack_i18n?: LocalizedText;
   summary_uz: string;
   evidence: Record<string, unknown>;
+  legal?: LegalBasisEntry[];
   recommendation?: {
     action: "approve" | "review" | "reject" | string;
     text: string;
@@ -198,6 +214,7 @@ export interface InspectorCase {
   coverageDays: number | null;
   coverageReason: string | null;
   evidenceRows: EvidenceRow[];
+  legal?: LegalBasisEntry[];
   noticeId: string | null;
   reviewDecision: "confirm" | "reject" | null;
   pdfUrl: string | null;

@@ -9,6 +9,11 @@ dist/
 .DS_Store
 *.log
 data/
+!backend/data/
+backend/data/*
+!backend/data/legal/
+backend/data/legal/*
+!backend/data/legal/legal_basis.json
 logs/
 
 # резервное демо-видео (pitch/record_demo.py) — большие файлы, не в git

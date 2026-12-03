@@ -2,6 +2,7 @@ import type { EvidenceRow, InspectorCase } from "../api/types";
 import { type Lang, type TranslationDict } from "../i18n/translations";
 import { formatCurrency, formatPercent, formatShortDate } from "../i18n/useI18n";
 import { PriceHistoryChart } from "./PriceHistoryChart";
+import { LegalBasis } from "./LegalBasis";
 
 interface CaseDossierProps {
   selectedCase: InspectorCase;
@@ -121,6 +122,8 @@ export function CaseDossier({
               })}
             </dl>
           </div>
+
+          <LegalBasis entries={selectedCase.legal} severity={selectedCase.severity} lang={lang} />
 
           <div className="fp-decision-block">
             <p className="fp-section-tag">{t.sections.decisionTag}</p>

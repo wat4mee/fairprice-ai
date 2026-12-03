@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from backend.app.inspector_auth import require_inspector_auth
+from backend.app.legal import legal_for
 from demodata import i18n as _i18n
 from ml import notices as N
 
@@ -306,6 +307,7 @@ def review_notice(nid: str, body: ReviewIn) -> dict:
 
 def _violation_view(v: dict, pmap: dict[str, tuple]) -> dict:
     out = dict(v)
+    out["legal"] = legal_for(v["kind"])
     pid = v.get("product_id")
     if pid and pid in pmap:
         extra = _product_i18n(pid, pmap[pid])

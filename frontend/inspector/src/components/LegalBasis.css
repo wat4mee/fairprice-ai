@@ -1,0 +1,21 @@
+.fp-legal { min-width: 0; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--fp-rule); color: var(--fp-ink); overflow-wrap: anywhere }
+.fp-legal .fp-section-tag { margin: 0 0 8px }
+.fp-legal-disclaimer { margin: 0 0 16px; font-size: 12px; line-height: 1.6; color: var(--fp-muted) }
+.fp-legal-entry { margin-top: 12px; padding: 16px; border: 1px solid var(--fp-rule); border-left: 3px solid var(--fp-green); border-radius: 12px; background: var(--fp-paper) }
+.fp-legal-entry--signal { border-left-color: var(--fp-signal) }
+.fp-legal-entry--proposal { border-left-color: var(--fp-muted) }
+.fp-legal-badge { display: inline-block; margin: 0 0 8px; padding: 4px 8px; border-radius: 6px; background: var(--fp-canvas); color: var(--fp-green); font: 650 11px/1.5 var(--fp-font-sans) }
+.fp-legal-entry--signal .fp-legal-badge { color: #805000; background: var(--fp-signal-bg) }
+.fp-legal-entry--proposal .fp-legal-badge { color: var(--fp-ink); background: var(--fp-insufficient-bg) }
+.fp-legal-note { margin: 0 0 12px; font-size: 12px; font-weight: 550; line-height: 1.65 }
+.fp-legal-entry h3 { margin: 12px 0 6px; font-size: 14px; line-height: 1.5; font-weight: 650 }
+.fp-legal-meta, .fp-legal-translation { margin: 5px 0; color: var(--fp-muted); font-size: 11px; line-height: 1.6 }
+.fp-legal-article { margin: 10px 0 8px; color: var(--fp-green); font-size: 12px; line-height: 1.5; font-weight: 650 }
+.fp-legal-definition { margin: 8px 0; font-size: 13px; line-height: 1.7 }
+.fp-legal-quotation { padding: 12px; margin-block: 12px; border-radius: 8px; background: var(--fp-surface) }
+.fp-legal-quote-label { margin: 0 0 6px; color: var(--fp-muted); font-size: 10px; line-height: 1.5 }
+.fp-legal blockquote { margin: 0; font-size: 12px; line-height: 1.75 }
+.fp-legal-source { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 4px; color: var(--fp-green); font-size: 12px; line-height: 1.5; font-weight: 600; text-decoration: underline; text-underline-offset: 3px }
+.fp-legal-source:hover { color: var(--fp-green-hover) }
+.fp-legal-source:focus-visible { outline: 3px solid var(--fp-ring); outline-offset: 3px; border-radius: 3px }
+@media (max-width: 600px) { .fp-legal-entry { padding: 14px } }

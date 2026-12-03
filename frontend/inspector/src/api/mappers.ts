@@ -303,6 +303,7 @@ export function buildInspectorCases(
         offer?.verdict?.coverage?.D?.reason ??
         (severity === "INSUFFICIENT_DATA" ? "SHORT_HISTORY" : null),
       evidenceRows,
+      legal: v.legal,
       noticeId,
       reviewDecision,
       pdfUrl: `/demo/violations/${encodeURIComponent(v.id)}/protocol.pdf`,
