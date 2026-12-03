@@ -51,6 +51,10 @@ def _iso(dt: datetime) -> str:
     return dt.isoformat().replace("+00:00", "Z")
 
 
+# Продукты, которые покупают поштучно: цена показывается за штуку (dona), а не за кг.
+PIECE_BASES = {"Tuxum", "Non", "Baton", "Lavash"}
+
+
 def _unit_qty(pack: str) -> tuple[str, float]:
     """'5 kg' -> ('kg', 5), '500 g' -> ('kg', 0.5), прочее -> ('dona', 1)."""
     m = _PACK.match(pack.strip())
@@ -137,6 +141,8 @@ def _catalog() -> tuple[list[tuple], dict[str, str], dict[str, list[str]], list[
                          "quality_score": p["quality_score"]}
         name, _, pack = p["title"].rpartition(", ")
         unit, qty = _unit_qty(pack) if p["category"] == "food" else ("dona", 1)   # цена за кг/л — только для еды
+        if p["category"] == "food" and p["base"] in PIECE_BASES:                   # хлеб и яйца считают штуками, а не килограммами
+            unit, qty = "dona", (qty if unit == "dona" else 1)
         products.append((p["id"], name, pack, unit, qty, p["ref_price"], p["subcategory"]))
         images[p["id"]] = image_slug(p["base"])
         eligible = [s["id"] for s in _STORES if p["category"] in s["sells"]]

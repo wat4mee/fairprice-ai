@@ -32,7 +32,7 @@ Har javobda `"note": "DEMO MA'LUMOT — sintetik"` bor, UI'da doim ko'rsatilsin.
 - `promo_verdict`: `none` — aksiya yo'q; `real` — tekshiruvdan o'tdi; `suspicious` — signal (shubhali); `fake` — qoida buzilishi (FACT).
 - `badges`: `cheapest`, `best_quality` (eng yuqori reyting), `best_value` (reyting / nisbiy narx).
 - `price_vs_median` — narx / shu variantning do'konlardagi medianasi (≥ 1.25 bo'lsa «bozordan qimmat» belgisi mumkin).
-- `unit_price` — faqat oziq-ovqat (kg / L), qolganlarda `null`. `installment` — faqat muddatli to'lov bor takliflarda; `stock_left` — do'kon ko'rsatgan qoldiq.
+- `unit_price` — faqat oziq-ovqat: kg / L, non va tuxum (Non, Baton, Lavash, Tuxum) uchun esa `dona` (donasiga narx); qolganlarda `null`. `installment` — faqat muddatli to'lov bor takliflarda; `stock_left` — do'kon ko'rsatgan qoldiq.
 - `flags[].text` — o'zbekcha zaxira matn; ilova `code` + `params` (`increase_pct`, `old_price`, `new_price`, `lead_hours`, `deviation_pct`, `median`, `pre_discount_min`, `pct_min`, `pct_max`, `n`, `store`) bo'yicha matnni foydalanuvchi tilida yasaydi.
 - `offer_id` = `"<variant>|<do'kon>"`. `product.image`/`family.image` — rasm yo'li (`/consumer/img/<slug>.jpg`, fayl bo'lmasa `placeholder.svg`).
 - Demo tovar `p0027` (oila `shokolad`): haqiqiy aksiya, soxta aksiya va yuqori narx bitta tovarda.
