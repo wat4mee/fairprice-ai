@@ -265,6 +265,7 @@ export interface TranslationDict {
     bellLabel: string;
     bellUnreadLabel: string;
     prefix: string;
+    violationPrefix: string;
     commissionWord: string;
     priceWord: string;
     dismissLabel: string;
@@ -583,6 +584,7 @@ const BASE_TRANSLATIONS: Record<BaseLang, TranslationDict> = {
       bellLabel: "Xabarlar",
       bellUnreadLabel: "Xabarlar, o‘qilmagan: {count}",
       prefix: "Yangi xabarnoma",
+      violationPrefix: "Yangi tekshiruv signali",
       commissionWord: "komissiya",
       priceWord: "narx",
       dismissLabel: "Yopish",
@@ -904,6 +906,7 @@ const BASE_TRANSLATIONS: Record<BaseLang, TranslationDict> = {
       bellLabel: "Сообщения",
       bellUnreadLabel: "Сообщения, непрочитанных: {count}",
       prefix: "Новое уведомление",
+      violationPrefix: "Новый сигнал для проверки",
       commissionWord: "комиссия",
       priceWord: "цена",
       dismissLabel: "Закрыть",
@@ -1225,6 +1228,7 @@ const BASE_TRANSLATIONS: Record<BaseLang, TranslationDict> = {
       bellLabel: "Messages",
       bellUnreadLabel: "Messages, unread: {count}",
       prefix: "New notice",
+      violationPrefix: "New review signal",
       commissionWord: "commission",
       priceWord: "price",
       dismissLabel: "Dismiss",

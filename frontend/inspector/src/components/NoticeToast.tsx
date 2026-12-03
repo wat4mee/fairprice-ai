@@ -1,12 +1,12 @@
 import { isSyntheticBrandScenario, resolveEntityName } from "../api/entities";
-import { pickLocalized, type DemoMeta, type DemoNotice } from "../api/types";
+import { pickLocalized, type DemoMeta, type DemoNotice, type DemoViolation } from "../api/types";
 import { type Lang, type TranslationDict } from "../i18n/translations";
 import { formatCurrency } from "../i18n/useI18n";
 
-export interface ActiveNoticeToast {
-  notice: DemoNotice;
-  extraCount: number;
-}
+export type ActiveNoticeToast = (
+  | { notice: DemoNotice; violation?: never }
+  | { notice?: never; violation: DemoViolation }
+) & { extraCount: number };
 
 function formatRateValue(rate: number, lang: Lang): string {
   const formatted = Number.isInteger(rate) ? String(rate) : rate.toFixed(1).replace(/\.0$/, "");
@@ -68,9 +68,16 @@ interface NoticeToastProps {
 }
 
 export function NoticeToast({ toast, meta, lang, t, onOpen, onDismiss }: NoticeToastProps) {
-  const message = toast
-    ? formatNoticeToastMessage(toast.notice, meta, lang, t, toast.extraCount)
-    : "";
+  let message = "";
+  if (toast?.notice) {
+    message = formatNoticeToastMessage(toast.notice, meta, lang, t, toast.extraCount);
+  } else if (toast?.violation) {
+    const v = toast.violation;
+    const store = resolveEntityName(v.store_id, v.store_name, meta) || v.store_name || "—";
+    const label = t.caseKinds[v.kind]?.title;
+    message = `${t.notifications.violationPrefix}: ${store}${label ? ` · ${label}` : ""}`;
+    if (toast.extraCount > 0) message += ` (+${toast.extraCount})`;
+  }
 
   return (
     <div className="fp-toast-region" aria-live="polite" aria-atomic="true">

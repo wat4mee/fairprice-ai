@@ -109,6 +109,10 @@ export async function submitNoticeReview(
   });
 }
 
+export async function fetchDemoViolations(): Promise<DemoViolation[]> {
+  return fetchJson<DemoViolation[]>("/demo/violations");
+}
+
 export async function fetchDemoNotices(): Promise<DemoNotice[]> {
   return fetchJson<DemoNotice[]>("/demo/notices");
 }

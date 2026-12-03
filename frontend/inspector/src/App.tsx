@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   fetchDemoNotices,
+  fetchDemoViolations,
   loadInspectorBundle,
   loadOptionalMetrics,
   loadProductDetail,
@@ -88,6 +89,8 @@ export function App() {
   const [metricsState, setMetricsState] = useState<MetricsProbeResult>({ status: "idle" });
   const [activeToast, setActiveToast] = useState<ActiveNoticeToast | null>(null);
   const seenNoticeIdsRef = useRef<Set<string> | null>(null);
+  const seenViolationIdsRef = useRef<Set<string> | null>(null);
+  const [newViolationIds, setNewViolationIds] = useState<ReadonlySet<string>>(() => new Set());
   const inFlightPollRef = useRef(false);
   const readNoticeIdsRef = useRef(readNoticeIds);
   readNoticeIdsRef.current = readNoticeIds;
@@ -112,6 +115,7 @@ export function App() {
       const data = await loadInspectorBundle();
       if (!mountedRef.current) return;
       seenNoticeIdsRef.current = new Set(data.notices.map((n) => n.id));
+      seenViolationIdsRef.current = new Set(data.violations.map((v) => v.id));
       setBundle(data);
       setPhase("ready");
     } catch (err) {
@@ -170,11 +174,12 @@ export function App() {
   );
 
   const handleSelectCase = useCallback((id: string) => {
+    markNoticeRead(`violation:${id}`);
     setActiveTab("cases");
     setSelectedProductId(null);
     setSelectedId(id);
     pushAppRoute("cases", id, null);
-  }, []);
+  }, [markNoticeRead]);
 
   const handleSelectSender = useCallback((senderId: string) => {
     setActiveTab("messages");
@@ -235,13 +240,17 @@ export function App() {
   const handleOpenToast = useCallback(
     (toast: ActiveNoticeToast) => {
       dismissNoticeToast();
+      if (toast.violation) {
+        handleSelectCase(toast.violation.id);
+        return;
+      }
       setActiveTab("messages");
       setSelectedProductId(null);
       setSelectedSenderId(toast.notice.store_id);
       setHighlightedNoticeId(toast.notice.id);
       pushAppRoute("messages", toast.notice.store_id, null);
     },
-    [dismissNoticeToast],
+    [dismissNoticeToast, handleSelectCase],
   );
 
   const pollNotices = useCallback(async () => {
@@ -279,6 +288,29 @@ export function App() {
     }
   }, [showNoticeToast, syncNoticesUpdate]);
 
+  const inFlightViolationPollRef = useRef(false);
+  const pollViolations = useCallback(async () => {
+    if (inFlightViolationPollRef.current || document.visibilityState === "hidden") return;
+    inFlightViolationPollRef.current = true;
+    try {
+      const latest = await fetchDemoViolations();
+      const seen = seenViolationIdsRef.current;
+      if (!mountedRef.current || !seen) return;
+      const added = latest.filter((v) => !seen.has(v.id));
+      for (const v of latest) seen.add(v.id);
+      if (added.length === 0) return;
+      setBundle((prev) => prev ? { ...prev, violations: latest } : prev);
+      const fresh = added.filter((v) => !readNoticeIdsRef.current.has(`violation:${v.id}`));
+      if (fresh.length === 0) return;
+      setNewViolationIds((prev) => new Set([...prev, ...fresh.map((v) => v.id)]));
+      showNoticeToast({ violation: fresh[0], extraCount: fresh.length - 1 });
+    } catch {
+      // Не сбрасываем очередь и счётчик при временной ошибке.
+    } finally {
+      inFlightViolationPollRef.current = false;
+    }
+  }, [showNoticeToast]);
+
   useEffect(() => {
     if (phase !== "ready") return;
     let intervalId: number | null = null;
@@ -295,6 +327,7 @@ export function App() {
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       intervalId = window.setInterval(() => {
         void pollNotices();
+        void pollViolations();
       }, 10_000);
     };
 
@@ -303,6 +336,7 @@ export function App() {
         clearPollInterval();
       } else {
         void pollNotices();
+        void pollViolations();
         startPollInterval();
       }
     };
@@ -313,7 +347,7 @@ export function App() {
       clearPollInterval();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [phase, pollNotices]);
+  }, [phase, pollNotices, pollViolations]);
 
   const cases: InspectorCase[] = useMemo(() => {
     if (!bundle) return [];
@@ -367,6 +401,10 @@ export function App() {
     if (!bundle) return 0;
     return bundle.notices.filter((n) => isNoticeUnread(n, readNoticeIds)).length;
   }, [bundle, readNoticeIds]);
+
+  const unreadViolationCount = [...newViolationIds].filter(
+    (id) => !readNoticeIds.has(`violation:${id}`),
+  ).length;
 
   const searchItems = useMemo(() => {
     if (!bundle) return [];
@@ -474,7 +512,7 @@ export function App() {
         lang={lang}
         onLangChange={setLang}
         t={t}
-        unreadNoticesCount={unreadMessagesCount}
+        unreadNoticesCount={unreadMessagesCount + unreadViolationCount}
         onOpenNotices={() => handleTabChange("messages")}
       />
 

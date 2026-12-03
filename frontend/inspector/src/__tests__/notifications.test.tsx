@@ -232,6 +232,52 @@ describe("Inspector notification bell, 10s polling & polite toast (#2)", () => {
     expect(noticesFetchCount).toBe(5);
   });
 
+  it("notifies once about a new case and marks it read when opened", async () => {
+    const base = makeBasePayload([]);
+    const fresh = { ...base.violations[0], id: "v_fresh" };
+    let violations = base.violations;
+    let calls = 0;
+
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      switch (String(input)) {
+        case "/demo/meta": return Response.json(base.meta);
+        case "/demo/violations": calls += 1; return Response.json(violations);
+        case "/demo/products": return Response.json(base.products);
+        case "/demo/products/yog": return Response.json(base.product);
+        case "/demo/commissions": return Response.json(base.commissions);
+        case "/demo/index": return Response.json(base.index);
+        case "/demo/notices": return Response.json(base.notices);
+        default: return Response.json({ offers: [] });
+      }
+    }));
+
+    render(<App />);
+    await flushMicrotasks();
+    const region = document.querySelector('.fp-toast-region[aria-live="polite"]')!;
+    expect(region.textContent).toBe("");
+    expect(calls).toBe(1);
+
+    violations = [...base.violations, fresh];
+    setVisibility("hidden");
+    await act(async () => vi.advanceTimersByTime(20_000));
+    expect(calls).toBe(1);
+    setVisibility("visible");
+    await flushMicrotasks();
+    expect(calls).toBe(2);
+    expect(region.textContent).toContain("Yangi tekshiruv signali: Anor Savdo");
+    expect(screen.getByRole("button", { name: /Xabarlar, o‘qilmagan: 1/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Yangi tekshiruv signali/i }));
+    expect(window.location.pathname).toBe("/regulator/cases/v_fresh");
+    expect(window.localStorage.getItem("fairprice.inspector.readNotices")).toContain("violation:v_fresh");
+    expect(screen.getByRole("button", { name: /^Xabarlar$/i })).toBeInTheDocument();
+
+    await act(async () => vi.advanceTimersByTime(10_000));
+    await flushMicrotasks();
+    expect(calls).toBe(3);
+    expect(region.textContent).toBe("");
+  });
+
   it("prevents concurrent /demo/notices requests and clicking toast opens Xabarlar with READ_NOTICES_KEY preserved", async () => {
     window.localStorage.setItem("fairprice.inspector.readNotices", JSON.stringify(["n_seen"]));
 
